@@ -71,17 +71,35 @@ subtitle: `${s.adventure.phaseLabel(n)} · ${s.languages[langCode]}`
 
 ## Modo Aventura — hierarquia
 
+### ⚠️ REGRA ABSOLUTAMENTE CRÍTICA — SÉRIE = CEFR
+
+**SÉRIE = nível CEFR. Toda série tem exatamente 5 temporadas (T1–T5).**
+
+As 5 temporadas de uma série **NÃO representam níveis CEFR diferentes**. Elas aprofundam o **mesmo nível CEFR** progressivamente. Quem conclui as 5 temporadas do A1 **sai no A1**.
+
+```
+SÉRIE A1  →  T1 · T2 · T3 · T4 · T5   ← todas A1, mesmo nível (~65h)
+SÉRIE A2  →  T1 · T2 · T3 · T4 · T5   ← todas A2, outra história
+SÉRIE B1  →  T1 · T2 · T3 · T4 · T5   ← todas B1, outra história
+```
+
+- Badge de temporada = sempre **T1/T2/T3/T4/T5** — jamais A1/A2/B1/B2/C1
+- Slug de temporada = sempre prefixado pela série: `it-a1-*` para TODAS as 5 temporadas do A1 italiano
+- O label CEFR ("A1") aparece no header da série — nunca por temporada
+
+---
+
 ```
 SÉRIE  (nível CEFR — ex: A1)
   └── TEMPORADA  (5 por série — badge T1…T5)
         └── FASE  (25 por temporada — types: story | review | boss)
               └── SEÇÃO  (6 por fase — cada seção = 1 visita ao mapa)
-                    1. narrativa         →  4 exercícios
-                    2. revisao_srs       → 12 exercícios (revisão SRS dinâmica)
-                    3. pratica_aplicada  → 10 exercícios
-                    4. gramatica_narrativa→  8 exercícios
-                    5. reforco           →  6 exercícios
-                    6. obstaculo         → 10 exercícios gated
+                    1. cotidiano           →  4 exercícios
+                    2. revisao_srs         → 12 exercícios (SRS dinâmico)
+                    3. pratica             → 10 exercícios
+                    4. gramatica_narrativa →  8 exercícios
+                    5. reforco             →  6 exercícios
+                    6. obstaculo           → 10 exercícios gated
                     Total: 50 exercícios por fase
 ```
 

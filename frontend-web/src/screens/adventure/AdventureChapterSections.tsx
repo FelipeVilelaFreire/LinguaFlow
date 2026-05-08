@@ -30,19 +30,19 @@ export type SectionStep =
 
 // ── Section types (backend architecture — not shown to player) ─────────────────
 
-export interface CotidianoSection   { type: "cotidiano";   beats: CotidianoBeat[]; exercises?: SectionStep[] }
-export interface VocabularioSection { type: "vocabulario"; steps: SectionStep[] }
-export interface PraticaSection     { type: "pratica";     steps: SectionStep[] }
-export interface DialogoSection     { type: "dialogo";     steps: SectionStep[] }
-export interface GramaticaSection   { type: "gramatica";   steps: SectionStep[] }
-export interface ObstaculoSection   { type: "obstaculo";   steps: SectionStep[] }
+export interface CotidianoSection          { type: "cotidiano";           beats: CotidianoBeat[]; exercises?: SectionStep[] }
+export interface RevisaoSrsSection         { type: "revisao_srs";         steps: SectionStep[] }
+export interface PraticaSection            { type: "pratica";             steps: SectionStep[] }
+export interface GramaticaNarrativaSection { type: "gramatica_narrativa"; steps: SectionStep[] }
+export interface ReforcoSection            { type: "reforco";             steps: SectionStep[] }
+export interface ObstaculoSection          { type: "obstaculo";           steps: SectionStep[] }
 
 export type PhaseSection =
   | CotidianoSection
-  | VocabularioSection
+  | RevisaoSrsSection
   | PraticaSection
-  | DialogoSection
-  | GramaticaSection
+  | GramaticaNarrativaSection
+  | ReforcoSection
   | ObstaculoSection;
 
 // ── Sub-components ─────────────────────────────────────────────────────────────

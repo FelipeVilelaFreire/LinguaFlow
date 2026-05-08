@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import LangFlag from "../../components/ui/LangFlag";
 import { useStrings } from "../../contexts/StringsContext";
 import { useImmersiveNav } from "../../hooks/useImmersiveNav";
-import { ADVENTURE_IT_MOCK } from "../../mocks/adventureItMock";
+import { ADVENTURE_IT_MOCK } from "../../mocks";
 import { getAdventureColors } from "../../theme/adventureColors";
 import type { AdventureThemeMode } from "../../theme/adventureColors";
 import AdventurePhaseRunner from "./AdventurePhaseRunner";

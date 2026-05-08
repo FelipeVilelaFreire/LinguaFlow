@@ -56,8 +56,28 @@ Todo desenvolvimento prioriza mobile. Desktop é aprimoramento, não base.
 SÉRIE  (nível CEFR — ex: A1)
   └── TEMPORADA  (5 por série — badge T1…T5)
         └── FASE  (25 por temporada — types: story | review | boss)
-              └── SEÇÃO  (6 por fase — 5 steps cada)
+              └── SEÇÃO  (6 por fase — steps variáveis por seção, total ~50/fase)
 ```
+
+### ⚠️ REGRA ABSOLUTAMENTE CRÍTICA — SÉRIE = CEFR
+
+**SÉRIE = nível CEFR. Toda série tem exatamente 5 temporadas (T1–T5).**
+
+As 5 temporadas de uma série **NÃO representam níveis CEFR diferentes**. Elas aprofundam o **mesmo nível CEFR** progressivamente. Quem conclui as 5 temporadas do A1 **sai no A1**.
+
+```
+SÉRIE A1  →  T1 · T2 · T3 · T4 · T5   ← todas A1, mesmo nível (~65h)
+SÉRIE A2  →  T1 · T2 · T3 · T4 · T5   ← todas A2, outra história
+SÉRIE B1  →  T1 · T2 · T3 · T4 · T5   ← todas B1, outra história
+SÉRIE B2  →  T1 · T2 · T3 · T4 · T5   ← todas B2, outra história
+SÉRIE C1  →  T1 · T2 · T3 · T4 · T5   ← todas C1, outra história
+```
+
+**Nunca quebrar:**
+- Badge de temporada = sempre **T1/T2/T3/T4/T5** — jamais A1/A2/B1/B2/C1
+- Slug de temporada = sempre prefixado pela série: `it-a1-*` para todas as temporadas do A1 italiano
+- O label "A1" aparece no header da série — nunca repetido por temporada
+- MVP: SÉRIE A1 italiano = "Il Viandante" (T1 Borgo · T2 Venezia · T3 Toscana · T4 Napoli · T5 Roma)
 
 ### Seções — modelo definitivo de produto
 
@@ -68,7 +88,7 @@ O frontend nunca muda — ele apenas renderiza o que o backend (hoje: mocks) for
 
 | Componente | Responsabilidade |
 |-----------|-----------------|
-| `AdventurePhaseRunner` | Gerencia o fluxo das 6 seções de uma fase + tela de conclusão. Contém os dados (`PHASE_1_SECTIONS`, futuramente API). Passa uma seção por vez ao renderer. |
+| `AdventurePhaseRunner` | Gerencia o fluxo das 6 seções de uma fase + tela de conclusão. Importa dados de `src/mocks/phaseContentMock.ts` via `PHASE_SECTIONS_MAP[phaseNumber]`. Passa uma seção por vez ao renderer. |
 | `AdventureChapterSections` | Renderiza **uma única seção**, step a step. Não conhece as outras seções. Recebe `section`, `sectionNumber`, `totalSections`, `phaseNumber`, `onComplete`, `onBack`. |
 
 **Regra de conteúdo — nunca quebrar:**
@@ -83,13 +103,13 @@ Os nomes internos das seções são **arquitetura de backend — nunca visíveis
 
 **Cada step = 1 tela/atividade** (uma pergunta, um bloco narrativo, uma lista de vocab). Número de steps por seção é variável — determinado pelo conteúdo, não fixo. Mínimo 3 exercícios por seção em qualquer fase.
 
-| # | Tipo interno | Perfil | Exercícios | Tipo de conteúdo |
+| # | Tipo interno (`type`) | Perfil | Exercícios | Tipo de conteúdo |
 |---|---|---|---|---|
-| 1 | `narrativa` | Imersão + prática leve do vocab ouvido | 4 | Beats narrativos acumulados → 4 exercícios de reconhecimento |
-| 2 | `revisao_srs` | Revisão SRS — fase(s) anterior(es) | 12 | Conteúdo dinâmico gerado pelo algoritmo (não fixo no mock) |
-| 3 | `pratica_aplicada` | Narrativa avança + prática intensa | 10 | Novos beats narrativos → 10 exercícios usando o vocab praticado |
-| 4 | `gramatica_narrativa` | NPC ensina gramática via história | 8 | Narrativa → NPC apresenta padrão → 8 exercícios com palavras novas |
-| 5 | `reforco` | Padrão explícito + reforço | 6 | Pattern card → NPC demonstra → 6 exercícios focados no padrão |
+| 1 | `cotidiano` | Imersão narrativa + prática leve | 4 | Beats acumulados (scene/npc/player) → 4 exercícios de reconhecimento |
+| 2 | `revisao_srs` | Revisão SRS — fase(s) anterior(es) | 12 | Exercícios dinâmicos do algoritmo SRS |
+| 3 | `pratica` | Prática intensa do vocab novo | 10 | Exercícios variados usando o vocab praticado |
+| 4 | `gramatica_narrativa` | NPC ensina gramática via história | 8 | Narrativa → NPC apresenta padrão → 8 exercícios |
+| 5 | `reforco` | Pattern card + reforço explícito | 6 | Pattern card → NPC demonstra → 6 exercícios focados no padrão |
 | 6 | `obstaculo` | Gate final — produção ativa | 10 gated | Cena → NPC desafia → 10 exercícios travados (errar trava) |
 | | **Total por fase** | | **50** | |
 

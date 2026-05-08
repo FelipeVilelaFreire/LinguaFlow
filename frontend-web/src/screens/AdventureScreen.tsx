@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Lock, Skull, Swords } from "lucide-react";
 import LangFlag from "../components/ui/LangFlag";
 import { useImmersiveNav } from "../hooks/useImmersiveNav";
 import { ROUTES } from "../constants/routes";
-import { ADVENTURE_IT_MOCK } from "../mocks/adventureItMock";
+import { ADVENTURE_IT_MOCK } from "../mocks";
 import { getAdventureColors } from "../theme/adventureColors";
 
 const CHAPTERS = ADVENTURE_IT_MOCK;

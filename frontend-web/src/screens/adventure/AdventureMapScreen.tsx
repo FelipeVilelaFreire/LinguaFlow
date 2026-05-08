@@ -2,7 +2,7 @@ import { BookOpen, CheckCircle2, Lock, Skull, Star, Swords } from "lucide-react"
 import { useEffect, useState } from "react";
 
 import { useStrings } from "../../contexts/StringsContext";
-import { ADVENTURE_IT_MOCK } from "../../mocks/adventureItMock";
+import { ADVENTURE_IT_MOCK } from "../../mocks";
 import { getAdventureColors } from "../../theme/adventureColors";
 import type { AdventureThemeMode } from "../../theme/adventureColors"; // prop type only
 import type { AdventureChapter, AdventurePhase } from "../../types/adventure";

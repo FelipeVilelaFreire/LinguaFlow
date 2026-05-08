@@ -454,7 +454,7 @@ export const ADVENTURE_IT_MOCK: AdventureChapter[] = [
   },
   {
     id: 2,
-    slug: "it-a2-venezia",
+    slug: "it-a1-venezia",
     language_code: "IT",
     level: "T2",
     order: 2,
@@ -470,7 +470,7 @@ export const ADVENTURE_IT_MOCK: AdventureChapter[] = [
   },
   {
     id: 3,
-    slug: "it-b1-toscana",
+    slug: "it-a1-toscana",
     language_code: "IT",
     level: "T3",
     order: 3,
@@ -486,7 +486,7 @@ export const ADVENTURE_IT_MOCK: AdventureChapter[] = [
   },
   {
     id: 4,
-    slug: "it-b2-napoli",
+    slug: "it-a1-napoli",
     language_code: "IT",
     level: "T4",
     order: 4,
@@ -502,7 +502,7 @@ export const ADVENTURE_IT_MOCK: AdventureChapter[] = [
   },
   {
     id: 5,
-    slug: "it-c1-roma",
+    slug: "it-a1-roma",
     language_code: "IT",
     level: "T5",
     order: 5,
