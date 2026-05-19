@@ -21,8 +21,10 @@ export const adventureService = {
   getChapter: (slug: string) =>
     api().request<ApiAdventureChapter>(`/adventure/chapters/${slug}/`),
 
-  listChapters: () =>
-    api().request<ApiAdventureChapter[]>("/adventure/chapters/"),
+  listChapters: (langCode?: string) =>
+    api().request<ApiAdventureChapter[]>(
+      `/adventure/chapters/${langCode ? `?language=${langCode.toUpperCase()}` : ""}`,
+    ),
 
   listCharacters: (chapterSlug?: string) =>
     api().request<ApiAdventureCharacter[]>(

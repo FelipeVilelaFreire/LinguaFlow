@@ -44,6 +44,7 @@ from .serializers import (
     UserSkillMasterySerializer,
     WordMasterySerializer,
 )
+from .text_utils import repair_mojibake
 from .voice_config import character_voice_for, piper_model_for
 
 
@@ -61,29 +62,32 @@ _WRITE_TIERS = {WordMastery.TIER_DIAMANTE, WordMastery.TIER_ESMERALDA}
 
 
 def _build_srs_exercise(word: WordMastery, pool: list) -> dict:
+    target = repair_mojibake(word.target or "")
+    native = repair_mojibake(word.native or "")
+
     if word.tier in _WRITE_TIERS:
-        t    = word.target or ""
+        t    = target
         hint = (t[0] + "·" * (len(t) - 1)) if len(t) > 1 else t
         return {
             "kind":    "write_word",
             "word_id": word.word_id,
             "tier":    word.tier,
-            "target":  word.target,
-            "native":  word.native,
-            "prompt":  f"Como se diz '{word.native}'?",
-            "answer":  word.target,
+            "target":  target,
+            "native":  native,
+            "prompt":  f"Como se diz '{native}'?",
+            "answer":  target,
             "hint":    hint,
         }
 
     # Ouro → target→native recognition; Bronze/Prata → native→target production
     if word.tier == WordMastery.TIER_OURO:
-        question     = f"O que significa '{word.target}'?"
-        correct_text = word.native
-        texts        = [d.native for d in pool if d.native and d.native != word.native]
+        question     = f"O que significa '{target}'?"
+        correct_text = native
+        texts        = [repair_mojibake(d.native) for d in pool if d.native and repair_mojibake(d.native) != native]
     else:
-        question     = f"Como se diz '{word.native}'?"
-        correct_text = word.target
-        texts        = [d.target for d in pool if d.target and d.target != word.target]
+        question     = f"Como se diz '{native}'?"
+        correct_text = target
+        texts        = [repair_mojibake(d.target) for d in pool if d.target and repair_mojibake(d.target) != target]
 
     random.shuffle(texts)
     distractors = (texts[:3] + ["—", "—", "—"])[:3]
@@ -102,8 +106,8 @@ def _build_srs_exercise(word: WordMastery, pool: list) -> dict:
         "kind":     "multiple_choice",
         "word_id":  word.word_id,
         "tier":     word.tier,
-        "target":   word.target,
-        "native":   word.native,
+        "target":   target,
+        "native":   native,
         "question": question,
         "options":  options,
         "correct":  ids[correct_pos],
@@ -365,14 +369,7 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         for item in items:
             UserInventoryItem.objects.get_or_create(user=request.user, item=item)
             _award_skill_xp(request.user, item, bonus=10)
-            earned_items.append({
-                "slug":   item.slug,
-                "emoji":  item.emoji,
-                "name":   item.name,
-                "lore":   item.lore,
-                "rarity": item.rarity,
-                "action": item.action,
-            })
+            earned_items.append(AdventureItemSerializer(item).data)
         # Backward compat: first item also surfaces as `earned_item` (singular)
         earned_item = earned_items[0] if earned_items else None
 
@@ -721,8 +718,8 @@ class VocabularyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         """
         word_id   = request.data.get("word_id")
         correct   = bool(request.data.get("correct", False))
-        target    = request.data.get("target",    "")
-        native    = request.data.get("native",    "")
+        target    = repair_mojibake(request.data.get("target",    ""))
+        native    = repair_mojibake(request.data.get("native",    ""))
         lang_code = request.data.get("lang_code", "").lower()
 
         if not word_id:
@@ -735,6 +732,14 @@ class VocabularyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         # Backfill metadata if it was empty on previous records
         updated_fields = []
+        repaired_target = repair_mojibake(mastery.target)
+        repaired_native = repair_mojibake(mastery.native)
+        if repaired_target != mastery.target:
+            mastery.target = repaired_target
+            updated_fields.append("target")
+        if repaired_native != mastery.native:
+            mastery.native = repaired_native
+            updated_fields.append("native")
         if not mastery.target    and target:    mastery.target    = target;    updated_fields.append("target")
         if not mastery.native    and native:    mastery.native    = native;    updated_fields.append("native")
         if not mastery.lang_code and lang_code: mastery.lang_code = lang_code; updated_fields.append("lang_code")

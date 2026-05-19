@@ -47,6 +47,7 @@ export interface ItemMomentStep {
   };
   on_skip: {
     npc_reaction: string;
+    npc_reaction_audio_url?: string;
   };
 }
 

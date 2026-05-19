@@ -3,7 +3,7 @@ import { Link, router } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { STRINGS, authService, contentService, getFlagImage } from "@linguaflow/shared-core";
+import { COLORS, STRINGS, authService, contentService, getFlagImage, getStudyAreaTheme, notifyActiveGoalChanged } from "@linguaflow/shared-core";
 import type { Goal, HistoryMonth, User } from "@linguaflow/shared-core";
 import {
   ProfileAddAreaModal,
@@ -11,6 +11,8 @@ import {
   ProfileEditRoutineModal,
 } from "@/src/components/modals";
 import { styles } from "./ProfileScreen.styles";
+
+const LOGO = require("../../../assets/lang-plus.svg");
 
 export function ProfileScreen() {
   const [user, setUser] = useState<User | null>(null);
@@ -21,6 +23,7 @@ export function ProfileScreen() {
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [showAccount, setShowAccount] = useState(false);
   const [uiLocale, setUiLocale] = useState<"pt" | "en">("pt");
+  const [switchingGoal, setSwitchingGoal] = useState<Goal | null>(null);
 
   useEffect(() => {
     const today = new Date();
@@ -52,8 +55,17 @@ export function ProfileScreen() {
   }
 
   async function activateGoal(goal: Goal) {
-    const updated = await contentService.activateGoal(goal.id);
-    upsertGoal(updated);
+    setSwitchingGoal(goal);
+    try {
+      const [updated] = await Promise.all([
+        contentService.activateGoal(goal.id),
+        new Promise((resolve) => setTimeout(resolve, 920)),
+      ]);
+      upsertGoal(updated);
+      notifyActiveGoalChanged(updated);
+    } finally {
+      setTimeout(() => setSwitchingGoal(null), 260);
+    }
   }
 
   async function deleteGoal(goal: Goal) {
@@ -69,21 +81,37 @@ export function ProfileScreen() {
 
   if (loading) return <State message={STRINGS.profile.loading} />;
   if (!user) return <State message={STRINGS.profile.unavailable} />;
-  if (showAccount) return <AccountSettings user={user} uiLocale={uiLocale} onBack={() => setShowAccount(false)} onLocaleChange={setUiLocale} onLogout={logout} />;
 
   const activeGoal = goals.find((goal) => goal.is_active);
   const inactiveGoals = goals.filter((goal) => !goal.is_active);
+  const theme = getStudyAreaTheme(activeGoal);
+
+  if (showAccount) {
+    return (
+      <AccountSettings
+        pageColor={theme.page}
+        primaryColor={theme.primary}
+        textOnPrimary={theme.textOnPrimary}
+        user={user}
+        uiLocale={uiLocale}
+        onBack={() => setShowAccount(false)}
+        onLocaleChange={setUiLocale}
+        onLogout={logout}
+      />
+    );
+  }
 
   return (
+    <View style={[styles.screen, { backgroundColor: theme.page }]}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Pressable style={styles.userCard} onPress={() => setShowAccount(true)}>
-        <Text style={styles.avatar}>{user.username.charAt(0).toUpperCase()}</Text>
+        <Text style={[styles.avatar, { backgroundColor: theme.primary, color: theme.textOnPrimary }]}>{user.username.charAt(0).toUpperCase()}</Text>
         <View style={styles.userText}>
           <Text style={styles.username}>{user.username}</Text>
           <Text style={styles.email}>{user.email || STRINGS.profile.noEmail}</Text>
           <Text style={styles.member}>{STRINGS.profile.memberLabel}</Text>
         </View>
-        <AntDesign name="right" size={16} color="#cbd5e1" />
+        <AntDesign name="right" size={16} color={COLORS.gray300} />
       </Pressable>
 
       {activeGoal ? (
@@ -102,11 +130,15 @@ export function ProfileScreen() {
                 <Text style={styles.areaTitle}>{languageName(goal)}</Text>
                 <Text style={styles.areaDetail}>{goal.source_language?.code} {"->"} {goal.target_language?.code} Â· {goal.target_level}</Text>
               </View>
-              <Pressable style={styles.useButton} onPress={() => activateGoal(goal)}>
+              <Pressable
+                style={[styles.useButton, { backgroundColor: getStudyAreaTheme(goal).primary }, switchingGoal ? styles.disabledButton : null]}
+                disabled={Boolean(switchingGoal)}
+                onPress={() => activateGoal(goal)}
+              >
                 <Text style={styles.useButtonText}>{STRINGS.profile.useArea}</Text>
               </Pressable>
               <Pressable style={styles.trashButton} onPress={() => { setSelectedGoal(goal); setModal("delete"); }}>
-                <Feather name="trash-2" size={14} color="#dc2626" />
+                <Feather name="trash-2" size={14} color={COLORS.errorStrong} />
               </Pressable>
             </View>
           ))}
@@ -114,12 +146,12 @@ export function ProfileScreen() {
       ) : null}
 
       <Pressable style={styles.addArea} onPress={() => setModal("add")}>
-        <View style={styles.addIcon}><Feather name="plus" size={18} color="#14b8a6" /></View>
+        <View style={[styles.addIcon, { backgroundColor: theme.primarySoft }]}><Feather name="plus" size={18} color={theme.primary} /></View>
         <View style={styles.userText}>
           <Text style={styles.addAreaTitle}>{STRINGS.profile.addArea}</Text>
           <Text style={styles.addAreaDetail}>{STRINGS.profile.addAreaDetail}</Text>
         </View>
-        <AntDesign name="right" size={16} color="#cbd5e1" />
+        <AntDesign name="right" size={16} color={COLORS.gray300} />
       </Pressable>
 
       <View style={styles.planCard}>
@@ -135,7 +167,13 @@ export function ProfileScreen() {
 
       <Pressable style={styles.signOut} onPress={logout}><Text style={styles.signOutText}>{STRINGS.profile.signOut}</Text></Pressable>
 
-      {modal === "add" ? <ProfileAddAreaModal onClose={() => setModal(null)} onCreated={upsertGoal} /> : null}
+      {modal === "add" ? (
+        <ProfileAddAreaModal
+          sourceLanguageCode={activeGoal?.source_language?.code ?? "PT"}
+          onClose={() => setModal(null)}
+          onCreated={upsertGoal}
+        />
+      ) : null}
       {modal === "routine" && selectedGoal ? <ProfileEditRoutineModal goal={selectedGoal} onClose={() => setModal(null)} onSaved={upsertGoal} /> : null}
       {modal === "delete" && selectedGoal ? (
         <ProfileConfirmModal
@@ -146,16 +184,46 @@ export function ProfileScreen() {
         />
       ) : null}
     </ScrollView>
+    {switchingGoal ? <AreaSwitchTransition goal={switchingGoal} /> : null}
+    </View>
+  );
+}
+
+function AreaSwitchTransition({ goal }: { goal: Goal }) {
+  const theme = getStudyAreaTheme(goal);
+  const targetCode = goal.target_language?.code ?? theme.code;
+
+  return (
+    <View style={[styles.switchOverlay, { backgroundColor: theme.page }]}>
+      <View style={styles.switchPanel}>
+        <Text style={[styles.switchBadge, { backgroundColor: theme.primarySoft, color: theme.primaryDark }]}>{STRINGS.profile.switchingArea}</Text>
+        <View style={[styles.switchLogoWrap, { borderColor: theme.primarySoft }]}>
+          <Image source={LOGO} style={styles.switchLogo} resizeMode="contain" accessibilityLabel={STRINGS.app.name} />
+          <View style={styles.switchFlagWrap}><LangFlag code={targetCode} large /></View>
+        </View>
+        <Text style={styles.switchTitle}>{STRINGS.profile.switchAreaTitle(languageName(goal))}</Text>
+        <Text style={styles.switchDetail}>{STRINGS.profile.switchAreaDetail}</Text>
+        <View style={styles.switchBar}>
+          <View style={[styles.switchBarFill, { backgroundColor: theme.primary }]} />
+        </View>
+      </View>
+    </View>
   );
 }
 
 function AccountSettings({
+  pageColor,
+  primaryColor,
+  textOnPrimary,
   user,
   uiLocale,
   onBack,
   onLocaleChange,
   onLogout,
 }: {
+  pageColor: string;
+  primaryColor: string;
+  textOnPrimary: string;
   user: User;
   uiLocale: "pt" | "en";
   onBack: () => void;
@@ -163,17 +231,17 @@ function AccountSettings({
   onLogout: () => void;
 }) {
   return (
-    <View style={styles.accountPage}>
+    <View style={[styles.accountPage, { backgroundColor: pageColor }]}>
       <View style={styles.accountTopbar}>
         <Pressable style={styles.accountBack} onPress={onBack}>
-          <Feather name="arrow-left" size={18} color="#475569" />
+          <Feather name="arrow-left" size={18} color={COLORS.gray600} />
         </Pressable>
         <Text style={styles.accountTitle}>{STRINGS.profile.accountSection}</Text>
         <View style={styles.accountTopbarSpacer} />
       </View>
       <ScrollView contentContainerStyle={styles.accountContent}>
         <View style={styles.accountUserCard}>
-          <Text style={styles.avatar}>{user.username.charAt(0).toUpperCase()}</Text>
+          <Text style={[styles.avatar, { backgroundColor: primaryColor, color: textOnPrimary }]}>{user.username.charAt(0).toUpperCase()}</Text>
           <View style={styles.userText}>
             <Text style={styles.username}>{user.username}</Text>
             <Text style={styles.email}>{user.email || STRINGS.profile.noEmail}</Text>
@@ -200,7 +268,7 @@ function AccountSettings({
         </View>
 
         <Pressable style={styles.accountLogout} onPress={onLogout}>
-          <Feather name="log-out" size={16} color="#dc2626" />
+          <Feather name="log-out" size={16} color={COLORS.errorStrong} />
           <Text style={styles.signOutText}>{STRINGS.profile.signOut}</Text>
         </Pressable>
       </ScrollView>
@@ -211,7 +279,7 @@ function AccountSettings({
 function SettingsRow({ icon, text, chevron }: { icon: ComponentProps<typeof Feather>["name"]; text: string; chevron?: boolean }) {
   return (
     <View style={styles.settingsRow}>
-      <Feather name={icon} size={16} color="#94a3b8" />
+      <Feather name={icon} size={16} color={COLORS.gray400} />
       <Text style={styles.settingsText}>{text}</Text>
       {chevron ? <Text style={styles.settingsChevron}>{">"}</Text> : null}
     </View>
@@ -219,6 +287,8 @@ function SettingsRow({ icon, text, chevron }: { icon: ComponentProps<typeof Feat
 }
 
 function ActiveGoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
+  const theme = getStudyAreaTheme(goal);
+
   return (
     <View style={styles.courseCard}>
       <View style={styles.courseHeader}>
@@ -226,22 +296,23 @@ function ActiveGoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         <View style={styles.courseText}>
           <Text style={styles.cardTitle}>{languageName(goal)}</Text>
           <View style={styles.badgeRow}>
-            <Text style={styles.langBadge}>{goal.source_language?.code} {"->"} {goal.target_language?.code}</Text>
+            <Text style={[styles.langBadge, { backgroundColor: theme.primarySoft, color: theme.primary }]}>{goal.source_language?.code} {"->"} {goal.target_language?.code}</Text>
             <Text style={styles.levelBadge}>{goal.target_level}</Text>
           </View>
         </View>
       </View>
       <View style={styles.divider} />
       <View style={styles.routineRow}>
-        <Feather name="clock" size={14} color="#a1a1aa" />
+        <Feather name="clock" size={14} color={COLORS.gray400} />
         <Text style={styles.routineText}>{formatDays(goal.study_weekdays)} Â· {formatMinutes(goal.session_minutes)}</Text>
-        <Pressable onPress={onEdit}><Text style={styles.linkText}>{STRINGS.profile.editRoutine}</Text></Pressable>
+        <Pressable onPress={onEdit}><Text style={[styles.linkText, { color: theme.primary }]}>{STRINGS.profile.editRoutine}</Text></Pressable>
       </View>
     </View>
   );
 }
 
 function WeekPreview({ activeGoal, history }: { activeGoal: Goal | null; history: HistoryMonth | null }) {
+  const theme = getStudyAreaTheme(activeGoal);
   const today = new Date();
   const completedDates = new Set<string>();
   history?.goals.forEach((goal) => goal.days.forEach((day) => {
@@ -258,7 +329,7 @@ function WeekPreview({ activeGoal, history }: { activeGoal: Goal | null; history
     <View style={styles.weekCard}>
       <View style={styles.weekHeader}>
         <Text style={styles.sectionLabel}>{STRINGS.profile.weekActivity}</Text>
-        <Link href="/history" style={styles.linkText}>{STRINGS.profile.viewHistory}</Link>
+        <Link href="/history" style={[styles.linkText, { color: theme.primary }]}>{STRINGS.profile.viewHistory}</Link>
       </View>
       <View style={styles.weekGrid}>
         {last7.map((dateString) => {
@@ -268,7 +339,15 @@ function WeekPreview({ activeGoal, history }: { activeGoal: Goal | null; history
           const planned = routineSet.has(weekdayIndex);
           return (
             <View style={styles.weekDay} key={dateString}>
-              <Text style={[styles.weekDate, planned ? styles.plannedDay : null, completed ? styles.completedDay : null]}>{date.getDate()}</Text>
+              <Text
+                style={[
+                  styles.weekDate,
+                  planned ? [styles.plannedDay, { backgroundColor: theme.primarySoft }] : null,
+                  completed ? [styles.completedDay, { backgroundColor: theme.primary, color: theme.textOnPrimary }] : null,
+                ]}
+              >
+                {date.getDate()}
+              </Text>
               <Text style={styles.weekLabel}>{STRINGS.weekdays.short[weekdayIndex]}</Text>
             </View>
           );

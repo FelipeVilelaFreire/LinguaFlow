@@ -1,7 +1,7 @@
 .page {
   background:
-    radial-gradient(circle at top left, color-mix(in srgb, var(--color-primary-light) 70%, transparent), transparent 34%),
-    var(--color-white);
+    radial-gradient(circle at top left, color-mix(in srgb, var(--area-primary-soft, var(--color-primary-light)) 76%, transparent), transparent 34%),
+    var(--area-page, var(--color-white));
   min-height: 100dvh;
   padding: 24px;
 }
@@ -20,7 +20,7 @@
 }
 
 .eyebrow {
-  color: var(--color-primary);
+  color: var(--area-primary, var(--color-primary));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0;
@@ -66,6 +66,12 @@
   height: 38px;
   justify-content: center;
   width: 38px;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.monthNav button:hover {
+  background: var(--area-primary-soft, var(--color-primary-light));
+  color: var(--area-primary-dark, var(--color-primary-hover));
 }
 
 .monthNav strong {
@@ -137,7 +143,7 @@
 .segmented .activeSegment {
   background: var(--color-white);
   box-shadow: var(--shadow-sm);
-  color: var(--color-gray900);
+  color: var(--area-primary-dark, var(--color-gray900));
 }
 
 .panelStack {
@@ -243,7 +249,7 @@
 }
 
 .completed {
-  background: #16a34a;
+  background: var(--color-success);
   color: var(--color-white);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, STRINGS, adventureService } from "@linguaflow/shared-core";
+import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, STRINGS, adventureService, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
   ApiAdventureItem,
@@ -10,7 +10,7 @@ import type {
   ItemRarity,
 } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
-import { Backpack, BookOpen, CheckCircle2, Gift, Lock, Search, Timer, Unlock, X } from "lucide-react";
+import { Backpack, BookOpen, CheckCircle2, Gift, Lock, Search, Timer, Unlock, Users, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { AdventureModuleShell } from "@/src/components/features/adventure";
@@ -98,7 +98,8 @@ const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string
 const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
-  const langCode = "ES";
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
   const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
   const { chapters, isLoading: chaptersLoading, error: chaptersError } = useAdventureChapters(langCode);
   const [data, setData] = useState<CollectionState>(EMPTY_STATE);
@@ -109,13 +110,14 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const [selectedDetail, setSelectedDetail] = useState<AdventureCollectionDetail | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wordQuery, setWordQuery] = useState("");
+  const chapterSlug = chapters[0]?.slug;
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
 
-    loadCollection(kind)
+    loadCollection(kind, langCode, chapterSlug)
       .then((nextData) => {
         if (!cancelled) setData(nextData);
       })
@@ -129,16 +131,16 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
     return () => {
       cancelled = true;
     };
-  }, [kind]);
+  }, [chapterSlug, kind, langCode]);
 
   useEffect(() => {
-    if (kind !== "inventory" || !chapters[0]?.slug) {
+    if (kind !== "inventory" || !chapterSlug) {
       setLockedItems([]);
       return;
     }
 
     let cancelled = false;
-    adventureService.listLockedItems(chapters[0].slug)
+    adventureService.listLockedItems(chapterSlug)
       .then((result) => {
         if (!cancelled) setLockedItems(result.locked);
       })
@@ -149,7 +151,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
     return () => {
       cancelled = true;
     };
-  }, [chapters, kind]);
+  }, [chapterSlug, kind]);
 
   useEffect(() => {
     if (kind !== "chests") return undefined;
@@ -158,7 +160,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   }, [kind]);
 
   async function refreshCollection() {
-    setData(await loadCollection(kind));
+    setData(await loadCollection(kind, langCode, chapterSlug));
   }
 
   const title = TITLES[kind];
@@ -174,15 +176,15 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
         <div>
           {kind === "characters" ? <p>{title.eyebrow}</p> : null}
           <h1>{title.title}</h1>
-          <span>{kind === "characters" ? count : title.subtitle}</span>
+          <span>{title.subtitle}</span>
         </div>
-        {kind !== "characters" ? <strong>{count}</strong> : null}
+        <strong className={kind === "characters" ? styles.countBadge : undefined}>{count}</strong>
       </header>
 
       {loading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {error ? <StateMessage message={error} /> : null}
       {!loading && !error ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, langCode, now, wordQuery, setWordQuery) : null}
-      {selectedCharacter ? <AdventureCharacterModal character={selectedCharacter} onClose={() => setSelectedCharacter(null)} /> : null}
+      {selectedCharacter ? <AdventureCharacterModal character={selectedCharacter} langCode={langCode} onClose={() => setSelectedCharacter(null)} /> : null}
       {selectedDetail ? (
         <AdventureCollectionDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} onRefresh={refreshCollection} />
       ) : null}
@@ -191,12 +193,12 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   );
 }
 
-async function loadCollection(kind: CollectionKind): Promise<CollectionState> {
+async function loadCollection(kind: CollectionKind, langCode: string, chapterSlug?: string): Promise<CollectionState> {
   if (kind === "inventory") return { ...EMPTY_STATE, inventory: await adventureService.listInventory() };
   if (kind === "chests") return { ...EMPTY_STATE, chests: await adventureService.listChests() };
-  if (kind === "words") return { ...EMPTY_STATE, words: await adventureService.listLearnedWords("ES") };
+  if (kind === "words") return { ...EMPTY_STATE, words: await adventureService.listLearnedWords(langCode) };
   if (kind === "hero") return { ...EMPTY_STATE, hero: await adventureService.getHeroStats() };
-  return { ...EMPTY_STATE, characters: await adventureService.listCharacters("es-a1-t1") };
+  return { ...EMPTY_STATE, characters: await adventureService.listCharacters(chapterSlug) };
 }
 
 function renderCollection(
@@ -232,7 +234,9 @@ function renderCollection(
   if (metCharacters.length === 0) {
     return (
       <article className={styles.characterEmptyState}>
-        <Lock size={34} />
+        <span className={styles.characterEmptyIcon}>
+          <Users size={34} />
+        </span>
         <p>{STRINGS.adventure.charactersEmpty}</p>
       </article>
     );

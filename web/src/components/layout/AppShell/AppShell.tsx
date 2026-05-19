@@ -3,12 +3,12 @@
 import {
   STRINGS,
   authService,
-  contentService,
   getStudyAreaTheme,
   getStudyAreaThemeVars,
   ROUTES,
+  useActiveGoal,
 } from "@linguaflow/shared-core";
-import type { Goal, User } from "@linguaflow/shared-core";
+import type { User } from "@linguaflow/shared-core";
 import { BookMarked, BookOpen, ChevronDown, ChevronRight, CircleUser, Flame, LayoutDashboard, LogOut, Swords } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -31,8 +31,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [goal, setGoal] = useState<Goal | null>(null);
   const [loading, setLoading] = useState(true);
+  const { goal } = useActiveGoal();
 
   const isPublic = PUBLIC_PATHS.has(pathname);
   const isAdventureEntry = pathname === ROUTES.adventure;
@@ -48,18 +48,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     async function loadShell() {
       setLoading(true);
       try {
-        const [nextUser, nextGoal] = await Promise.all([
-          authService.me(),
-          contentService.getCurrentGoal().catch(() => null),
-        ]);
+        const nextUser = await authService.me();
         if (!cancelled) {
           setUser(nextUser);
-          setGoal(nextGoal);
         }
       } catch {
         if (!cancelled) {
           setUser(null);
-          setGoal(null);
         }
       } finally {
         if (!cancelled) setLoading(false);

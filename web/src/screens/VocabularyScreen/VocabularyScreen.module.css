@@ -127,9 +127,9 @@
 .remove {
   align-items: center;
   background: var(--color-white);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-sm);
-  color: #dc2626;
+  color: var(--color-error-strong);
   cursor: pointer;
   display: inline-flex;
   height: 32px;
@@ -139,7 +139,7 @@
 }
 
 .remove:hover {
-  background: #fef2f2;
+  background: var(--color-error-soft);
 }
 
 .emptyCard {

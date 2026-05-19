@@ -1,13 +1,13 @@
 .shell {
   background: var(--area-page);
-  color: #0f172a;
+  color: var(--color-gray900);
   min-height: 100dvh;
   transition: background-color 500ms ease, color 500ms ease;
 }
 
 .mobileHeader {
-  background: rgba(255, 255, 255, 0.95);
-  border-bottom: 1px solid #e2e8f0;
+  background: color-mix(in srgb, var(--color-white) 94%, var(--area-primary-soft));
+  border-bottom: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
   display: block;
   position: sticky;
   top: 0;
@@ -46,7 +46,7 @@
 }
 
 .mobileText > span {
-  color: #64748b;
+  color: var(--color-gray500);
   font-size: 12px;
   font-weight: 500;
   overflow: hidden;
@@ -70,8 +70,10 @@
 }
 
 .sidebar {
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--area-primary-soft) 48%, var(--color-white)), var(--color-white) 34%),
+    var(--color-white);
+  border-right: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
   bottom: 0;
   display: none;
   flex-direction: column;
@@ -80,6 +82,7 @@
   top: 0;
   width: 320px;
   z-index: 20;
+  transition: background 500ms ease, border-color 500ms ease;
 }
 
 .sidebarTop {
@@ -92,7 +95,7 @@
 }
 
 .sidebarTop p {
-  color: #94a3b8;
+  color: color-mix(in srgb, var(--area-primary-dark) 48%, var(--color-gray400));
   font-size: 10px;
   font-weight: 600;
   margin: 4px 0 0;
@@ -132,11 +135,12 @@
 }
 
 .navItem {
-  color: #475569;
+  color: var(--color-gray600);
 }
 
 .navItem:hover {
-  background: #f1f5f9;
+  background: color-mix(in srgb, var(--area-primary-soft) 64%, var(--color-white));
+  color: var(--area-primary-dark);
 }
 
 .activeNavItem {
@@ -151,7 +155,7 @@
 }
 
 .sidebarFooter {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid color-mix(in srgb, var(--area-primary) 10%, var(--color-gray100));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -168,7 +172,7 @@
   min-height: 38px;
   padding: 6px 8px;
   text-decoration: none;
-  transition: filter 160ms ease;
+  transition: background 240ms ease, filter 160ms ease;
 }
 
 .areaButton:hover {
@@ -182,7 +186,7 @@
 }
 
 .areaButton strong {
-  color: #334155;
+  color: var(--color-gray800);
   font-size: 12px;
   font-weight: 600;
 }
@@ -230,7 +234,7 @@
 }
 
 .username {
-  color: #334155;
+  color: var(--color-gray800);
   flex: 1;
   font-size: 14px;
   font-weight: 600;
@@ -242,10 +246,10 @@
 
 .logoutButton {
   align-items: center;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--area-primary) 12%, var(--color-gray200));
   border-radius: 6px;
-  color: #94a3b8;
+  color: var(--color-gray400);
   cursor: pointer;
   display: grid;
   flex: 0 0 28px;
@@ -256,9 +260,9 @@
 }
 
 .logoutButton:hover {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #ef4444;
+  background: var(--color-error-soft);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
 }
 
 .main {
@@ -273,7 +277,7 @@
 }
 
 .adventureMain {
-  background: #120700;
+  background: var(--adventure-bg-from);
   padding: 0;
 }
 
@@ -285,8 +289,8 @@
 }
 
 .bottomNav {
-  background: #ffffff;
-  border-top: 1px solid #e2e8f0;
+  background: color-mix(in srgb, var(--color-white) 94%, var(--area-primary-soft));
+  border-top: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
   bottom: 0;
   box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.12);
   display: grid;
@@ -297,13 +301,14 @@
   position: fixed;
   right: 0;
   z-index: 30;
+  transition: background 500ms ease, border-color 500ms ease;
 }
 
 .bottomItem,
 .activeBottomItem {
   align-items: center;
   border-radius: 8px;
-  color: #64748b;
+  color: var(--color-gray500);
   display: flex;
   flex-direction: column;
   font-size: 10px;

@@ -154,6 +154,8 @@ export interface EarnedItemData {
   lore: string;
   rarity: ItemRarity;
   action: ItemAction;
+  source_character_name?: string | null;
+  source_phase_number?: number | null;
 }
 
 export interface HeroStats {

@@ -8,7 +8,15 @@ import { styles } from "./ProfileModals.styles";
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const SESSION_OPTIONS = [15, 30, 45, 60, 90];
 
-export function ProfileAddAreaModal({ onClose, onCreated }: { onClose: () => void; onCreated: (goal: Goal) => void }) {
+export function ProfileAddAreaModal({
+  sourceLanguageCode,
+  onClose,
+  onCreated,
+}: {
+  sourceLanguageCode: string;
+  onClose: () => void;
+  onCreated: (goal: Goal) => void;
+}) {
   const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
   const [target, setTarget] = useState<AvailableLanguage | null>(null);
   const [days, setDays] = useState([0, 2, 4]);
@@ -27,7 +35,7 @@ export function ProfileAddAreaModal({ onClose, onCreated }: { onClose: () => voi
     setSaving(true);
     try {
       const goal = await contentService.createGoal({
-        source_language: "PT",
+        source_language: sourceLanguageCode,
         target_language: target.code,
         target_level: "A1",
         duration_days: 90,

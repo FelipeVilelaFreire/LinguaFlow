@@ -91,6 +91,7 @@
 
 .scene,
 .narrative,
+.situation,
 .npc,
 .player,
 .correct,
@@ -115,10 +116,32 @@
 }
 
 .narrative,
+.situation,
 .pattern,
 .reveal,
 .vocab {
   background: var(--adventure-surface);
+}
+
+.situation {
+  border: 1px solid var(--adventure-border-faint);
+  margin-inline: 4px;
+}
+
+.situation strong {
+  color: var(--adventure-gold);
+  display: block;
+  font-size: var(--font-size-xs);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.situation p {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.55;
+  margin: 0;
 }
 
 .npc {
@@ -245,6 +268,10 @@
 .choiceGrid {
   display: grid;
   gap: 8px;
+}
+
+.choiceGridShaking {
+  animation: answerWrong 340ms cubic-bezier(0.36, 0, 0.66, -0.56) both;
 }
 
 .choiceGrid button {

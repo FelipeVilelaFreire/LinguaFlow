@@ -1,5 +1,5 @@
 .page {
-  background: var(--area-page, #f8fafc);
+  background: var(--area-page, var(--color-gray50));
   color: var(--color-gray900);
   min-height: 100dvh;
   padding: 24px;
@@ -104,7 +104,7 @@
 .hero {
   align-items: stretch;
   background:
-    linear-gradient(135deg, var(--area-primary-soft, #f0fdfa), #ffffff 54%),
+    linear-gradient(135deg, var(--area-primary-soft, var(--color-primary-light)), var(--color-white) 54%),
     var(--color-white);
   display: grid;
   gap: 20px;
@@ -128,7 +128,7 @@
 
 .iconBubble {
   background: var(--area-primary, var(--color-primary));
-  color: var(--area-text-on-primary, #ffffff);
+  color: var(--area-text-on-primary, var(--color-white));
   height: 44px;
   margin-bottom: 14px;
   width: 44px;
@@ -196,7 +196,7 @@
 .reviewPage button {
   background: var(--area-primary, var(--color-primary));
   border: 1px solid var(--area-primary, var(--color-primary));
-  color: var(--area-text-on-primary, #ffffff);
+  color: var(--area-text-on-primary, var(--color-white));
 }
 
 .secondaryAction {
@@ -232,7 +232,7 @@
 }
 
 .cardHeader strong {
-  background: var(--area-primary-soft, #f0fdfa);
+  background: var(--area-primary-soft, var(--color-primary-light));
   border-radius: 999px;
   color: var(--area-primary-dark, var(--color-primary-hover));
   flex: 0 0 auto;
@@ -296,7 +296,7 @@
 
 .reviewIcon,
 .lessonIcon {
-  background: var(--area-primary-soft, #f0fdfa);
+  background: var(--area-primary-soft, var(--color-primary-light));
   color: var(--area-primary-dark, var(--color-primary-hover));
   flex: 0 0 auto;
   height: 36px;
@@ -313,7 +313,7 @@
 }
 
 .trailHeader strong {
-  background: var(--area-primary-soft, #f0fdfa);
+  background: var(--area-primary-soft, var(--color-primary-light));
   border-radius: 999px;
   color: var(--area-primary-dark, var(--color-primary-hover));
   flex: 0 0 auto;
@@ -444,7 +444,7 @@
 }
 
 .currentLesson {
-  background: var(--area-primary-soft, #f0fdfa);
+  background: var(--area-primary-soft, var(--color-primary-light));
   border-color: var(--area-primary, var(--color-primary));
 }
 
@@ -470,7 +470,7 @@
 .currentNode {
   background: var(--area-primary, var(--color-primary));
   box-shadow: 0 0 0 4px var(--color-white);
-  color: var(--area-text-on-primary, #ffffff);
+  color: var(--area-text-on-primary, var(--color-white));
 }
 
 .currentNode {
@@ -533,7 +533,7 @@
   background: var(--area-primary, var(--color-primary));
   border: 0;
   border-radius: var(--radius-sm);
-  color: var(--area-text-on-primary, #ffffff);
+  color: var(--area-text-on-primary, var(--color-white));
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -577,7 +577,7 @@
 .selectedScenario {
   background: var(--area-primary, var(--color-primary));
   border: 1px solid var(--area-primary, var(--color-primary));
-  color: var(--area-text-on-primary, #ffffff);
+  color: var(--area-text-on-primary, var(--color-white));
 }
 
 .scenarioCard h3,
@@ -647,9 +647,9 @@
 .scenarioPhraseCard button {
   align-items: center;
   background: var(--color-white);
-  border: 1px solid #fee2e2;
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-sm);
-  color: #f43f5e;
+  color: var(--color-error);
   cursor: pointer;
   display: inline-flex;
   height: 36px;

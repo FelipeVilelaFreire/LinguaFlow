@@ -877,7 +877,7 @@ class Command(BaseCommand):
                     "de adobe dela. 'Para el camino, forastero.' Ela não pediu nada "
                     "em troca — só sorriu e voltou pra dentro."
                 ),
-                "source_character_slug": None,
+                "source_character_slug": "rosa_panadera",
                 "word_id": "",
                 "item_tag": AdventureItem.TAG_COMIDA,
                 "action":   AdventureItem.ACTION_USAR,

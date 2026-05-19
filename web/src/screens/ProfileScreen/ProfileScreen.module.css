@@ -1,7 +1,11 @@
 .page {
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--area-primary-soft, var(--color-primary-light)) 72%, transparent), transparent 32%),
+    var(--area-page, transparent);
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 100%;
   padding-bottom: 16px;
 }
 
@@ -23,7 +27,24 @@
   gap: 16px;
   padding: 20px;
   text-align: left;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
   width: 100%;
+}
+
+.userCard:hover {
+  background: var(--color-gray50);
+  border-color: var(--color-gray300);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.userCard:active,
+.addArea:active,
+.useButton:active,
+.editRoutineButton:active,
+.upgradeButton:active,
+.signOut:active,
+.accountLogout:active {
+  transform: translateY(1px);
 }
 
 .avatar {
@@ -136,12 +157,45 @@
   font-weight: var(--font-weight-medium);
 }
 
-.routineRow button,
-.weekHeader a,
-.useButton {
+.useButton,
+.historyLink,
+.editRoutineButton {
   color: var(--area-primary, var(--color-primary));
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
+}
+
+.historyLink,
+.editRoutineButton {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.historyLink {
+  font-size: var(--font-size-xs);
+}
+
+.historyLink:hover,
+.editRoutineButton:hover {
+  background: var(--area-primary-soft, var(--color-primary-light));
+}
+
+.historyLink:focus-visible,
+.editRoutineButton:focus-visible,
+.useButton:focus-visible,
+.upgradeButton:focus-visible,
+.signOut:focus-visible,
+.trashButton:focus-visible {
+  outline: 2px solid var(--area-primary, var(--color-primary));
+  outline-offset: 2px;
 }
 
 .weekHeader p,
@@ -226,21 +280,40 @@
 
 .useButton {
   background: var(--area-primary, var(--color-primary));
+  border: 0;
   border-radius: var(--radius-sm);
   color: var(--color-white);
   height: 32px;
   padding: 0 12px;
+  transition: filter 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+
+.useButton:hover {
+  filter: brightness(0.96);
+}
+
+.useButton:disabled {
+  cursor: wait;
+  filter: saturate(0.82);
+  opacity: 0.72;
 }
 
 .trashButton {
   align-items: center;
-  border: 1px solid #fecaca;
+  background: var(--color-white);
+  border: 0;
   border-radius: var(--radius-sm);
-  color: #dc2626;
+  color: var(--color-error-strong);
   display: flex;
   height: 32px;
   justify-content: center;
+  transition: background 160ms ease, transform 160ms ease;
   width: 32px;
+}
+
+.trashButton:hover {
+  background: var(--color-error-soft);
 }
 
 .addArea {
@@ -248,6 +321,12 @@
   border-radius: var(--radius-md);
   padding: 16px;
   text-align: left;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.addArea:hover {
+  background: var(--color-gray50);
+  border-color: var(--area-primary, var(--color-primary));
 }
 
 .addArea > span {
@@ -289,39 +368,46 @@
   flex-direction: column;
 }
 
-.planCard button {
+.upgradeButton {
   background: var(--area-primary-soft, var(--color-primary-light));
+  border: 0;
   border-radius: var(--radius-sm);
   color: var(--area-primary, var(--color-primary));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   padding: 9px 12px;
+  transition: background 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+
+.upgradeButton:hover {
+  background: var(--area-primary-soft, var(--color-primary-light));
+  filter: brightness(0.98);
 }
 
 .signOut {
-  border: 1px solid #fecaca;
+  align-items: center;
+  background: var(--color-white);
+  border: 0;
   border-radius: var(--radius-sm);
-  color: #dc2626;
+  color: var(--color-error-strong);
+  display: inline-flex;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
+  gap: 8px;
   height: 46px;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--color-error-border);
+  transition: background 160ms ease, transform 160ms ease;
 }
 
-.modalBackdrop {
-  align-items: flex-end;
-  background: rgba(0, 0, 0, 0.42);
-  display: flex;
-  inset: 0;
-  justify-content: center;
-  padding: 16px;
-  position: fixed;
-  z-index: 50;
+.signOut:hover {
+  background: var(--color-error-soft);
 }
 
 .modalPanel {
-  animation: modalIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   background: var(--color-white);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
   display: grid;
   gap: 18px;
@@ -341,14 +427,13 @@
 }
 
 .modalPanel h2 {
-  margin: 0;
+  margin: 0 42px 0 0;
 }
 
 .modalPanel button {
   font: inherit;
 }
 
-.modalPanel header button,
 .modalActions button {
   background: var(--color-gray100);
   border-radius: var(--radius-sm);
@@ -437,8 +522,12 @@
 
 .accountPage {
   animation: fadeIn 220ms ease-out;
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--area-primary-soft, var(--color-primary-light)) 72%, transparent), transparent 32%),
+    var(--area-page, transparent);
   display: flex;
   flex-direction: column;
+  min-height: 100%;
 }
 
 .accountTopbar {
@@ -582,9 +671,9 @@
 .accountLogout {
   align-items: center;
   background: var(--color-white);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-sm);
-  color: #dc2626;
+  color: var(--color-error-strong);
   display: flex;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
@@ -609,17 +698,118 @@
 }
 
 .modalActions .danger {
-  background: #dc2626;
+  background: var(--color-error-strong);
   color: var(--color-white);
 }
 
-@keyframes modalIn {
+.switchOverlay {
+  align-items: center;
+  animation: switchFadeIn 180ms ease-out both;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--area-primary-soft, var(--color-primary-light)) 82%, transparent), transparent 18rem),
+    color-mix(in srgb, var(--area-page, var(--color-white)) 92%, var(--color-white));
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 24px;
+  position: fixed;
+  z-index: 90;
+}
+
+.switchPanel {
+  align-items: center;
+  animation: switchPanelIn 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 360px;
+  text-align: center;
+  width: min(100%, 360px);
+}
+
+.switchBadge {
+  background: var(--area-primary-soft, var(--color-primary-light));
+  border-radius: var(--radius-full);
+  color: var(--area-primary-dark, var(--color-primary-hover));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  padding: 5px 12px;
+}
+
+.switchLogoWrap {
+  align-items: center;
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--area-primary, var(--color-primary)) 18%, transparent);
+  border-radius: 24px;
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--area-primary, var(--color-primary)) 18%, transparent);
+  display: flex;
+  height: 132px;
+  justify-content: center;
+  margin: 4px 0;
+  position: relative;
+  width: 132px;
+}
+
+.switchLogo {
+  height: 58px;
+  width: auto;
+}
+
+.switchFlag {
+  bottom: 18px;
+  position: absolute;
+  right: -14px;
+  box-shadow: var(--shadow-flag);
+}
+
+.switchPanel h2 {
+  color: var(--color-gray900);
+  font-size: var(--font-size-2xl);
+  line-height: 1.12;
+  margin: 0;
+}
+
+.switchPanel p {
+  color: var(--color-gray500);
+  font-size: var(--font-size-sm);
+  margin: 0;
+}
+
+.switchBar {
+  background: var(--color-gray100);
+  border-radius: var(--radius-full);
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  width: 188px;
+}
+
+.switchBar span {
+  animation: switchProgress 920ms ease-in-out both;
+  background: linear-gradient(90deg, var(--area-primary, var(--color-primary)), var(--area-accent, var(--color-warning)));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+@keyframes switchFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes switchPanelIn {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.98);
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+@keyframes switchProgress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
 }

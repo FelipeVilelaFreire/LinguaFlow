@@ -8,9 +8,11 @@ import styles from "./AdventureModal.module.css";
 
 export function AdventureCharacterModal({
   character,
+  langCode,
   onClose,
 }: {
   character: ApiAdventureCharacter;
+  langCode: string;
   onClose: () => void;
 }) {
   return (
@@ -18,7 +20,7 @@ export function AdventureCharacterModal({
       <div className={styles.hero}>
         <CharacterAvatar
           emoji={character.emoji}
-          langCode="ES"
+          langCode={langCode}
           name={character.name}
           size={82}
           slug={character.slug || getCharacterAvatar(character.name)?.slug}

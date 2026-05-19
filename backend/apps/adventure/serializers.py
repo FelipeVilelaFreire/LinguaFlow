@@ -19,6 +19,7 @@ from .models import (
     UserInventoryItem,
     UserSkillMastery,
 )
+from .text_utils import repair_mojibake
 
 
 # ─── Phase ────────────────────────────────────────────────────────────────────
@@ -212,9 +213,18 @@ class PhaseSectionSerializer(serializers.ModelSerializer):
 # ─── Vocabulary (word mastery) ────────────────────────────────────────────────
 
 class WordMasterySerializer(serializers.ModelSerializer):
+    target = serializers.SerializerMethodField()
+    native = serializers.SerializerMethodField()
+
     class Meta:
         model  = WordMastery
         fields = ["word_id", "target", "native", "tier"]
+
+    def get_target(self, word):
+        return repair_mojibake(word.target)
+
+    def get_native(self, word):
+        return repair_mojibake(word.native)
 
 
 # ─── Section progress ─────────────────────────────────────────────────────────

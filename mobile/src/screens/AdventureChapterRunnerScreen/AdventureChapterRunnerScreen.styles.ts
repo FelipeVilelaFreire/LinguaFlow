@@ -93,6 +93,27 @@ export const styles = StyleSheet.create({
     gap: SPACING.xs,
     padding: SPACING.md,
   },
+  situation: {
+    backgroundColor: adventureTheme.surface,
+    borderColor: adventureTheme.borderFaint,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    gap: SPACING.xs,
+    marginHorizontal: 4,
+    padding: SPACING.md,
+  },
+  situationContext: {
+    color: adventureTheme.goldAccent,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: "800",
+    textTransform: "uppercase",
+  },
+  situationPrompt: {
+    color: adventureTheme.parchment,
+    fontSize: FONT_SIZE.base,
+    fontWeight: "700",
+    lineHeight: 24,
+  },
   npc: {
     alignSelf: "flex-start",
     alignItems: "flex-start",
@@ -240,6 +261,10 @@ export const styles = StyleSheet.create({
     backgroundColor: adventureTheme.surface,
     borderRadius: RADIUS.sm,
     padding: SPACING.md,
+  },
+  choiceShaking: {
+    borderColor: "#ef4444",
+    borderWidth: 1,
   },
   choiceText: {
     color: adventureTheme.parchment,

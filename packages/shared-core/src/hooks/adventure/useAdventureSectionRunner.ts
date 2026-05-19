@@ -9,6 +9,7 @@ export type AdventureChatEntry =
   | { id: string; kind: "scene"; text: string }
   | { id: string; kind: "narrative"; text: string }
   | { id: string; kind: "npc"; npc: string; line: string; translation?: string; isNew?: boolean; audio_url?: string; pace?: string; speech_rate?: number; voice?: VoiceProfile }
+  | { id: string; kind: "situation"; context: string; prompt: string }
   | { id: string; kind: "player"; text: string; label: string }
   | { id: string; kind: "answer"; text: string; label: string; correct: boolean; correctText?: string; rewards?: AdventureRewardBadge[] }
   | { id: string; kind: "wrong_hint"; correctText: string }
@@ -21,6 +22,7 @@ export type AdventureRunnerPhase = "tap" | "choosing" | "input" | "readyComplete
 export interface ActiveChoice {
   question: string;
   options: Array<{ id: string; text: string }>;
+  shaking?: boolean;
 }
 
 export interface ActiveInput {
@@ -174,7 +176,10 @@ export function useAdventureSectionRunner({
       return;
     }
     if (step.kind === "multiple_choice") {
-      setActiveChoice({ question: step.question, options: step.options });
+      if (step.npc) {
+        addEntry({ id: `${id}-question`, kind: "situation", context: step.npc, prompt: step.question });
+      }
+      setActiveChoice({ question: step.npc ? "" : step.question, options: step.options });
       setPhase("choosing");
       return;
     }
@@ -235,11 +240,17 @@ export function useAdventureSectionRunner({
         correct: true,
         rewards: used ? [{ id: `${id}-item-reward`, text: STRINGS.adventure.itemMomentUsed(usedItemName), emoji: usedItemEmoji, title: usedItemName, isItem: true }] : undefined,
       });
-      addEntry({
-        id: `${id}-item-${choiceId}`,
-        kind: "narrative",
-        text: used ? step.on_use.narrative : step.on_skip.npc_reaction,
-      });
+      if (used) {
+        addEntry({ id: `${id}-item-${choiceId}`, kind: "narrative", text: step.on_use.narrative });
+      } else {
+        addEntry({
+          id: `${id}-item-${choiceId}`,
+          kind: "npc",
+          npc: step.npc,
+          line: step.on_skip.npc_reaction,
+          audio_url: step.on_skip.npc_reaction_audio_url,
+        });
+      }
       if (used) {
         addEntry({ id: `${id}-item-react`, kind: "npc", npc: step.npc, line: step.on_use.npc_reaction, audio_url: step.on_use.npc_reaction_audio_url });
       }
@@ -256,6 +267,13 @@ export function useAdventureSectionRunner({
     const rewards: AdventureRewardBadge[] = [];
     if (isCorrect) setCorrect((value) => value + 1);
     else setMistakes((value) => value + 1);
+    if (!isCorrect && section.type === "obstaculo") {
+      setActiveChoice((current) => current ? { ...current, shaking: true } : current);
+      setTimeout(() => {
+        setActiveChoice((current) => current ? { ...current, shaking: false } : current);
+      }, 550);
+      return;
+    }
     if (step.word_id) {
       try {
         const result = await adventureService.recordWordAnswer({

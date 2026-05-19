@@ -17,5 +17,8 @@ export const COLORS = {
   success: "#10b981",
   warning: "#f59e0b",
   error: "#ef4444",
+  errorStrong: "#dc2626",
+  errorSoft: "#fef2f2",
+  errorBorder: "#fecaca",
   info: "#3b82f6",
 } as const;

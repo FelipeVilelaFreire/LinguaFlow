@@ -200,9 +200,25 @@
   padding: 0 12px;
 }
 
+.devBlock {
+  padding: 10px 16px 0;
+}
+
+.devButton {
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-md);
+  color: var(--adventure-text-faint);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  min-height: 38px;
+  width: 100%;
+}
+
 .content {
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .mobileHeader,

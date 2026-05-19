@@ -1,11 +1,13 @@
 "use client";
 
-import { ROUTES, STRINGS, adventureService, authService, contentService } from "@linguaflow/shared-core";
+import { ROUTES, STRINGS, adventureService, authService, contentService, getStudyAreaTheme, getStudyAreaThemeVars, notifyActiveGoalChanged } from "@linguaflow/shared-core";
 import type { AvailableLanguage, Goal, HistoryMonth, User } from "@linguaflow/shared-core";
-import { ArrowLeft, ChevronRight, Clock, Key, Languages, LogOut, Mail, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock, History, Key, Languages, LogOut, Mail, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
+import { BaseModal } from "@/src/components/modals";
 import { LangFlag } from "@/src/components/shared";
 import styles from "./ProfileScreen.module.css";
 
@@ -22,6 +24,7 @@ export function ProfileScreen() {
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [showAccount, setShowAccount] = useState(false);
   const [uiLocale, setUiLocale] = useState<"pt" | "en">("pt");
+  const [switchingGoal, setSwitchingGoal] = useState<Goal | null>(null);
 
   useEffect(() => {
     const today = new Date();
@@ -53,8 +56,17 @@ export function ProfileScreen() {
   }
 
   async function activateGoal(goal: Goal) {
-    const updated = await contentService.activateGoal(goal.id);
-    upsertGoal(updated);
+    setSwitchingGoal(goal);
+    try {
+      const [updated] = await Promise.all([
+        contentService.activateGoal(goal.id),
+        new Promise((resolve) => window.setTimeout(resolve, 920)),
+      ]);
+      upsertGoal(updated);
+      notifyActiveGoalChanged(updated);
+    } finally {
+      window.setTimeout(() => setSwitchingGoal(null), 260);
+    }
   }
 
   async function deleteGoal(goal: Goal) {
@@ -70,13 +82,26 @@ export function ProfileScreen() {
 
   if (loading) return <State message={STRINGS.profile.loading} />;
   if (!user) return <State message={STRINGS.profile.unavailable} />;
-  if (showAccount) return <AccountSettings user={user} uiLocale={uiLocale} onBack={() => setShowAccount(false)} onLocaleChange={setUiLocale} onLogout={logout} />;
 
   const activeGoal = goals.find((goal) => goal.is_active);
   const inactiveGoals = goals.filter((goal) => !goal.is_active);
+  const pageThemeVars = getStudyAreaThemeVars(getStudyAreaTheme(activeGoal)) as CSSProperties;
+
+  if (showAccount) {
+    return (
+      <AccountSettings
+        style={pageThemeVars}
+        user={user}
+        uiLocale={uiLocale}
+        onBack={() => setShowAccount(false)}
+        onLocaleChange={setUiLocale}
+        onLogout={logout}
+      />
+    );
+  }
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={pageThemeVars}>
       <button className={styles.userCard} onClick={() => setShowAccount(true)} type="button">
         <div className={styles.avatar}>{user.username.charAt(0).toUpperCase()}</div>
         <div className={styles.userText}>
@@ -103,7 +128,7 @@ export function ProfileScreen() {
                 <strong>{languageName(goal)}</strong>
                 <span>{goal.source_language?.code} {"->"} {goal.target_language?.code} · {goal.target_level}</span>
               </div>
-              <button className={styles.useButton} onClick={() => activateGoal(goal)} type="button">{STRINGS.profile.useArea}</button>
+              <button className={styles.useButton} disabled={Boolean(switchingGoal)} onClick={() => activateGoal(goal)} type="button">{STRINGS.profile.useArea}</button>
               <button className={styles.trashButton} onClick={() => { setSelectedGoal(goal); setModal("delete"); }} type="button" aria-label={STRINGS.actions.delete}>
                 <Trash2 size={14} />
               </button>
@@ -128,13 +153,22 @@ export function ProfileScreen() {
             <strong>{STRINGS.profile.planName}</strong>
             <small>{STRINGS.profile.planDetail}</small>
           </span>
-          <button type="button">{STRINGS.profile.upgrade}</button>
+          <button className={styles.upgradeButton} type="button">{STRINGS.profile.upgrade}</button>
         </div>
       </section>
 
-      <button className={styles.signOut} onClick={logout} type="button">{STRINGS.profile.signOut}</button>
+      <button className={styles.signOut} onClick={logout} type="button">
+        <LogOut size={16} />
+        {STRINGS.profile.signOut}
+      </button>
 
-      {modal === "add" && <AddAreaModal onClose={() => setModal(null)} onCreated={upsertGoal} />}
+      {modal === "add" && (
+        <AddAreaModal
+          sourceLanguageCode={activeGoal?.source_language?.code ?? "PT"}
+          onClose={() => setModal(null)}
+          onCreated={upsertGoal}
+        />
+      )}
       {modal === "routine" && selectedGoal && <EditRoutineModal goal={selectedGoal} onClose={() => setModal(null)} onSaved={upsertGoal} />}
       {modal === "delete" && selectedGoal && (
         <ConfirmModal
@@ -144,7 +178,28 @@ export function ProfileScreen() {
           onConfirm={() => deleteGoal(selectedGoal)}
         />
       )}
+      {switchingGoal ? <AreaSwitchTransition goal={switchingGoal} /> : null}
     </main>
+  );
+}
+
+function AreaSwitchTransition({ goal }: { goal: Goal }) {
+  const theme = getStudyAreaTheme(goal);
+  const targetCode = goal.target_language?.code ?? theme.code;
+
+  return (
+    <section className={styles.switchOverlay} style={getStudyAreaThemeVars(theme) as CSSProperties} aria-live="polite">
+      <div className={styles.switchPanel}>
+        <span className={styles.switchBadge}>{STRINGS.profile.switchingArea}</span>
+        <div className={styles.switchLogoWrap}>
+          <img alt={STRINGS.app.name} className={styles.switchLogo} src="/lang-plus.svg" />
+          <LangFlag code={targetCode} size="lg" className={styles.switchFlag} />
+        </div>
+        <h2>{STRINGS.profile.switchAreaTitle(languageName(goal))}</h2>
+        <p>{STRINGS.profile.switchAreaDetail}</p>
+        <div className={styles.switchBar}><span /></div>
+      </div>
+    </section>
   );
 }
 
@@ -154,15 +209,17 @@ function AccountSettings({
   onBack,
   onLocaleChange,
   onLogout,
+  style,
 }: {
   user: User;
   uiLocale: "pt" | "en";
   onBack: () => void;
   onLocaleChange: (locale: "pt" | "en") => void;
   onLogout: () => void;
+  style: CSSProperties;
 }) {
   return (
-    <main className={styles.accountPage}>
+    <main className={styles.accountPage} style={style}>
       <header className={styles.accountTopbar}>
         <button onClick={onBack} type="button" aria-label={STRINGS.actions.back}>
           <ArrowLeft size={18} />
@@ -231,7 +288,10 @@ function ActiveGoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
       <div className={styles.routineRow}>
         <Clock size={14} />
         <span>{formatDays(goal.study_weekdays)} · {formatMinutes(goal.session_minutes)}</span>
-        <button onClick={onEdit} type="button">{STRINGS.profile.editRoutine}</button>
+        <button className={styles.editRoutineButton} onClick={onEdit} type="button">
+          <Pencil size={14} />
+          {STRINGS.profile.editRoutine}
+        </button>
       </div>
     </section>
   );
@@ -254,7 +314,10 @@ function WeekPreview({ activeGoal, history }: { activeGoal: Goal | null; history
     <section className={styles.weekCard}>
       <div className={styles.weekHeader}>
         <p>{STRINGS.profile.weekActivity}</p>
-        <Link href={ROUTES.history}>{STRINGS.profile.viewHistory}</Link>
+        <Link className={styles.historyLink} href={ROUTES.history}>
+          <History size={14} />
+          {STRINGS.profile.viewHistory}
+        </Link>
       </div>
       <div className={styles.weekGrid}>
         {last7.map((dateString) => {
@@ -274,7 +337,15 @@ function WeekPreview({ activeGoal, history }: { activeGoal: Goal | null; history
   );
 }
 
-function AddAreaModal({ onClose, onCreated }: { onClose: () => void; onCreated: (goal: Goal) => void }) {
+function AddAreaModal({
+  sourceLanguageCode,
+  onClose,
+  onCreated,
+}: {
+  sourceLanguageCode: string;
+  onClose: () => void;
+  onCreated: (goal: Goal) => void;
+}) {
   const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
   const [target, setTarget] = useState<AvailableLanguage | null>(null);
   const [days, setDays] = useState([0, 2, 4]);
@@ -293,7 +364,7 @@ function AddAreaModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
     setSaving(true);
     try {
       const goal = await contentService.createGoal({
-        source_language: "PT",
+        source_language: sourceLanguageCode,
         target_language: target.code,
         target_level: "A1",
         duration_days: 90,
@@ -392,15 +463,12 @@ function RoutineFields({ days, minutes, onToggleDay, onMinutes }: { days: number
 
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className={styles.modalBackdrop}>
-      <div className={styles.modalPanel}>
+    <BaseModal closeLabel={STRINGS.actions.close} onClose={onClose} panelClassName={styles.modalPanel}>
         <header>
           <h2>{title}</h2>
-          <button onClick={onClose} type="button">{STRINGS.profile.close}</button>
         </header>
         {children}
-      </div>
-    </div>
+    </BaseModal>
   );
 }
 

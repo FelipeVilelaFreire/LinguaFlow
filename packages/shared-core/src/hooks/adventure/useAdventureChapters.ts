@@ -64,7 +64,7 @@ export function useAdventureChapters(langCode: string): UseAdventureChaptersResu
   const fetchChapters = useCallback(async () => {
     setError(null);
     try {
-      const data = await adventureService.listChapters();
+      const data = await adventureService.listChapters(langCode);
       setChapters(await hydrate(data, langCode));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar aventura.");
@@ -113,7 +113,7 @@ export function useAdventureChapters(langCode: string): UseAdventureChaptersResu
   const jumpToPhase = useCallback(async (chapterSlug: string, phaseNumber: number, sectionNumber: number) => {
     await adventureService.devJumpToPhase(chapterSlug, phaseNumber, sectionNumber);
 
-    const data = await adventureService.listChapters();
+    const data = await adventureService.listChapters(langCode);
     const targetChapter = data.find((chapter) => chapter.slug === chapterSlug);
     const targetPhase = targetChapter?.phases.find((phase) => phase.number === phaseNumber);
 

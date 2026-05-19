@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
 import styles from "./BaseModal.module.css";
 
 export function BaseModal({
@@ -23,7 +24,7 @@ export function BaseModal({
         onClick={(event) => event.stopPropagation()}
       >
         <button className={styles.closeButton} type="button" onClick={onClose} aria-label={closeLabel}>
-          ×
+          <X size={17} />
         </button>
         {children}
       </section>

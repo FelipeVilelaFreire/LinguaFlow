@@ -1,6 +1,6 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS } from "@linguaflow/shared-core";
+import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { ArrowRight, BookOpen, Lock, Skull, Swords } from "lucide-react";
@@ -11,7 +11,8 @@ import { AdventureTransitionLink } from "@/src/components/features/adventure";
 import styles from "./AdventureScreen.module.css";
 
 export function AdventureScreen() {
-  const langCode = "ES";
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
   const { chapters, isLoading, error } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;

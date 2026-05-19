@@ -1,5 +1,6 @@
 export * from "./lib/apiClient";
 export * from "./lib/storage";
+export * from "./hooks/useActiveGoal";
 export * from "./constants/routes";
 export * from "./constants/strings";
 export * from "./services/adventureService";

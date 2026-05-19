@@ -12,7 +12,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./HistoryScreen.module.css";
 
-const COMPLETED_COLOR = "#16a34a";
+const COMPLETED_COLOR = "var(--color-success)";
 const TODAY = new Date().toISOString().split("T")[0];
 
 type ViewMode = "all" | "areas";
@@ -42,6 +42,9 @@ export function HistoryScreen() {
   }, [cursor]);
 
   const goals = history?.goals ?? [];
+  const activeGoal = goals.find((entry) => entry.goal.is_active)?.goal ?? goals[0]?.goal ?? null;
+  const pageTheme = getStudyAreaTheme(activeGoal);
+  const pageThemeVars = getStudyAreaThemeVars(pageTheme) as CSSProperties;
   const summary = useMemo(() => getMonthSummary(goals, cursor.year, cursor.month), [goals, cursor.year, cursor.month]);
   const hasHistory = goals.some((entry) => entry.days.some((day) => day.completed || day.planned));
 
@@ -54,7 +57,7 @@ export function HistoryScreen() {
   if (error || !history) return <State message={STRINGS.history.unavailableDetail} title={STRINGS.history.unavailableTitle} />;
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} style={pageThemeVars}>
       <section className={styles.shell}>
         <header className={styles.header}>
           <div>
@@ -134,7 +137,7 @@ function HistoryPanel({
   days,
   goal,
   month,
-  softColor = "#e2e8f0",
+  softColor = "var(--color-gray100)",
   style,
   title,
   year,
@@ -213,7 +216,7 @@ function HistoryCell({ data, date, dayNum, softColor }: {
 function Legend({ color, label, border }: { color: string; label: string; border?: boolean }) {
   return (
     <span>
-      <i style={{ background: color, boxShadow: border ? "inset 0 0 0 1.5px #cbd5e1" : undefined }} />
+      <i style={{ background: color, boxShadow: border ? "inset 0 0 0 1.5px var(--color-gray200)" : undefined }} />
       {label}
     </span>
   );

@@ -128,7 +128,7 @@ function SectionRunner({
         <View style={styles.footer}>
           {runner.activeChoice.question ? <Text style={styles.footerPrompt}>{runner.activeChoice.question}</Text> : null}
           {runner.activeChoice.options.map((option) => (
-            <Pressable style={styles.choice} key={option.id} onPress={() => runner.choose(option.id)}>
+            <Pressable style={[styles.choice, runner.activeChoice?.shaking ? styles.choiceShaking : null]} key={option.id} onPress={() => runner.choose(option.id)}>
               <Text style={styles.choiceText}>{option.text}</Text>
             </Pressable>
           ))}
@@ -188,6 +188,14 @@ function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => vo
 function ChatEntryView({ entry }: { entry: AdventureChatEntry }) {
   if (entry.kind === "scene") return <Text style={styles.scene}>{entry.text}</Text>;
   if (entry.kind === "narrative") return <Text style={styles.narrative}>{entry.text}</Text>;
+  if (entry.kind === "situation") {
+    return (
+      <View style={styles.situation}>
+        <Text style={styles.situationContext}>{entry.context}</Text>
+        <Text style={styles.situationPrompt}>{entry.prompt}</Text>
+      </View>
+    );
+  }
   if (entry.kind === "npc") {
     const avatar = getCharacterAvatar(entry.npc);
     return (
@@ -258,7 +266,7 @@ function CompletionStage({
   stage: "trophy" | "words" | "chest" | "item";
   phaseNumber: number;
   words: string[];
-  earnedItem: { emoji: string; name: string; lore: string; rarity: string } | null;
+  earnedItem: { emoji: string; name: string; lore: string; rarity: string; source_character_name?: string | null } | null;
   onNext: () => void;
 }) {
   return (
@@ -279,13 +287,12 @@ function CompletionStage({
           </View>
         </>
       ) : null}
-      {stage === "chest" && earnedItem ? (
+      {stage === "chest" ? (
         <>
           <View style={styles.chestReveal}>
             <Text style={styles.chestSparkLeft}>*</Text>
             <Text style={styles.chestLid}>====</Text>
             <Text style={styles.chestBox}>[]</Text>
-            <Text style={styles.itemEmoji}>{earnedItem.emoji}</Text>
             <Text style={styles.chestSparkRight}>*</Text>
           </View>
           <Text style={styles.meta}>{STRINGS.adventure.chestRewardLabel}</Text>
@@ -307,6 +314,7 @@ function CompletionStage({
           </View>
           <Text style={styles.meta}>{STRINGS.adventure.earnedItem}</Text>
           <Text style={styles.completeTitle}>{earnedItem.name}</Text>
+          {earnedItem.source_character_name ? <Text style={styles.meta}>{STRINGS.adventure.earnedItemFrom(earnedItem.source_character_name)}</Text> : null}
           <Text style={styles.meta}>{earnedItem.rarity}</Text>
           <Text style={styles.translation}>{earnedItem.lore}</Text>
         </>

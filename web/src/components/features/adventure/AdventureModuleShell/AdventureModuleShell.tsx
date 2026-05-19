@@ -13,6 +13,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { LangFlag } from "@/src/components/shared";
+import { DevJumpToPhaseModal } from "../DevJumpToPhaseModal";
 import styles from "./AdventureModuleShell.module.css";
 
 export type AdventureModuleTab = "map" | "inventory" | "chests" | "words" | "characters" | "hero";
@@ -31,13 +32,16 @@ export function AdventureModuleShell({
   children,
   chapters,
   langCode,
+  onDevJump,
 }: {
   activeTab: AdventureModuleTab;
   children: ReactNode;
   chapters: ApiAdventureChapter[];
   langCode: string;
+  onDevJump?: (chapterSlug: string, phaseNumber: number, sectionNumber: number) => Promise<void>;
 }) {
   const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
+  const [devModalOpen, setDevModalOpen] = useState(false);
   const colors = useMemo(() => getAdventureColors(langCode, themeMode), [langCode, themeMode]);
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
   const totalPhases = chapters.reduce((sum, chapter) => sum + chapter.phases.length, 0);
@@ -45,6 +49,7 @@ export function AdventureModuleShell({
   const progressPct = Math.round((completedPhases / Math.max(totalPhases, 1)) * 100);
   const storyTitle = chapters[0]?.title ?? STRINGS.adventure.title;
   const storyLevel = chapters[0]?.level ?? "A1";
+  const devEnabled = process.env.NODE_ENV === "development" && Boolean(onDevJump) && Boolean(chapters[0]);
 
   return (
     <main className={styles.page} style={themeStyle}>
@@ -109,6 +114,14 @@ export function AdventureModuleShell({
           {themeMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
           <span>{themeMode === "dark" ? STRINGS.adventure.dayMode : STRINGS.adventure.nightMode}</span>
         </button>
+
+        {devEnabled ? (
+          <div className={styles.devBlock}>
+            <button className={styles.devButton} onClick={() => setDevModalOpen(true)} type="button">
+              {STRINGS.adventure.devResetLabel}
+            </button>
+          </div>
+        ) : null}
       </aside>
 
       <header className={styles.mobileHeader}>
@@ -146,6 +159,14 @@ export function AdventureModuleShell({
           );
         })}
       </nav>
+
+      {devEnabled && devModalOpen && chapters[0] ? (
+        <DevJumpToPhaseModal
+          phasesCount={chapters[0].phases.length}
+          onClose={() => setDevModalOpen(false)}
+          onConfirm={(phaseNumber, sectionNumber) => onDevJump!(chapters[0].slug, phaseNumber, sectionNumber)}
+        />
+      ) : null}
     </main>
   );
 }

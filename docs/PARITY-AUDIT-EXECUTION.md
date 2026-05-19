@@ -4,6 +4,14 @@ Progress: functional coverage exists for the main learner surfaces, but visual/p
 
 Visual parity reset: 2026-05-18
 
+Legacy gap audit: 2026-05-19
+
+Detailed parity gaps between legacy `frontend-web/` and the new `web/` +
+`mobile/` apps are recorded in
+[`docs/FRONTEND-WEB-PARITY-GAP-AUDIT.md`](FRONTEND-WEB-PARITY-GAP-AUDIT.md).
+Use that audit as the execution backlog before marking any learner surface as
+complete.
+
 The previous `13/13 pairs` number meant that the main routes existed and loaded data in both `web` and `mobile`. It did not mean that the migrated product matched `frontend-web`.
 
 From this point forward, a screen can be marked complete only when it passes both gates:
@@ -158,6 +166,14 @@ Guided study parity checkpoint: 2026-05-19
 - Shared owner: `packages/shared-core/src/constants/strings/**`, `contentService.listScenarios`, `contentService.listPhrases`, `contentService.favoritePhrase`, `adventureService.getStudySession`, `adventureService.listChapters`, and `contentService.listStudyModules`.
 - Web/mobile guided study now follow the legacy main order: two tabs (`Estudo Guiado` and `Cenarios`), continue-adventure card, current lesson phrase preview, rich A1 study trail grouped by module with step chips, and SRS review card.
 - Web/mobile scenarios tab now loads scenario cards and phrase lists from shared services, with favorite action wired through `contentService.favoritePhrase`.
+
+Adventure map dev checkpoint: 2026-05-19
+
+- Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/AdventureModule.tsx` and `frontend-web/src/features/adventure/screens/adventure/components/DevJumpToPhaseModal.tsx`.
+- Web target updated: `web/src/components/features/adventure/AdventureModuleShell/**`, `web/src/components/features/adventure/DevJumpToPhaseModal/**`, and `web/src/screens/AdventureMapScreen/AdventureMapScreen.tsx`.
+- Shared owner: `packages/shared-core/src/services/adventureService.ts`, `packages/shared-core/src/hooks/adventure/useAdventureChapters.ts`, and `packages/shared-core/src/constants/strings/**`.
+- The web adventure map now exposes the legacy development-only jump control in the module rail, using the existing backend `/adventure/dev/jump-to-phase/` rule through shared-core.
+- Remaining gap: the legacy voice lab route/button is still not ported to the Next web app.
 - Shared strings added/realigned in `pt-BR`, `en`, and `de-DE` for legacy study path labels, lesson step labels, locked hint, extra phrase count, scenarios copy and favorite action.
 - Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
 - Remaining gaps: the in-lesson guided runner still needs the full legacy exercise/audio/feedback polish; scenario phrase favorite feedback/toast can be improved in a later slice.
@@ -317,6 +333,12 @@ Adventure runner checkpoint: 2026-05-18
 - Mobile runner NPC dialogue now renders copied legacy character avatars through `mobile/src/components/shared/CharacterAvatar/**`, bringing it closer to the web/legacy character presentation during phases.
 - Mobile practiced-word completion now uses a wrapped chip group instead of a plain vertical list.
 - Validation after this slice: `packages/shared-core npm.cmd run typecheck`, `packages/shared-core npm.cmd run build`, `web npm.cmd run typecheck`, `web npm.cmd run build`, and `mobile npm.cmd run typecheck` passed.
+- 2026-05-19 runner correction: Web audio playback was moved out of chat-entry render effects and guarded against duplicate browser/StrictMode calls; `web/src/lib/audioService.ts` was realigned with the legacy voice profile scoring, NPC volume, audio-url fallback and stale playback cancellation.
+- 2026-05-19 runner correction: Shared section flow now emits legacy-style NPC situation prompt cards for NPC multiple-choice questions, keeps obstacle/gated wrong answers on the same choice instead of advancing, and preserves optional skip reaction audio on item moments. Web/mobile render the new situation card and gated shake state.
+- Validation after runner correction: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.
+- 2026-05-19 reward correction: Phase completion now treats backend `earned_items[]` as the source of truth for concrete story gifts, not only the legacy-compatible singular `earned_item`. Web/mobile runner completion now steps through every earned item so phase 1 can visibly award items like `Pan Fresco`, `Manzana del Campo`, `Agua del Pozo` and `Moneda de Cobre`, all already persisted to the mochila by Django.
+- 2026-05-19 reward correction: Backend phase completion now serializes earned source-phase items through `AdventureItemSerializer`, preserving source character metadata for reveal copy. The ES seed maps `pan_fresco` to `Rosa la Panadera` instead of leaving it anonymous.
+- Validation after reward correction: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed; `backend .venv\\Scripts\\python.exe manage.py check` passed.
 
 - Remaining gaps: the standalone legacy `AdventureVoiceDevScreen` voice lab is not yet routed in the new apps; full parity still needs that dev surface, richer recap/character profile overlays and native mobile voice playback if we choose to add an Expo audio/speech dependency.
 
@@ -673,6 +695,15 @@ Still outside shared-core:
 - Keep `web/src/components` and `mobile/src/components` aligned with the shared component category contract.
 - Put platform adapters in `*/src/lib`; put domain HTTP services in `packages/shared-core/src/services`.
 - Put modal/sheet components in `*/src/components/modals`; screens should not keep large inline modal implementations.
+
+## Latest Checkpoint
+
+- Profile and history now apply active study-area theme variables from `packages/shared-core/src/theme/studyAreaTheme.ts`.
+- Web paths updated: `web/src/screens/ProfileScreen`, `web/src/screens/HistoryScreen`, `web/src/screens/AdventureScreen`, `web/src/screens/AdventureMapScreen`, `web/src/screens/AdventureCollectionScreen`, `web/src/screens/AdventureChapterRunnerScreen`.
+- Shared-core paths updated: `packages/shared-core/src/hooks/useActiveGoal.ts`, `packages/shared-core/src/services/adventureService.ts`, `packages/shared-core/src/hooks/adventure/useAdventureChapters.ts`.
+- Adventure web routes now derive chapter/theme/word/character language from the active goal instead of hardcoding Spanish, with Spanish only as fallback.
+- Switching study areas now has a web/mobile transition surface and broadcasts the new active goal through shared-core so shell/menu colors update with the destination area.
+- Remaining gaps: manual QA against seeded backend, mobile parity pass for the same active-language adventure selection, and broader token cleanup in specialized rarity/reward visuals.
 
 ## Remaining Polish Before Retiring Legacy
 

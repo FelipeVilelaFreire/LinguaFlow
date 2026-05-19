@@ -1,6 +1,6 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS } from "@linguaflow/shared-core";
+import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { BookOpen, CheckCircle2, Lock, Skull, Star, Swords } from "lucide-react";
@@ -31,8 +31,9 @@ const PATH_D =
 const SEASON_HEIGHT = 2120;
 
 export function AdventureMapScreen() {
-  const langCode = "ES";
-  const { chapters, isLoading, error } = useAdventureChapters(langCode);
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
+  const { chapters, isLoading, error, jumpToPhase } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
   const [entry, setEntry] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; rect: DOMRect | null } | null>(null);
@@ -42,7 +43,7 @@ export function AdventureMapScreen() {
   if (chapters.length === 0) return <State message={STRINGS.adventure.empty} style={themeStyle} />;
 
   return (
-    <AdventureModuleShell activeTab="map" chapters={chapters} langCode={langCode}>
+    <AdventureModuleShell activeTab="map" chapters={chapters} langCode={langCode} onDevJump={jumpToPhase}>
       <section className={styles.mapViewport}>
         <section className={styles.mapShell}>
           {chapters.map((chapter, index) => (

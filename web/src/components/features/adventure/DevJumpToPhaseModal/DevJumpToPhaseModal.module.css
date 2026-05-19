@@ -1,0 +1,94 @@
+.modal {
+  background: var(--color-white);
+  border-radius: 8px;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.34);
+  color: var(--color-gray900);
+  max-height: min(720px, 92dvh);
+  max-width: 520px;
+  overflow: auto;
+  padding: 18px;
+  width: 100%;
+}
+
+.header {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.header h2 {
+  font-size: var(--font-size-lg);
+  line-height: 1.2;
+  margin: 0 42px 0 0;
+}
+
+.hint {
+  color: var(--color-gray500);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  margin: 12px 0 18px;
+}
+
+.label {
+  color: var(--color-gray500);
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.phaseGrid,
+.sectionGrid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.phaseGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.sectionGrid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.pickButton {
+  background: var(--color-gray100);
+  border: 1px solid var(--color-gray200);
+  border-radius: var(--radius-sm);
+  color: var(--color-gray900);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  height: 44px;
+}
+
+.pickButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.selected {
+  background: var(--color-gray900);
+  border-color: var(--color-gray900);
+  color: var(--color-white);
+}
+
+.confirmButton {
+  background: var(--color-gray900);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-white);
+  cursor: pointer;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  min-height: 48px;
+  width: 100%;
+}
+
+.confirmButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
