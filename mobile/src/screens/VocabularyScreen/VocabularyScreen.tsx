@@ -19,7 +19,6 @@ export function VocabularyScreen() {
   }, []);
 
   const scenarios = useMemo(() => getUnique(favorites.map((favorite) => favorite.phrase.scenario_title)), [favorites]);
-  const categories = useMemo(() => getUnique(favorites.map((favorite) => favorite.phrase.category)), [favorites]);
   const filtered = filter ? favorites.filter((favorite) => favorite.phrase.scenario_title === filter) : favorites;
 
   async function removeFavorite(id: number) {
@@ -27,7 +26,7 @@ export function VocabularyScreen() {
     setFavorites((current) => current.filter((favorite) => favorite.id !== id));
   }
 
-  if (loading) return <State message={STRINGS.vocabulary.loading} />;
+  if (loading) return <VocabularySkeleton />;
   if (error) return <State message={STRINGS.vocabulary.loadError} />;
 
   return (
@@ -38,67 +37,40 @@ export function VocabularyScreen() {
         <Text style={styles.subtitle}>{STRINGS.vocabulary.subtitle}</Text>
       </View>
 
-      <View style={styles.summaryRow}>
-        <Summary value={favorites.length} label={STRINGS.vocabulary.savedCount(favorites.length)} />
-        <Summary value={scenarios.length} label={STRINGS.vocabulary.scenarioCount(scenarios.length)} />
-        <Summary value={categories.length} label={STRINGS.vocabulary.categoryCount(categories.length)} />
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-        <Pressable style={[styles.filter, filter === null ? styles.selected : null]} onPress={() => setFilter(null)}>
-          <Text style={filter === null ? styles.selectedText : styles.filterText}>{STRINGS.vocabulary.filterAll}</Text>
-          <Text style={filter === null ? styles.selectedCount : styles.filterCount}>{favorites.length}</Text>
-        </Pressable>
-        {scenarios.map((scenario) => (
-          <Pressable
-            style={[styles.filter, filter === scenario ? styles.selected : null]}
-            key={scenario}
-            onPress={() => setFilter(filter === scenario ? null : scenario)}
-          >
-            <Text style={filter === scenario ? styles.selectedText : styles.filterText}>{scenario}</Text>
+      {scenarios.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <Pressable style={[styles.filter, filter === null ? styles.selected : null]} onPress={() => setFilter(null)}>
+            <Text style={filter === null ? styles.selectedText : styles.filterText}>{STRINGS.vocabulary.filterAll}</Text>
+            <Text style={filter === null ? styles.selectedCount : styles.filterCount}>{favorites.length}</Text>
           </Pressable>
-        ))}
-      </ScrollView>
+          {scenarios.map((scenario) => (
+            <Pressable
+              style={[styles.filter, filter === scenario ? styles.selected : null]}
+              key={scenario}
+              onPress={() => setFilter(filter === scenario ? null : scenario)}
+            >
+              <Text style={filter === scenario ? styles.selectedText : styles.filterText}>{scenario}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
 
       {favorites.length === 0 ? <EmptyState /> : null}
       {favorites.length > 0 && filtered.length === 0 ? <Text style={styles.empty}>{STRINGS.vocabulary.filterEmpty}</Text> : null}
 
       {filtered.map((favorite) => (
         <View style={styles.card} key={favorite.id}>
-          <View style={styles.cardTop}>
-            <View style={styles.cardIcon}>
-              <Feather name="bookmark" size={18} color="#14b8a6" />
-            </View>
-            <View style={styles.cardCopy}>
-              <Text style={styles.cardTitle}>{favorite.phrase.target_text}</Text>
-              <Text style={styles.cardDetail}>{favorite.phrase.source_text}</Text>
-            </View>
+          <Text style={styles.cardTitle}>{favorite.phrase.target_text}</Text>
+          <Text style={styles.cardDetail}>{favorite.phrase.source_text}</Text>
+          <View style={styles.cardFooter}>
+            {favorite.phrase.scenario_title ? <Text style={styles.badge}>{favorite.phrase.scenario_title}</Text> : <View />}
+            <Pressable style={styles.remove} onPress={() => removeFavorite(favorite.id)}>
+              <Feather name="trash-2" size={14} color="#dc2626" />
+            </Pressable>
           </View>
-
-          <View style={styles.meta}>
-            <Text style={styles.badge}>{favorite.phrase.scenario_title || STRINGS.vocabulary.scenarioFallback}</Text>
-            <Text style={styles.badge}>{favorite.phrase.category || STRINGS.vocabulary.categoryFallback}</Text>
-            {favorite.phrase.difficulty ? (
-              <Text style={styles.badge}>{`${STRINGS.vocabulary.difficultyLabel}: ${favorite.phrase.difficulty}`}</Text>
-            ) : null}
-          </View>
-
-          <Pressable style={styles.remove} onPress={() => removeFavorite(favorite.id)}>
-            <Feather name="trash-2" size={14} color="#dc2626" />
-            <Text style={styles.removeText}>{STRINGS.vocabulary.remove}</Text>
-          </Pressable>
         </View>
       ))}
     </ScrollView>
-  );
-}
-
-function Summary({ value, label }: { value: number; label: string }) {
-  return (
-    <View style={styles.summaryCard}>
-      <Text style={styles.summaryValue}>{value}</Text>
-      <Text style={styles.summaryLabel}>{label}</Text>
-    </View>
   );
 }
 
@@ -111,6 +83,25 @@ function EmptyState() {
       <Text style={styles.emptyTitle}>{STRINGS.vocabulary.emptyTitle}</Text>
       <Text style={styles.emptyDetail}>{STRINGS.vocabulary.emptyDetail}</Text>
     </View>
+  );
+}
+
+function VocabularySkeleton() {
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.headerSkeleton}>
+        <View style={styles.skeletonEyebrow} />
+        <View style={styles.skeletonTitle} />
+        <View style={styles.skeletonSubtitle} />
+      </View>
+      {[1, 2, 3].map((item) => (
+        <View style={styles.skeletonCard} key={item}>
+          <View style={styles.skeletonLineWide} />
+          <View style={styles.skeletonLine} />
+          <View style={styles.skeletonChip} />
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 

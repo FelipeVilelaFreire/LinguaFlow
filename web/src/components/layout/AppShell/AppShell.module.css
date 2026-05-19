@@ -272,6 +272,18 @@
   max-width: 1152px;
 }
 
+.adventureMain {
+  background: #120700;
+  padding: 0;
+}
+
+.adventureContent {
+  height: 100dvh;
+  margin: 0;
+  max-width: none;
+  overflow: hidden;
+}
+
 .bottomNav {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
@@ -345,5 +357,9 @@
   .main {
     margin-left: 320px;
     padding: 32px;
+  }
+
+  .adventureMain {
+    padding: 0;
   }
 }

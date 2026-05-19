@@ -11,6 +11,7 @@ export function CharacterAvatar({
   langCode = "es",
   size = 48,
   className = "",
+  decorative = false,
 }: {
   slug?: string | null;
   emoji?: string | null;
@@ -18,6 +19,7 @@ export function CharacterAvatar({
   langCode?: string;
   size?: number;
   className?: string;
+  decorative?: boolean;
 }) {
   const [srcIndex, setSrcIndex] = useState(0);
   const imageSources = useMemo(() => getCharacterImageCandidates({ langCode, slug }), [langCode, slug]);
@@ -31,7 +33,8 @@ export function CharacterAvatar({
   if (src) {
     return (
       <img
-        alt={name}
+        alt={decorative ? "" : name}
+        aria-hidden={decorative ? "true" : undefined}
         className={`${styles.avatar} ${className}`}
         height={size}
         src={src}
@@ -43,7 +46,7 @@ export function CharacterAvatar({
   }
 
   return (
-    <span className={`${styles.fallback} ${className}`} style={{ height: size, width: size }}>
+    <span aria-hidden={decorative ? "true" : undefined} className={`${styles.fallback} ${className}`} style={{ height: size, width: size }}>
       {emoji || name.charAt(0).toUpperCase()}
     </span>
   );

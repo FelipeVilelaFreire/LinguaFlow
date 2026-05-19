@@ -2,7 +2,7 @@
 
 import { ROUTES, STRINGS, adventureService, authService, contentService } from "@linguaflow/shared-core";
 import type { AvailableLanguage, Goal, HistoryMonth, User } from "@linguaflow/shared-core";
-import { CalendarDays, ChevronRight, Clock, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock, Key, Languages, LogOut, Mail, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,6 +20,8 @@ export function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"add" | "routine" | "delete" | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [showAccount, setShowAccount] = useState(false);
+  const [uiLocale, setUiLocale] = useState<"pt" | "en">("pt");
 
   useEffect(() => {
     const today = new Date();
@@ -68,13 +70,14 @@ export function ProfileScreen() {
 
   if (loading) return <State message={STRINGS.profile.loading} />;
   if (!user) return <State message={STRINGS.profile.unavailable} />;
+  if (showAccount) return <AccountSettings user={user} uiLocale={uiLocale} onBack={() => setShowAccount(false)} onLocaleChange={setUiLocale} onLogout={logout} />;
 
   const activeGoal = goals.find((goal) => goal.is_active);
   const inactiveGoals = goals.filter((goal) => !goal.is_active);
 
   return (
     <main className={styles.page}>
-      <button className={styles.userCard} type="button">
+      <button className={styles.userCard} onClick={() => setShowAccount(true)} type="button">
         <div className={styles.avatar}>{user.username.charAt(0).toUpperCase()}</div>
         <div className={styles.userText}>
           <h1>{user.username}</h1>
@@ -142,6 +145,74 @@ export function ProfileScreen() {
         />
       )}
     </main>
+  );
+}
+
+function AccountSettings({
+  user,
+  uiLocale,
+  onBack,
+  onLocaleChange,
+  onLogout,
+}: {
+  user: User;
+  uiLocale: "pt" | "en";
+  onBack: () => void;
+  onLocaleChange: (locale: "pt" | "en") => void;
+  onLogout: () => void;
+}) {
+  return (
+    <main className={styles.accountPage}>
+      <header className={styles.accountTopbar}>
+        <button onClick={onBack} type="button" aria-label={STRINGS.actions.back}>
+          <ArrowLeft size={18} />
+        </button>
+        <h1>{STRINGS.profile.accountSection}</h1>
+        <span />
+      </header>
+
+      <div className={styles.accountContent}>
+        <section className={styles.accountUserCard}>
+          <div className={styles.avatar}>{user.username.charAt(0).toUpperCase()}</div>
+          <div>
+            <strong>{user.username}</strong>
+            <p>{user.email || STRINGS.profile.noEmail}</p>
+          </div>
+        </section>
+
+        <section className={styles.accountPanel}>
+          <p>{STRINGS.profile.interfaceLanguage}</p>
+          <div className={styles.localeTabs}>
+            {(["pt", "en"] as const).map((locale) => (
+              <button className={uiLocale === locale ? styles.activeLocale : ""} key={locale} onClick={() => onLocaleChange(locale)} type="button">
+                {locale === "pt" ? STRINGS.profile.portuguese : STRINGS.profile.english}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.settingsList}>
+          <SettingsRow icon={<Mail size={16} />} text={user.email || STRINGS.profile.noEmail} />
+          <SettingsRow icon={<Key size={16} />} text={STRINGS.profile.changePassword} chevron />
+          <SettingsRow icon={<Languages size={16} />} text={`${STRINGS.profile.interfaceLanguage}: ${uiLocale === "pt" ? STRINGS.profile.portuguese : STRINGS.profile.english}`} />
+        </section>
+
+        <button className={styles.accountLogout} onClick={onLogout} type="button">
+          <LogOut size={16} />
+          {STRINGS.profile.signOut}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function SettingsRow({ icon, text, chevron }: { icon: React.ReactNode; text: string; chevron?: boolean }) {
+  return (
+    <div className={styles.settingsRow}>
+      {icon}
+      <span>{text}</span>
+      {chevron ? <em>{">"}</em> : null}
+    </div>
   );
 }
 

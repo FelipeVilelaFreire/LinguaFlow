@@ -24,7 +24,7 @@ Current visual parity status:
 | Adventure entry/map | [~] | [~] | `/aventura` and mobile adventure tab render a hub; map now has legacy-style winding path, phase states, season headers and adventure menu. Rich map interactions still need QA. |
 | Adventure runner | [~] | [~] | Shared runner now uses shared strings, web TTS/audio cues, NPC replay, answer/section animations and richer trophy/reward stages; full legacy dev voice lab and deeper character UX still pending. |
 | Inventory/chests/words/hero/characters | [~] | [~] | Collection tabs share the adventure shell; inventory, chests, words and characters open details, with item use, chest open/claim, slots/timers and reward states wired. Hero polish still pending. |
-| Vocabulary | [~] | [~] | Web/mobile now follow the legacy saved-phrases structure with shared strings, filters, summary cards, empty states and rich phrase cards; manual QA still pending. |
+| Vocabulary | [~] | [~] | Web/mobile now follow the legacy saved-phrases structure with shared strings, simple scenario filters, empty states, skeleton loading and compact phrase cards; manual QA still pending. |
 | Profile/account | [~] | [~] | Account surface now follows the legacy profile hierarchy; edit-profile/locale switch and manual QA still pending. |
 | History | [~] | [~] | Web/mobile now follow the legacy month calendar, stats, all/by-area toggle, legends and shared strings; manual QA still pending. |
 
@@ -150,6 +150,18 @@ Guided study checkpoint: 2026-05-18
 - Validation: `packages/shared-core npm.cmd run typecheck`, `packages/shared-core npm.cmd run build`, `web npm.cmd run typecheck`, `web npm.cmd run build`, and `mobile npm.cmd run typecheck` passed.
 - Remaining gaps: this is not full legacy `GuidedLessonRunner` parity yet. Audio speak controls, full exercise renderer, answer feedback animations, richer scenario tab content and the old `TodayScreen` lesson-card flow still need dedicated parity slices.
 
+Guided study parity checkpoint: 2026-05-19
+
+- Legacy reference inspected again: `frontend-web/src/features/study/screens/StudyScreen.tsx` and `frontend-web/src/features/study/screens/ScenariosScreen.tsx`.
+- Web target updated: `web/src/screens/StudyScreen/StudyScreen.tsx` and `web/src/screens/StudyScreen/StudyScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/StudyScreen/StudyScreen.tsx` and `mobile/src/screens/StudyScreen/StudyScreen.styles.ts`.
+- Shared owner: `packages/shared-core/src/constants/strings/**`, `contentService.listScenarios`, `contentService.listPhrases`, `contentService.favoritePhrase`, `adventureService.getStudySession`, `adventureService.listChapters`, and `contentService.listStudyModules`.
+- Web/mobile guided study now follow the legacy main order: two tabs (`Estudo Guiado` and `Cenarios`), continue-adventure card, current lesson phrase preview, rich A1 study trail grouped by module with step chips, and SRS review card.
+- Web/mobile scenarios tab now loads scenario cards and phrase lists from shared services, with favorite action wired through `contentService.favoritePhrase`.
+- Shared strings added/realigned in `pt-BR`, `en`, and `de-DE` for legacy study path labels, lesson step labels, locked hint, extra phrase count, scenarios copy and favorite action.
+- Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: the in-lesson guided runner still needs the full legacy exercise/audio/feedback polish; scenario phrase favorite feedback/toast can be improved in a later slice.
+
 Onboarding checkpoint: 2026-05-18
 
 - Legacy reference inspected: `frontend-web/src/features/auth/screens/OnboardingScreen.tsx` and `frontend-web/src/styles/globals.css` `onb-*` / `auth-*` rules.
@@ -176,6 +188,18 @@ Profile/account checkpoint: 2026-05-18
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed; `mobile npm.cmd run typecheck` passed.
 - Remaining gaps: the separate legacy `EditProfileScreen` account settings/locale switch surface is not fully recreated yet; manual browser/device QA with seeded backend data is still required before marking Profile `[x]`.
 
+Profile/account parity checkpoint: 2026-05-19
+
+- Legacy reference inspected again: `frontend-web/src/features/account/screens/AccountScreen.tsx` and `frontend-web/src/features/account/screens/EditProfileScreen.tsx`.
+- Web target updated: `web/src/screens/ProfileScreen/ProfileScreen.tsx` and `web/src/screens/ProfileScreen/ProfileScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/ProfileScreen/ProfileScreen.tsx` and `mobile/src/screens/ProfileScreen/ProfileScreen.styles.ts`.
+- Shared owner: `packages/shared-core/src/constants/strings/**`, `authService.me`, `authService.logout`, `contentService.listGoals`, `contentService.activateGoal`, `contentService.deleteGoal`, `contentService.updateGoal`, and `contentService.getHistory`.
+- Web/mobile profile user card now opens the legacy-style account settings surface with back topbar, user card, interface language segmented control, account rows and sign-out action.
+- Profile visual tokens were realigned toward the legacy `area-*` palette for avatar, active course badge, completed week days, add-area icon, plan upgrade and modal selections.
+- Shared strings added in `pt-BR`, `en`, and `de-DE` for interface language labels and the generic use action.
+- Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: the interface-language segmented control is visually present but full runtime app-locale switching still needs the global locale provider parity slice.
+
 Vocabulary checkpoint: 2026-05-18
 
 - Legacy reference inspected: `frontend-web/src/features/study/screens/VocabularyScreen.tsx`.
@@ -186,6 +210,19 @@ Vocabulary checkpoint: 2026-05-18
 - Web/mobile now render the same vocabulary hierarchy: header, saved/scenario/category counters, horizontal scenario filters, empty/filter-empty states, phrase cards, source/target text, scenario/category/difficulty metadata and remove action.
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed; `mobile npm.cmd run typecheck` passed.
 - Remaining gaps: manual browser/device QA with seeded favorites is still required before marking Vocabulary `[x]`; any future richer search/sort mastery controls should remain shared-string driven.
+
+Vocabulary legacy correction checkpoint: 2026-05-19
+
+- Legacy reference inspected again: `frontend-web/src/features/study/screens/VocabularyScreen.tsx`.
+- Web target updated: `web/src/screens/VocabularyScreen/VocabularyScreen.tsx` and `web/src/screens/VocabularyScreen/VocabularyScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/VocabularyScreen/VocabularyScreen.tsx` and `mobile/src/screens/VocabularyScreen/VocabularyScreen.styles.ts`.
+- Shared owner: `packages/shared-core/src/constants/strings/**`, `contentService.listFavorites`, and `contentService.removeFavorite`.
+- Web/mobile vocabulary now matches the legacy simpler layout: header, scenario chips only when scenarios exist, dashed empty state, compact saved phrase cards, scenario pill and icon-only remove action.
+- Removed the non-legacy dashboard counters, category/difficulty metadata badges, large per-card bookmark icon and text-heavy remove button.
+- Loading now uses legacy-style header/card skeletons on web and matching native skeleton blocks on mobile.
+- Shared strings were realigned in `pt-BR`, `en`, and `de-DE` for the legacy title, eyebrow, subtitle and empty/filter copy.
+- Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: manual browser/device QA with seeded favorites is still required before marking Vocabulary `[x]`.
 
 History checkpoint: 2026-05-18
 
@@ -205,6 +242,8 @@ Adventure entry checkpoint: 2026-05-18
 - Mobile updated: `mobile/app/(tabs)/adventure.tsx`, `mobile/app/adventure/map.tsx`, `mobile/src/screens/AdventureScreen/**`, `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`, and `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`.
 - Shared strings added for the adventure hub and collection shortcut labels in `pt-BR`, `en`, and `de-DE`.
 - Web now routes shell/Home/Study adventure entry actions to `ROUTES.adventure`; `/aventura` renders the hub and only then links to `ROUTES.adventureMap`.
+- Web `/aventura` now uses the same product shape as the legacy adventure entry inside the normal app shell: sidebar/bottom-nav remain visible, while the adventure panel itself is full-width within the shell and only the primary CTA transitions into the adventure module.
+- 2026-05-19 correction: `/aventura` is not an immersive route; only `/aventura/*` routes bypass the normal app shell. The entry screen also dropped the non-legacy shortcut grid so it stays focused on the hero/progress panel and season list.
 - Mobile tab `/(tabs)/adventure` now renders the hub; the map moved to `/adventure/map`, and collection/runner return links target that map route.
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed; `mobile npm.cmd run typecheck` passed.
 - Remaining gaps: this only fixes the entry point. Map parity, collection tabs and runner richness still need separate Aventura slices.
@@ -214,19 +253,37 @@ Adventure transition checkpoint: 2026-05-18
 - Legacy reference inspected: `frontend-web/src/components/navigation/ImmersiveTransitionOverlay.tsx` and `frontend-web/src/hooks/useImmersiveNav.tsx`.
 - Web added `web/src/components/features/adventure/AdventureTransitionLink/**`; Home, Study and the Adventure hub primary CTA now show an immersive overlay before navigating to `ROUTES.adventureMap`.
 - Mobile added `mobile/src/components/features/adventure/AdventureTransitionButton.tsx`; Home, Study and the Adventure hub primary CTA now show the native transition modal before navigating to `/adventure/map`.
+- 2026-05-19 correction: Web transition now mirrors the legacy full-screen circular wipe timing, amber/brown gradient, flag image, title and subtitle when opening the adventure map from `/aventura`.
+- 2026-05-19 correction: Web transition now mounts directly on `document.body`, matching the legacy `useImmersiveNav` behavior so the wipe covers the sidebar/bottom-nav and survives the route change until its fade-out completes.
+- 2026-05-19 correction: Mobile transition now mirrors the same content hierarchy in its native full-screen modal when opening the adventure map from the adventure tab.
 - Product rule clarified: navigation/tab entry can land on the `/aventura` hub, but explicit “continue/open adventure” CTAs transition directly into the map.
 - Validation: `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed; `mobile npm.cmd run typecheck` passed.
+- Latest validation: `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
 
 Adventure map checkpoint: 2026-05-18
 
 - Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/abas/mapa/AdventureMapScreen.tsx`.
+- Follow-up reference inspected: `frontend-web/src/components/layout/AppLayout.tsx`, `frontend-web/src/features/adventure/screens/AdventureScreen.tsx`, and `frontend-web/src/features/adventure/screens/adventure/AdventureModule.tsx`.
 - Web target updated: `web/src/screens/AdventureMapScreen/AdventureMapScreen.tsx` and `web/src/screens/AdventureMapScreen/AdventureMapScreen.module.css`.
 - Mobile target updated: `mobile/src/screens/AdventureMapScreen/AdventureMapScreen.tsx` and `mobile/src/screens/AdventureMapScreen/AdventureMapScreen.styles.ts`.
 - Shared strings expanded for map labels, phase states, section labels, phase detail labels and season progress in `pt-BR`, `en`, and `de-DE`.
-- Web map now renders the legacy-style adventure shell: horizontal adventure menu, season header, winding SVG path, phase nodes, completed/current/locked states, boss/review styling, section progress ring and a phase detail modal before entering the runner.
-- Mobile map now mirrors the same product structure with a native horizontal menu, season cards, absolute winding path segments, positioned phase nodes and a native bottom-sheet phase detail modal before entering the runner.
+- Web map now renders the legacy-style adventure shell: adventure menu, season header, winding SVG path, phase nodes, completed/current/locked states, boss/review styling, section progress ring and embedded phase detail before entering the runner.
+- Web app shell treats `/aventura/*` as immersive content, and `/aventura/mapa` has an internal adventure rail/menu with story progress and vertical adventure navigation instead of inheriting the normal constrained page container.
+- 2026-05-19 correction: Web adventure module routes now share `web/src/components/features/adventure/AdventureModuleShell/**`; map, inventory, chests, words, characters and hero keep the same always-visible legacy rail with exit, story header, progress, active tab, seasons and day/night toggle.
+- 2026-05-19 correction: Web adventure rail is menu-only and has no visible sidebar scrollbar; the phase detail/start panel was removed from the rail because phase details belong outside the side menu.
+- 2026-05-19 correction: Web mobile adventure module now mirrors the legacy mobile shell with a compact top header and bottom tab bar for map, inventory, chests, words, characters and hero.
+- 2026-05-19 correction: Web map content no longer uses the narrow migrated `680px` cap; the winding path, season header and phase labels now use the full adventure content column like the legacy map.
+- 2026-05-19 correction: Web map nodes now keep only the day marker inline; clicking the current node opens a legacy-style floating phase entry card below the node instead of showing title/section text permanently on the map.
+- 2026-05-19 correction: Mobile map now follows the same node behavior: no permanent phase title/status labels, and tapping the current node opens a native floating entry card below the marker.
+- Mobile map now mirrors the same product structure with a native horizontal menu, season cards, absolute winding path segments, positioned phase nodes and embedded phase detail before entering the runner.
+- Web/mobile maps now auto-open the current phase detail on entry, matching the legacy map behavior, and section labels use each phase's `section_count` instead of a fixed fallback when backend data is present.
+- Web/mobile maps now include decorative season dividers inspired by the legacy Roman/cypress/amphora/column separators; phase modals also use the backend `section_count` in their section labels.
+- 2026-05-19 correction: only `/aventura/*` bypasses the normal Home/Aventura/Study app shell. The exact `/aventura` entry remains inside the learner sidebar/bottom-nav frame like the legacy app.
+- 2026-05-19 correction: the map phase detail is no longer a modal/sheet on web or mobile. Selecting a phase updates an embedded adventure panel, and entering the runner happens from that panel.
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed; `mobile npm.cmd run typecheck` passed.
-- Remaining gaps: manual browser/device QA is needed for exact path spacing and touch behavior; decorative seasonal dividers and finer modal animation polish can be a follow-up map polish slice.
+- Latest validation: `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Latest validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: manual browser/device QA is needed for exact path spacing and touch behavior; finer non-modal panel/transition polish can be a follow-up map polish slice.
 
 Adventure collection checkpoint: 2026-05-18
 
@@ -249,10 +306,16 @@ Adventure runner checkpoint: 2026-05-18
 - Mobile phase modal structure updated: the native map phase sheet now lives in `mobile/src/components/modals/AdventurePhaseModal.tsx`, and `AdventureMapScreen` keeps only the selected phase state.
 - Web audio adapter added: `web/src/lib/audioService.ts`, porting the legacy browser TTS/audio-url fallback, NPC voice profile matching, muted state, speed storage and correct/wrong/complete tones.
 - Shared hook updated: `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts` now preserves NPC `pace`, `speech_rate`, `voice`, `audio_url` and NPC reactions so clients can render/play richer section beats.
+- Shared phase completion flow now preserves the legacy reward order: trophy, practiced words, chest opening prompt, item reveal, then return to map. The chest stage is render-only and does not move reward/claim truth out of Django.
 - Shared strings expanded for runner loading, empty section, recap, answer feedback, section completion, counters and completion stages in `pt-BR`, `en`, and `de-DE`.
 - Runner visible copy now uses `STRINGS.adventure.*` / `STRINGS.actions.*` on both web and mobile instead of hardcoded Portuguese labels.
+- Web/mobile runner screens now render a dedicated chest-found/open-chest step before the final earned-item reveal, restoring the important legacy "open the chest" moment.
+- Web/mobile section renderers now move closer to legacy phase presentation: scene beats render as full-screen tap-to-continue overlays, recap opens from a compact reminder button into an overlay, and section completion uses a dedicated success overlay instead of only an inline chat card.
+- Shared section runner now emits legacy-style wrong-hint and reward badge entries. Web/mobile render correct-form hints after wrong answers, word/item reward chips on answers, and item-moment use/skip copy from shared strings instead of hardcoded renderer text.
 - Web runner now auto-plays/replays NPC lines with audio-url fallback/TTS, plays answer/complete cues, and has animated answer cards, section summary, trophy stars and chest/item reveal.
 - Mobile runner now has richer trophy/reward completion presentation matching the same product moments without adding native audio dependencies.
+- Mobile runner NPC dialogue now renders copied legacy character avatars through `mobile/src/components/shared/CharacterAvatar/**`, bringing it closer to the web/legacy character presentation during phases.
+- Mobile practiced-word completion now uses a wrapped chip group instead of a plain vertical list.
 - Validation after this slice: `packages/shared-core npm.cmd run typecheck`, `packages/shared-core npm.cmd run build`, `web npm.cmd run typecheck`, `web npm.cmd run build`, and `mobile npm.cmd run typecheck` passed.
 
 - Remaining gaps: the standalone legacy `AdventureVoiceDevScreen` voice lab is not yet routed in the new apps; full parity still needs that dev surface, richer recap/character profile overlays and native mobile voice playback if we choose to add an Expo audio/speech dependency.
@@ -262,8 +325,55 @@ Adventure chests rich checkpoint: 2026-05-18
 - Web/mobile collection chests now render opening slots, stored chests, claimed history, ready/opening/stored labels, countdown text and progress bars instead of one flat list.
 - Shared strings expanded for chest slot labels, summary metrics, ready-to-claim and stored-for-later states in `pt-BR`, `en`, and `de-DE`.
 - Chest cards now keep the detail modal/action path from the previous slice, so clicking a slot or stored chest still opens the same start/claim flow.
+- Web/mobile chest timers now refresh every second while the chests tab is mounted, and opening chests become visually ready when `unlock_at` passes, matching the legacy countdown behavior without moving claim rules into the client.
+- 2026-05-19 correction: Web/mobile chest surfaces were realigned toward the legacy screen: aligned header inherited from the collection shell, compact summary, emphasized opening slots, empty-slot icon treatment, richer chest status/timer blocks and stronger arrival/hover/elevation polish.
 
-- Remaining gaps: timer values update when the screen rerenders; the exact legacy 1-second interval refresh and claimed reward confetti can be a focused follow-up if we want complete chest parity.
+- Remaining gaps: claimed reward confetti can be a focused follow-up if we want complete chest parity.
+
+Adventure hero rich checkpoint: 2026-05-18
+
+- Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/abas/AdventureHeroScreen.tsx`.
+- Web target updated: `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx` and `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx` and `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.styles.ts`.
+- Shared owner: `packages/shared-core/src/types/adventure/index.ts` for `HeroStats` and `packages/shared-core/src/constants/strings/**` for hero section labels.
+- Web/mobile hero collection now moves beyond metric cards: identity avatar with level, XP progress, stat row, attribute bars, skill/power cards, journey item unlock marks and achievement cards.
+- 2026-05-19 hero alignment correction: Web hero panel now uses the same `1180px` content width as the collection header and richer adventure tabs, with attributes/skills/achievements distributing across the wider desktop column; mobile hero section padding was tightened to keep the same visual weight.
+- Mobile shared components now include `mobile/src/components/shared/CharacterAvatar/**`; the characters collection, character modal and runner dialogue use copied legacy character images instead of emoji-only presentation when an ES/DE/IT asset exists.
+- Web/mobile words collection now follows the richer legacy card treatment with search, highlighted target word, translation, optional hint and tier badge instead of a flat row list.
+- Web collection cards now have legacy-style entrance/pop/glow motion for hero, words, metrics and chest slots; mobile collection cards now use stronger shadow/elevation and reward glow treatment within native StyleSheet constraints.
+- New visible labels were added to `pt-BR`, `en`, and `de-DE`; backend-owned skill names, categories and achievement labels remain data-driven.
+- Validation: `packages/shared-core npm.cmd run typecheck`, `packages/shared-core npm.cmd run build`, `web npm.cmd run typecheck`, `web npm.cmd run build`, and `mobile npm.cmd run typecheck` passed.
+- Validation after hero alignment correction: `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+
+- Remaining gaps: hero avatar is still a styled initial rather than a full legacy/profile illustration, and hero/word unlock cards do not yet have the legacy pop/count-up animation polish.
+
+Adventure mochila parity checkpoint: 2026-05-19
+
+- Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/abas/AdventureMochilaScreen.tsx`.
+- Web target updated: `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx` and `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx` and `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.styles.ts`.
+- Shared owner: `adventureService.listInventory`, `adventureService.listLockedItems`, `ApiAdventureItem`, `ApiUserInventoryItem`, `ItemRarity`, and `packages/shared-core/src/constants/strings/**`.
+- Web/mobile mochila now render legacy-style rarity item cards with glow, compact grid, item skill chip, used/rarity state and a locked-items discovery section tied to the active chapter slug.
+- Shared strings added in `pt-BR`, `en`, and `de-DE` for inventory loading, collected count, empty bag, locked hint, discover section, action labels and rarity labels.
+- Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: the item detail overlay still uses the shared collection modal instead of the exact legacy full-screen narrative item overlay; that can be the next mochila polish slice.
+
+Adventure palavras parity checkpoint: 2026-05-19
+
+- Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/abas/AdventureWordsScreen.tsx`.
+- Legacy character reference inspected: `frontend-web/src/features/adventure/components/CharacterAvatar.tsx` and `frontend-web/src/features/adventure/components/CharacterProfileModal.tsx`.
+- Web target updated: `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx` and `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`, `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.styles.ts`, and `mobile/src/components/shared/CharacterAvatar/CharacterAvatar.tsx`.
+- Shared owner: `adventureService.listLearnedWords`, `adventureService.listCharacters`, `WordMasterySerializer`, `AdventureCharacterSerializer.is_met`, `getCharacterImageCandidates`, `LearnedWord` modal detail type, and `packages/shared-core/src/constants/strings/**`.
+- Web/mobile palavras now follow the legacy vocabulary collection hierarchy: learned-words title, search only when words exist, clear search control, empty/no-results cards, target/translation/hint card body and tier-colored badges for bronze, prata, ouro, diamante and esmeralda.
+- Web/mobile palavras now additionally guard against incomplete records by rendering only learned word records with `word_id`, `target` and `native`, preserving `WordMastery` as the source of truth.
+- Web/mobile personagens now render only characters with backend `is_met === true`; undiscovered characters no longer appear as collection cards. Character cards were upgraded with larger image portraits, role/type badges, description, quote and met status, and mobile now includes the `.jpg` ES character assets used by the legacy avatar fallback chain.
+- Shared strings added in `pt-BR`, `en`, and `de-DE` for learned-words title, word count, no-words empty state, clear search and tier labels.
+- Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Additional validation after personagens correction: `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- 2026-05-19 character design correction: Web/mobile personagens were realigned to the legacy visible hierarchy: `Elenco`, `Personagens`, `{n} encontrados`, compact found-character cards with portrait/name/role and `Fala sua lingua` only when `lang_bridge` is true, plus a simplified character modal with name, role, description and quote only.
+- Validation after character design correction: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
+- Remaining gaps: the shared word/character detail modals still show a simple facts panel; legacy-style mastery animation/count-up and a richer full-screen character profile overlay remain future polish.
 
 ## Current Decision
 
@@ -526,7 +636,7 @@ Still outside shared-core:
 
 | Status | Pair | Web | Mobile | Shared Hook | Result | Issues |
 |---|---|---|---|---|---|---|
-| [~] | Adventure map loader | `web/src/screens/AdventureMapScreen` | `mobile/src/screens/AdventureMapScreen` | `useAdventureChapters`, shared strings/theme | Functional plus visual pass | Manual path/touch QA and decorative divider/modal animation polish pending |
+| [~] | Adventure map loader | `web/src/screens/AdventureMapScreen` | `mobile/src/screens/AdventureMapScreen` | `useAdventureChapters`, shared strings/theme | Functional plus visual pass | Manual path/touch QA and non-modal panel/transition polish pending |
 | [~] | Adventure inventory | `web/src/screens/AdventureCollectionScreen` | `mobile/src/screens/AdventureCollectionScreen` | shared services, shared strings/theme | Functional plus visual pass | Detail modal and use action wired; manual QA with real items pending |
 | [~] | Adventure chests | `web/src/screens/AdventureCollectionScreen` | `mobile/src/screens/AdventureCollectionScreen` | shared services, shared strings/theme | Functional plus rich visual pass | Slots/timers and actions wired; 1-second live timer refresh/confetti pending |
 | [~] | Adventure words | `web/src/screens/AdventureCollectionScreen` | `mobile/src/screens/AdventureCollectionScreen` | shared services, shared strings/theme | Functional plus visual pass | Word detail modal wired; search/filter/rich mastery visuals still need parity |
@@ -550,7 +660,7 @@ Still outside shared-core:
 | Major | `frontend-web/src/constants/strings.ts` | Full i18n still lives in legacy web | Move strings by namespace into shared-core |
 | Medium | `web/` | New web is a scaffold, not full product parity | Continue migrating Aventura before retiring legacy |
 | Medium | `mobile/` | New mobile is a scaffold, not full product parity | Build native renderers against shared hooks |
-| Medium | `web/package.json` | Uses `next --webpack` because Turbopack cannot resolve Windows absolute alias in this repo path | Revisit after moving repo path or when Turbopack Windows support improves |
+| Medium | `web/package.json` | Turbopack is enabled with repo-relative aliases in `web/next.config.ts` | Keep `dev:webpack`/`build:webpack` fallback scripts available if Turbopack regresses on Windows paths |
 
 ## Decisions
 

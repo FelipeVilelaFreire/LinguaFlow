@@ -3,8 +3,13 @@
     radial-gradient(circle at 50% -10%, var(--adventure-ambient-glow), transparent 34rem),
     linear-gradient(180deg, var(--adventure-bg-from), var(--adventure-bg-mid) 48%, var(--adventure-bg-to));
   color: var(--adventure-parchment);
-  min-height: 100dvh;
-  padding: 18px;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.mapViewport {
+  overflow-y: auto;
+  padding: clamp(18px, 3vw, 36px);
 }
 
 .state {
@@ -54,19 +59,42 @@
 
 .mapShell {
   margin: 0 auto;
-  max-width: 680px;
+  max-width: none;
+  width: 100%;
 }
 
 .season {
   margin-bottom: 20px;
 }
 
+.seasonDivider {
+  color: var(--adventure-path);
+  margin: -10px auto 18px;
+  max-width: 360px;
+  opacity: 0.22;
+  padding: 0 22px;
+}
+
+.seasonDivider svg {
+  display: block;
+  fill: none;
+  height: 72px;
+  stroke: currentColor;
+  stroke-width: 3;
+  width: 100%;
+}
+
+.seasonDivider path:first-child:last-child {
+  fill: currentColor;
+  stroke: none;
+}
+
 .seasonHeader {
   background: color-mix(in srgb, var(--adventure-season-bg) 20%, transparent);
   border: 1px solid color-mix(in srgb, var(--adventure-season-bg) 42%, transparent);
   border-radius: var(--radius-md);
-  margin: 0 10px 10px;
-  padding: 16px;
+  margin: 0 0 14px;
+  padding: clamp(12px, 1.4vw, 18px);
 }
 
 .seasonHeader div {
@@ -87,15 +115,15 @@
 .seasonHeader small,
 .seasonHeader p {
   color: var(--adventure-text-on-bg);
-  font-size: var(--font-size-xs);
+  font-size: 11px;
   font-weight: var(--font-weight-bold);
 }
 
 .seasonHeader h1 {
   color: var(--adventure-parchment);
-  font-size: var(--font-size-xl);
+  font-size: clamp(var(--font-size-lg), 1.8vw, var(--font-size-2xl));
   line-height: 1.2;
-  margin: 8px 0 4px;
+  margin: 6px 0 2px;
 }
 
 .seasonHeader p {
@@ -132,7 +160,7 @@
   text-decoration: none;
   top: var(--node-y);
   transform: translate(-50%, -50%);
-  width: 180px;
+  width: 220px;
   z-index: 1;
 }
 
@@ -200,7 +228,7 @@
   display: grid;
   gap: 3px;
   left: 50%;
-  max-width: 164px;
+  max-width: 204px;
   padding: 7px 9px;
   position: absolute;
   text-align: center;
@@ -210,7 +238,7 @@
 
 .phaseLabel strong {
   color: var(--adventure-parchment);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: 1.15;
 }
 
@@ -227,6 +255,83 @@
   position: absolute;
   top: calc(var(--node-size) - 4px);
   transform: translateX(-50%);
+}
+
+.entryOverlay {
+  inset: 0;
+  position: fixed;
+  z-index: 60;
+}
+
+.entryCard {
+  animation: entryPop 160ms ease-out both;
+  background: linear-gradient(160deg, var(--adventure-bg-mid), var(--adventure-bg-from));
+  border: 1px solid var(--adventure-parchment-border);
+  border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(0,0,0,0.35);
+  padding: 14px 16px 16px;
+  position: absolute;
+}
+
+.entryArrow {
+  background: var(--adventure-bg-mid);
+  border-left: 1px solid var(--adventure-parchment-border);
+  border-top: 1px solid var(--adventure-parchment-border);
+  height: 12px;
+  position: absolute;
+  top: -7px;
+  transform: translateX(-50%) rotate(45deg);
+  width: 12px;
+}
+
+.entryTop {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.entryTop p {
+  color: var(--adventure-gold);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.1em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.entryTop span {
+  background: var(--adventure-gold-soft);
+  border: 1px solid color-mix(in srgb, var(--adventure-gold) 35%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--adventure-gold);
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  padding: 2px 8px;
+  text-transform: uppercase;
+}
+
+.entryCard h2 {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+  margin: 5px 0 0;
+}
+
+.entryStart {
+  align-items: center;
+  background: linear-gradient(135deg, var(--adventure-cta-bg), var(--adventure-node-active));
+  border-radius: var(--radius-md);
+  color: var(--adventure-cta-text);
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+  min-height: 42px;
+  text-decoration: none;
 }
 
 .progressRing {
@@ -259,6 +364,13 @@
 
 @media (max-width: 720px) {
   .page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: auto;
+  }
+
+  .mapViewport {
+    overflow: visible;
     padding: 14px 10px;
   }
 
@@ -268,6 +380,25 @@
 
   .phaseLabel {
     max-width: 140px;
+  }
+
+  .phaseNodeWrap {
+    width: 180px;
+  }
+
+  .phaseLabel strong {
+    font-size: var(--font-size-xs);
+  }
+}
+
+@keyframes entryPop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -3,7 +3,7 @@ import { adventureService } from "../../services/adventureService";
 import type { EarnedItemData } from "../../types/adventure";
 import type { PhaseSection } from "../../types/sections";
 
-export type PhaseCompletionStage = null | "trophy" | "words" | "item";
+export type PhaseCompletionStage = null | "trophy" | "words" | "chest" | "item";
 
 export function useAdventurePhaseRunner({
   phaseId,
@@ -83,13 +83,17 @@ export function useAdventurePhaseRunner({
   const nextStage = useCallback(() => {
     if (stage === "trophy") {
       if (wordsToShow.length > 0) setStage("words");
-      else if (earnedItem) setStage("item");
+      else if (earnedItem) setStage("chest");
       else onExit();
       return;
     }
     if (stage === "words") {
-      if (earnedItem) setStage("item");
+      if (earnedItem) setStage("chest");
       else onExit();
+      return;
+    }
+    if (stage === "chest") {
+      setStage("item");
       return;
     }
     if (stage === "item") onExit();

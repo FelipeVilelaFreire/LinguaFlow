@@ -29,7 +29,7 @@ export function AdventurePhaseModal({
       <h2 className={styles.title}>{phase.title}</h2>
       <div className={styles.facts}>
         <span><strong>{STRINGS.adventure.phaseType}</strong>{phase.phase_type}</span>
-        <span><strong>{STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, 6)}</strong>{phase.is_completed ? STRINGS.adventure.completedLabel : STRINGS.adventure.currentLabel}</span>
+        <span><strong>{STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, phase.section_count ?? 6)}</strong>{phase.is_completed ? STRINGS.adventure.completedLabel : STRINGS.adventure.currentLabel}</span>
         {phase.npc_name ? <span><strong>{STRINGS.adventure.npc}</strong>{phase.npc_name}</span> : null}
       </div>
       {phase.key_words.length > 0 ? (

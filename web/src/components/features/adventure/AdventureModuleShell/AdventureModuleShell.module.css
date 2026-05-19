@@ -1,0 +1,388 @@
+.page {
+  background:
+    radial-gradient(circle at 50% -10%, var(--adventure-ambient-glow), transparent 34rem),
+    linear-gradient(180deg, var(--adventure-bg-from), var(--adventure-bg-mid) 48%, var(--adventure-bg-to));
+  color: var(--adventure-parchment);
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.rail {
+  background: color-mix(in srgb, var(--adventure-bg-from) 96%, transparent);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid color-mix(in srgb, var(--adventure-path) 30%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 20px 0 18px;
+}
+
+.exitBlock {
+  padding: 0 16px;
+}
+
+.exitButton,
+.themeToggle,
+.item,
+.activeItem {
+  align-items: center;
+  border-radius: var(--radius-md);
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.exitButton {
+  background: var(--adventure-surface);
+  color: var(--adventure-parchment);
+  padding: 0 12px;
+}
+
+.storyHeader {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 0 20px;
+}
+
+.storyHeader div {
+  min-width: 0;
+}
+
+.storyHeader p,
+.progress p,
+.seasons > p {
+  color: var(--adventure-text-faint);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.12em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.storyHeader h2 {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-base);
+  line-height: 1.15;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  margin-top: 16px;
+  padding: 0 20px;
+}
+
+.progress div {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.progress strong {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+}
+
+.progress i,
+.seasonRow i {
+  background: var(--adventure-surface);
+  border-radius: var(--radius-full);
+  display: block;
+  overflow: hidden;
+}
+
+.progress i {
+  height: 6px;
+  margin-top: 7px;
+}
+
+.progress b,
+.seasonRow b {
+  background: linear-gradient(90deg, var(--adventure-node-active), var(--adventure-gold));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transition: width 700ms ease;
+}
+
+.nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 0 12px;
+}
+
+.item,
+.activeItem {
+  color: var(--adventure-text-on-bg);
+  padding: 0 12px;
+}
+
+.item:hover {
+  background: var(--adventure-surface);
+  color: var(--adventure-parchment);
+}
+
+.activeItem {
+  background: color-mix(in srgb, var(--adventure-node-active) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--adventure-node-active) 42%, transparent);
+  color: var(--adventure-node-active);
+}
+
+.spacer {
+  flex: 1;
+  min-height: 12px;
+}
+
+.seasons {
+  padding: 0 16px;
+}
+
+.seasons > div {
+  background: var(--adventure-surface);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+}
+
+.seasonRow {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto 1fr auto;
+}
+
+.seasonRow span {
+  border-radius: var(--radius-xs);
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  padding: 2px 6px;
+}
+
+.unlockedSeason {
+  background: var(--adventure-season-bg);
+  color: var(--adventure-season-text);
+}
+
+.lockedSeason {
+  background: var(--adventure-surface-mid);
+  color: var(--adventure-text-faint);
+}
+
+.seasonRow i {
+  height: 4px;
+}
+
+.seasonRow small {
+  color: var(--adventure-text-faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.themeToggle {
+  background: var(--adventure-surface);
+  border: 0;
+  color: var(--adventure-text-on-bg);
+  cursor: pointer;
+  margin: 12px 16px 0;
+  padding: 0 12px;
+}
+
+.content {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobileHeader,
+.mobileBottomNav {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .mobileHeader {
+    align-items: center;
+    background: color-mix(in srgb, var(--adventure-bg-from) 94%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--adventure-border-faint);
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+    min-height: 58px;
+    padding: 8px 12px;
+  }
+
+  .mobileExit {
+    align-items: center;
+    background: var(--adventure-surface);
+    border-radius: var(--radius-full);
+    color: var(--adventure-parchment);
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-bold);
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 11px;
+    text-decoration: none;
+  }
+
+  .mobileStory {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .mobileStory span {
+    display: grid;
+    min-width: 0;
+  }
+
+  .mobileStory strong {
+    color: var(--adventure-parchment);
+    font-size: var(--font-size-sm);
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobileStory small {
+    color: var(--adventure-text-faint);
+    font-size: 10px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+  }
+
+  .mobileTheme {
+    align-items: center;
+    background: var(--adventure-surface);
+    border: 0;
+    border-radius: var(--radius-full);
+    color: var(--adventure-parchment);
+    cursor: pointer;
+    display: grid;
+    flex: 0 0 34px;
+    height: 34px;
+    place-items: center;
+    width: 34px;
+  }
+
+  .mobileProgress {
+    background: var(--adventure-surface-mid);
+    border-radius: var(--radius-sm);
+    flex: 0 0 auto;
+    min-width: 54px;
+    padding: 5px 8px;
+    text-align: right;
+  }
+
+  .mobileProgress small {
+    color: var(--adventure-gold);
+    display: block;
+    font-size: 9px;
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+  }
+
+  .mobileProgress strong {
+    color: var(--adventure-parchment);
+    display: block;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+  }
+
+  .mobileProgress span {
+    color: var(--adventure-text-faint);
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 68px;
+  }
+
+  .mobileBottomNav {
+    align-items: center;
+    background: color-mix(in srgb, var(--adventure-bg-from) 94%, transparent);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--adventure-border-faint);
+    bottom: 0;
+    display: flex;
+    height: 68px;
+    left: 0;
+    position: fixed;
+    right: 0;
+    z-index: 40;
+  }
+
+  .bottomItem,
+  .activeBottomItem {
+    align-items: center;
+    color: var(--adventure-text-faint);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    height: 100%;
+    justify-content: center;
+    min-width: 0;
+    text-decoration: none;
+  }
+
+  .bottomItem span,
+  .activeBottomItem span {
+    align-items: center;
+    border-radius: var(--radius-full);
+    display: grid;
+    height: 32px;
+    place-items: center;
+    width: 32px;
+  }
+
+  .activeBottomItem {
+    color: var(--adventure-node-active);
+  }
+
+  .activeBottomItem span {
+    background: color-mix(in srgb, var(--adventure-node-active) 25%, transparent);
+  }
+
+  .bottomItem small,
+  .activeBottomItem small {
+    font-size: 9px;
+    font-weight: var(--font-weight-bold);
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 2px;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}

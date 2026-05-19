@@ -24,6 +24,11 @@ export const styles = StyleSheet.create({
     textAlign: "center",
     width: 64,
   },
+  characterAvatar: {
+    backgroundColor: adventureTheme.goldAccentSoft,
+    borderColor: adventureTheme.goldAccent,
+    borderWidth: 1,
+  },
   modalRole: {
     color: adventureTheme.parchmentSubtext,
     fontSize: FONT_SIZE.sm,

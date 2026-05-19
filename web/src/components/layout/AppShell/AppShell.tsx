@@ -35,7 +35,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const isPublic = PUBLIC_PATHS.has(pathname);
-  const isImmersive = pathname.startsWith("/aventura/capitulo");
+  const isAdventureEntry = pathname === ROUTES.adventure;
+  const isImmersive = pathname.startsWith(`${ROUTES.adventure}/`);
 
   useEffect(() => {
     if (isPublic || isImmersive) {
@@ -133,8 +134,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className={styles.main}>
-        <div className={styles.content}>{children}</div>
+      <main className={`${styles.main} ${isAdventureEntry ? styles.adventureMain : ""}`}>
+        <div className={`${styles.content} ${isAdventureEntry ? styles.adventureContent : ""}`}>{children}</div>
       </main>
 
       <nav className={styles.bottomNav}>

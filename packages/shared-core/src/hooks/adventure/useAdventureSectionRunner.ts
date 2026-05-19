@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
 import type { PhaseSection, SectionStep, VoiceProfile } from "../../types/sections";
+
+export type AdventureRewardBadge = { id: string; text: string; emoji?: string; title?: string; isItem?: boolean };
 
 export type AdventureChatEntry =
   | { id: string; kind: "scene"; text: string }
   | { id: string; kind: "narrative"; text: string }
   | { id: string; kind: "npc"; npc: string; line: string; translation?: string; isNew?: boolean; audio_url?: string; pace?: string; speech_rate?: number; voice?: VoiceProfile }
   | { id: string; kind: "player"; text: string; label: string }
-  | { id: string; kind: "answer"; text: string; label: string; correct: boolean; correctText?: string }
+  | { id: string; kind: "answer"; text: string; label: string; correct: boolean; correctText?: string; rewards?: AdventureRewardBadge[] }
+  | { id: string; kind: "wrong_hint"; correctText: string }
   | { id: string; kind: "pattern"; parts: Array<{ text: string; isKey: boolean }>; example: string; translation: string; note: string }
   | { id: string; kind: "reveal"; phrase: string; meaning: string; note?: string }
   | { id: string; kind: "vocab_list"; items: Array<{ target: string; native: string }> };
@@ -160,10 +164,10 @@ export function useAdventureSectionRunner({
       addEntry({ id: `${id}-situation`, kind: "narrative", text: step.situation });
       addEntry({ id: `${id}-npc`, kind: "npc", npc: step.npc, line: step.npc_line, audio_url: step.npc_line_audio_url });
       setActiveChoice({
-        question: `Usar item: ${step.item_tag}?`,
+        question: STRINGS.adventure.itemMomentUseTag(step.item_tag),
         options: [
-          { id: "use", text: "Usar item" },
-          { id: "skip", text: "Continuar sem item" },
+          { id: "use", text: STRINGS.adventure.itemMomentUseTag(step.item_tag) },
+          { id: "skip", text: STRINGS.adventure.itemMomentSkip },
         ],
       });
       setPhase("choosing");
@@ -206,13 +210,31 @@ export function useAdventureSectionRunner({
     setCursor((current) => current + 1);
   }, [correct, mistakes, phase, sectionWords]);
 
-  const choose = useCallback((choiceId: string) => {
+  const choose = useCallback(async (choiceId: string) => {
     const step = steps[cursor];
     const id = `${sectionNumber}-${cursor}`;
 
     if (step?.kind === "item_moment") {
       const used = choiceId === "use";
-      if (used) adventureService.useByTag(step.item_tag).catch(() => {});
+      let usedItemName = step.item_tag;
+      let usedItemEmoji: string | undefined;
+      if (used) {
+        try {
+          const result = await adventureService.useByTag(step.item_tag);
+          usedItemName = result.used_item.name;
+          usedItemEmoji = result.used_item.emoji;
+        } catch {
+          // Keep the story flow available if the optional item action fails.
+        }
+      }
+      addEntry({
+        id: `${id}-item-answer`,
+        kind: "answer",
+        text: used ? STRINGS.adventure.itemMomentUsed(usedItemName) : STRINGS.adventure.itemMomentSkipped,
+        label: playerLabel,
+        correct: true,
+        rewards: used ? [{ id: `${id}-item-reward`, text: STRINGS.adventure.itemMomentUsed(usedItemName), emoji: usedItemEmoji, title: usedItemName, isItem: true }] : undefined,
+      });
       addEntry({
         id: `${id}-item-${choiceId}`,
         kind: "narrative",
@@ -231,20 +253,38 @@ export function useAdventureSectionRunner({
     const isCorrect = choiceId === step.correct;
     const chosenText = step.options.find((option) => option.id === choiceId)?.text ?? choiceId;
     const correctText = step.options.find((option) => option.id === step.correct)?.text ?? step.correct;
-    addEntry({ id: `${id}-answer`, kind: "answer", text: chosenText, label: playerLabel, correct: isCorrect, correctText });
-    if (step.npc_reaction) {
-      addEntry({ id: `${id}-reaction`, kind: "npc", npc: step.npc ?? "", line: step.npc_reaction, audio_url: step.npc_reaction_audio_url });
-    }
+    const rewards: AdventureRewardBadge[] = [];
     if (isCorrect) setCorrect((value) => value + 1);
     else setMistakes((value) => value + 1);
     if (step.word_id) {
-      adventureService.recordWordAnswer({
-        word_id: step.word_id,
-        correct: isCorrect,
-        target: step.target,
-        native: step.native,
-        lang_code: langCode.toLowerCase(),
-      }).catch(() => {});
+      try {
+        const result = await adventureService.recordWordAnswer({
+          word_id: step.word_id,
+          correct: isCorrect,
+          target: step.target,
+          native: step.native,
+          lang_code: langCode.toLowerCase(),
+        });
+        if (isCorrect) {
+          rewards.push({ id: `${id}-word`, text: STRINGS.adventure.wordReward(result.tier) });
+        }
+        if (result.earned_item) {
+          rewards.push({
+            id: `${id}-item`,
+            text: STRINGS.adventure.earnedItem,
+            emoji: result.earned_item.emoji,
+            title: result.earned_item.name,
+            isItem: true,
+          });
+        }
+      } catch {
+        // Word recording should not block the local story flow.
+      }
+    }
+    addEntry({ id: `${id}-answer`, kind: "answer", text: chosenText, label: playerLabel, correct: isCorrect, correctText, rewards });
+    if (!isCorrect) addEntry({ id: `${id}-hint`, kind: "wrong_hint", correctText });
+    if (step.npc_reaction) {
+      addEntry({ id: `${id}-reaction`, kind: "npc", npc: step.npc ?? "", line: step.npc_reaction, audio_url: step.npc_reaction_audio_url });
     }
     setActiveChoice(null);
     setPhase("tap");
@@ -263,6 +303,7 @@ export function useAdventureSectionRunner({
       correct: isCorrect,
       correctText: activeInput.answer,
     });
+    if (!isCorrect) addEntry({ id: `${id}-input-hint`, kind: "wrong_hint", correctText: activeInput.answer });
     if (isCorrect) setCorrect((current) => current + 1);
     else setMistakes((current) => current + 1);
     setActiveInput(null);

@@ -2,21 +2,26 @@ import { Feather } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { STRINGS, adventureService, contentService } from "@linguaflow/shared-core";
-import type { ApiAdventureChapter, Phrase, StudyLesson, StudyModule, StudySessionData } from "@linguaflow/shared-core";
+import type { ApiAdventureChapter, Phrase, Scenario, StudyLesson, StudyModule, StudySessionData } from "@linguaflow/shared-core";
 import { useStudySessionRunner } from "@linguaflow/shared-core/hooks/study";
 import { AdventureTransitionButton } from "@/src/components/features/adventure";
 import { styles } from "./StudyScreen.styles";
 
-type StudyTab = "guided" | "modules";
+type StudyTab = "guided" | "scenarios";
+type LessonStatus = "completed" | "current" | "locked" | "open";
 
 export function StudyScreen() {
   const [session, setSession] = useState<StudySessionData | null>(null);
   const [chapters, setChapters] = useState<ApiAdventureChapter[]>([]);
   const [modules, setModules] = useState<StudyModule[]>([]);
+  const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [phrases, setPhrases] = useState<Phrase[]>([]);
+  const [scenarioPhrases, setScenarioPhrases] = useState<Phrase[]>([]);
+  const [selectedScenario, setSelectedScenario] = useState<string | null>(null);
   const [tab, setTab] = useState<StudyTab>("guided");
   const [loading, setLoading] = useState(true);
   const [phrasesLoading, setPhrasesLoading] = useState(false);
+  const [scenarioPhrasesLoading, setScenarioPhrasesLoading] = useState(false);
   const [error, setError] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
@@ -26,11 +31,13 @@ export function StudyScreen() {
       adventureService.getStudySession(),
       adventureService.listChapters(),
       contentService.listStudyModules(),
+      contentService.listScenarios(),
     ])
-      .then(([nextSession, nextChapters, nextModules]) => {
+      .then(([nextSession, nextChapters, nextModules, nextScenarios]) => {
         setSession(nextSession);
         setChapters(nextChapters);
         setModules(nextModules);
+        setScenarios(nextScenarios);
       })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
@@ -65,12 +72,28 @@ export function StudyScreen() {
       .finally(() => setPhrasesLoading(false));
   }, [currentLesson?.lesson.slug]);
 
+  useEffect(() => {
+    setScenarioPhrasesLoading(true);
+    contentService.listPhrases(selectedScenario ?? undefined)
+      .then(setScenarioPhrases)
+      .catch(() => setScenarioPhrases([]))
+      .finally(() => setScenarioPhrasesLoading(false));
+  }, [selectedScenario]);
+
   if (loading) return <State message={STRINGS.states.loadingStudy} />;
   if (error) return <State message={STRINGS.states.studyLoadError} />;
   if (reviewOpen && session) return <StudyReview exercises={session.exercises} onClose={() => setReviewOpen(false)} />;
   if (lessonOpen && currentLesson && phrases.length > 0) return <PhraseLessonRunner lesson={currentLesson.lesson} phrases={phrases} onClose={() => setLessonOpen(false)} />;
 
   const dueCount = session?.due_count ?? 0;
+  const canStudy = !phrasesLoading && phrases.length >= 2;
+  const lessonStatusByPhase = new Map<number, LessonStatus>();
+  for (const chapter of chapters) {
+    const current = chapter.progress?.current_phase ?? 1;
+    for (const phase of chapter.phases) {
+      lessonStatusByPhase.set(phase.number, phase.is_completed ? "completed" : phase.number === current ? "current" : "locked");
+    }
+  }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -86,8 +109,8 @@ export function StudyScreen() {
         <Pressable style={tab === "guided" ? styles.activeTab : styles.tab} onPress={() => setTab("guided")}>
           <Text style={tab === "guided" ? styles.activeTabText : styles.tabText}>{STRINGS.today.tabSession}</Text>
         </Pressable>
-        <Pressable style={tab === "modules" ? styles.activeTab : styles.tab} onPress={() => setTab("modules")}>
-          <Text style={tab === "modules" ? styles.activeTabText : styles.tabText}>{STRINGS.today.tabModules}</Text>
+        <Pressable style={tab === "scenarios" ? styles.activeTab : styles.tab} onPress={() => setTab("scenarios")}>
+          <Text style={tab === "scenarios" ? styles.activeTabText : styles.tabText}>{STRINGS.today.tabModules}</Text>
         </Pressable>
       </View>
 
@@ -105,7 +128,7 @@ export function StudyScreen() {
               <AdventureTransitionButton href="/adventure/map" style={styles.action}>
                 <Text style={styles.actionText}>{STRINGS.study.continueAdventureBtn}</Text>
               </AdventureTransitionButton>
-              <Pressable style={[styles.secondaryAction, phrasesLoading || phrases.length === 0 ? styles.disabled : null]} disabled={phrasesLoading || phrases.length === 0} onPress={() => setLessonOpen(true)}>
+              <Pressable style={[styles.secondaryAction, !canStudy ? styles.disabled : null]} disabled={!canStudy} onPress={() => setLessonOpen(true)}>
                 <Text style={styles.secondaryActionText}>{STRINGS.study.studyNowBtn}</Text>
               </Pressable>
             </View>
@@ -115,11 +138,24 @@ export function StudyScreen() {
             <CurrentLessonCard currentLesson={currentLesson} phrases={phrases} phrasesLoading={phrasesLoading} onStart={() => setLessonOpen(true)} />
           ) : null}
 
+          <AdvancedStudyTrail
+            modules={modules}
+            currentLessonSlug={currentLesson?.lesson.slug ?? null}
+            lessonStatusByPhase={lessonStatusByPhase}
+            onStartLesson={(lesson) => {
+              if (lesson.slug === currentLesson?.lesson.slug && canStudy) setLessonOpen(true);
+            }}
+          />
           <ReviewCard dueCount={dueCount} disabled={!session?.exercises.length} onReview={() => setReviewOpen(true)} />
-          <StudyTrail modules={modules} currentLessonId={currentLesson?.lesson.id ?? null} currentPhase={nextPhase?.phase.number ?? null} />
         </>
       ) : (
-        <StudyTrail modules={modules} currentLessonId={currentLesson?.lesson.id ?? null} currentPhase={nextPhase?.phase.number ?? null} expanded />
+        <ScenariosPanel
+          loading={scenarioPhrasesLoading}
+          phrases={scenarioPhrases}
+          scenarios={scenarios}
+          selectedScenario={selectedScenario}
+          onSelectScenario={(slug) => setSelectedScenario(selectedScenario === slug ? null : slug)}
+        />
       )}
     </ScrollView>
   );
@@ -137,13 +173,13 @@ function CurrentLessonCard({ currentLesson, phrases, phrasesLoading, onStart }: 
         </View>
         <Text style={styles.countPill}>{STRINGS.study.phrasesCount(phraseCount)}</Text>
       </View>
-      <Text style={styles.description}>{currentLesson.lesson.description}</Text>
-      {phrases.slice(0, 4).map((phrase) => (
+      {phrases.slice(0, 5).map((phrase) => (
         <View style={styles.phraseRow} key={phrase.id}>
-          <Text style={styles.phraseSource}>{phrase.source_text}</Text>
           <Text style={styles.phraseTarget}>{phrase.target_text}</Text>
+          <Text style={styles.phraseSource}>{phrase.source_text}</Text>
         </View>
       ))}
+      {phrases.length > 5 ? <Text style={styles.morePhrases}>{STRINGS.study.morePhrases(phrases.length - 5)}</Text> : null}
       {!phrasesLoading && phrases.length === 0 ? <Text style={styles.emptyDetail}>{STRINGS.study.noWordsDetail}</Text> : null}
       <Pressable style={[styles.actionButton, phrasesLoading || phrases.length === 0 ? styles.disabled : null]} disabled={phrasesLoading || phrases.length === 0} onPress={onStart}>
         <Text style={styles.actionText}>{STRINGS.study.studyPhrasesBtn(phraseCount)}</Text>
@@ -168,41 +204,113 @@ function ReviewCard({ dueCount, disabled, onReview }: { dueCount: number; disabl
   );
 }
 
-function StudyTrail({ modules, currentLessonId, currentPhase, expanded = false }: { modules: StudyModule[]; currentLessonId: number | null; currentPhase: number | null; expanded?: boolean }) {
+function AdvancedStudyTrail({ modules, currentLessonSlug, lessonStatusByPhase, onStartLesson }: { modules: StudyModule[]; currentLessonSlug: string | null; lessonStatusByPhase: Map<number, LessonStatus>; onStartLesson: (lesson: StudyLesson) => void }) {
+  const enrichedModules = modules.map((module) => ({
+    ...module,
+    lessons: module.lessons.map((lesson) => ({
+      lesson,
+      status: getStudyLessonStatus(lesson, currentLessonSlug, lessonStatusByPhase),
+    })),
+  }));
+  const lessons = enrichedModules.flatMap((module) => module.lessons);
+  const completed = lessons.filter((item) => item.status === "completed").length;
+  const progress = Math.round((completed / Math.max(lessons.length, 1)) * 100);
+  if (lessons.length === 0) return null;
+
   return (
     <View style={styles.trail}>
-      <Text style={styles.cardLabel}>{STRINGS.study.pathEyebrow}</Text>
-      <Text style={styles.cardTitle}>{STRINGS.study.pathTitle}</Text>
-      <Text style={styles.cardDetail}>{STRINGS.study.pathDetail}</Text>
-      {modules.map((module) => (
-        <View style={styles.moduleCard} key={module.id}>
-          <View style={styles.moduleHeader}>
-            <Text style={styles.moduleLabel}>{STRINGS.study.moduleLabel(module.order)}</Text>
-            <Text style={styles.moduleTitle}>{module.title}</Text>
-            <Text style={styles.cardDetail}>{STRINGS.study.moduleLessons(module.lessons.length)}</Text>
-          </View>
-          {(expanded ? module.lessons : module.lessons.slice(0, 5)).map((lesson) => (
-            <LessonRow currentLessonId={currentLessonId} currentPhase={currentPhase} key={lesson.id} lesson={lesson} />
-          ))}
+      <View style={styles.trailHeader}>
+        <View style={styles.cardHeaderText}>
+          <Text style={styles.cardLabel}>{STRINGS.study.pathEyebrow}</Text>
+          <Text style={styles.cardTitle}>{STRINGS.study.pathTitle}</Text>
+          <Text style={styles.cardDetail}>{STRINGS.study.pathDetail}</Text>
         </View>
-      ))}
+        <Text style={styles.progressPill}>{progress}%</Text>
+      </View>
+      <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
+      {enrichedModules.map((module) => {
+        const moduleDone = module.lessons.filter((item) => item.status === "completed").length;
+        return (
+          <View style={styles.moduleCard} key={module.id}>
+            <View style={styles.moduleHeader}>
+              <View style={styles.cardHeaderText}>
+                <Text style={styles.moduleLabel}>{STRINGS.study.moduleLabel(module.order)}</Text>
+                <Text style={styles.moduleTitle}>{module.title}</Text>
+              </View>
+              <Text style={styles.countPill}>{moduleDone}/{module.lessons.length}</Text>
+            </View>
+            {module.lessons.map(({ lesson, status }, index) => (
+              <AdvancedLessonRow index={index + 1} key={lesson.id} lesson={lesson} status={status} onStart={() => onStartLesson(lesson)} />
+            ))}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-function LessonRow({ lesson, currentLessonId, currentPhase }: { lesson: StudyLesson; currentLessonId: number | null; currentPhase: number | null }) {
-  const current = lesson.id === currentLessonId;
-  const completed = Boolean(currentPhase && lesson.adventure_phase && lesson.adventure_phase < currentPhase);
-  const locked = Boolean(currentPhase && lesson.adventure_phase && lesson.adventure_phase > currentPhase);
-  const status = current ? STRINGS.study.current : completed ? STRINGS.study.completed : locked ? STRINGS.study.locked : STRINGS.study.unlocked;
+function AdvancedLessonRow({ lesson, status, index, onStart }: { lesson: StudyLesson; status: LessonStatus; index: number; onStart: () => void }) {
+  const current = status === "current";
+  const locked = status === "locked" || status === "open";
   return (
-    <View style={[styles.lessonRow, current ? styles.currentLesson : null]}>
-      <Text style={styles.lessonIcon}>{completed ? "✓" : locked ? "•" : "○"}</Text>
+    <View style={[styles.lessonRow, current ? styles.currentLesson : null, status === "locked" ? styles.lockedLesson : null]}>
+      <Text style={styles.lessonIcon}>{status === "completed" ? "OK" : current ? ">" : locked ? "-" : String(index)}</Text>
       <View style={styles.cardHeaderText}>
-        <Text style={styles.lessonTitle}>{lesson.title}</Text>
-        <Text style={styles.cardDetail}>{lesson.adventure_phase ? STRINGS.study.phaseLabel(lesson.adventure_phase) : STRINGS.study.lessonFallback} - {status}</Text>
+        <View style={styles.lessonTitleLine}>
+          <Text style={styles.lessonTitle}>{lesson.title}</Text>
+          {lesson.adventure_phase ? <Text style={styles.phasePill}>{STRINGS.study.lessonPhaseRef(lesson.adventure_phase)}</Text> : null}
+        </View>
+        <Text style={styles.cardDetail}>{lesson.description || STRINGS.study.studyLessonFallback}</Text>
+        <View style={styles.stepGrid}>
+          {STUDY_STEP_PREVIEW.map((step, stepIndex) => {
+            const done = status === "completed" || (current && stepIndex === 0);
+            return <Text style={done ? styles.activeStep : styles.step} key={step}>{step}</Text>;
+          })}
+        </View>
+        {current ? (
+          <Pressable style={styles.inlineStudyButton} onPress={onStart}>
+            <Text style={styles.actionText}>{STRINGS.study.studyNowBtn}</Text>
+          </Pressable>
+        ) : locked ? (
+          <Text style={styles.lockedHint}>{STRINGS.study.studyLockedHint}</Text>
+        ) : null}
       </View>
-      <Text style={styles.lessonCount}>{STRINGS.study.phrasesCount(lesson.phrase_count)}</Text>
+    </View>
+  );
+}
+
+function ScenariosPanel({ loading, phrases, scenarios, selectedScenario, onSelectScenario }: { loading: boolean; phrases: Phrase[]; scenarios: Scenario[]; selectedScenario: string | null; onSelectScenario: (slug: string) => void }) {
+  return (
+    <View style={styles.scenarios}>
+      <View style={styles.scenarioGrid}>
+        {scenarios.map((scenario) => {
+          const selected = selectedScenario === scenario.slug;
+          return (
+            <Pressable style={selected ? styles.selectedScenario : styles.scenarioCard} key={scenario.slug} onPress={() => onSelectScenario(scenario.slug)}>
+              <Text style={selected ? styles.selectedScenarioTitle : styles.scenarioTitle}>{scenario.title}</Text>
+              <Text style={selected ? styles.selectedScenarioDescription : styles.scenarioDescription}>{scenario.description}</Text>
+              <Text style={selected ? styles.selectedScenarioCount : styles.scenarioCount}>{STRINGS.scenarios.phrasesCount(scenario.phrase_count)}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {!selectedScenario ? <Text style={styles.selectPrompt}>{STRINGS.scenarios.selectPrompt}</Text> : null}
+      {selectedScenario ? (
+        <View style={styles.scenarioPhraseList}>
+          {loading ? <Text style={styles.emptyDetail}>{STRINGS.states.loadingStudy}</Text> : null}
+          {!loading && phrases.map((phrase) => (
+            <View style={styles.scenarioPhraseCard} key={phrase.id}>
+              <View style={styles.cardHeaderText}>
+                <Text style={styles.phraseTarget}>{phrase.target_text}</Text>
+                <Text style={styles.phraseSource}>{phrase.source_text}</Text>
+              </View>
+              <Pressable style={styles.favoriteButton} onPress={() => contentService.favoritePhrase(phrase.id)}>
+                <Text style={styles.favoriteText}>+</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -295,3 +403,15 @@ function State({ message }: { message: string }) {
   return <View style={styles.state}><Text style={styles.stateText}>{message}</Text></View>;
 }
 
+function getStudyLessonStatus(lesson: StudyLesson, currentLessonSlug: string | null, lessonStatusByPhase: Map<number, LessonStatus>): LessonStatus {
+  if (lesson.slug === currentLessonSlug) return "current";
+  if (lesson.adventure_phase === null) return "open";
+  return lessonStatusByPhase.get(lesson.adventure_phase) ?? "open";
+}
+
+const STUDY_STEP_PREVIEW = [
+  STRINGS.study.studyStepExplain,
+  STRINGS.study.studyStepUnderstand,
+  STRINGS.study.studyStepPractice,
+  STRINGS.study.studyStepReview,
+];

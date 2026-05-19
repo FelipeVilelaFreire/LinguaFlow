@@ -30,6 +30,7 @@ export interface ApiAdventurePhase {
   is_completed: boolean;
   score: number | null;
   completed_sections: number;
+  section_count?: number;
 }
 
 export interface ApiAdventureChapter {

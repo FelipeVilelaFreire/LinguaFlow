@@ -3,12 +3,11 @@
 import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
-import { BookOpen, CheckCircle2, Lock, Skull, Star } from "lucide-react";
+import { BookOpen, CheckCircle2, Lock, Skull, Star, Swords } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
-import { LangFlag } from "@/src/components/shared";
-import { AdventurePhaseModal } from "@/src/components/modals";
+import { useState } from "react";
+import { AdventureModuleShell } from "@/src/components/features/adventure";
 import styles from "./AdventureMapScreen.module.css";
 
 const WINDING: Array<{ x: number; y: number }> = [
@@ -31,64 +30,36 @@ const PATH_D =
 
 const SEASON_HEIGHT = 2120;
 
-const TABS = [
-  { href: ROUTES.adventure, label: STRINGS.adventure.title },
-  { href: ROUTES.adventureMap, label: STRINGS.adventure.mapTitle, active: true },
-  { href: ROUTES.adventureMochila, label: STRINGS.adventure.inventory },
-  { href: ROUTES.adventureBaus, label: STRINGS.adventure.chests },
-  { href: ROUTES.adventurePalavras, label: STRINGS.adventure.words },
-  { href: ROUTES.adventureHeroi, label: STRINGS.adventure.hero },
-  { href: ROUTES.adventurePersonagens, label: STRINGS.adventure.characters },
-];
-
 export function AdventureMapScreen() {
   const langCode = "ES";
   const { chapters, isLoading, error } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
-  const [selectedPhase, setSelectedPhase] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase } | null>(null);
+  const [entry, setEntry] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; rect: DOMRect | null } | null>(null);
 
   if (isLoading) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (error) return <State message={error} style={themeStyle} />;
   if (chapters.length === 0) return <State message={STRINGS.adventure.empty} style={themeStyle} />;
 
   return (
-    <main className={styles.page} style={themeStyle}>
-      <AdventureTabs langCode={langCode} />
-      <section className={styles.mapShell}>
-        {chapters.map((chapter, index) => (
-          <SeasonMap
-            chapter={chapter}
-            colors={colors}
-            isUnlocked={index === 0 || chapters[index - 1].phases.every((phase) => phase.is_completed)}
-            key={chapter.id}
-            onSelectPhase={(phase) => setSelectedPhase({ chapter, phase })}
-          />
-        ))}
+    <AdventureModuleShell activeTab="map" chapters={chapters} langCode={langCode}>
+      <section className={styles.mapViewport}>
+        <section className={styles.mapShell}>
+          {chapters.map((chapter, index) => (
+            <div key={chapter.id}>
+              <SeasonMap
+                chapter={chapter}
+                colors={colors}
+                isUnlocked={index === 0 || chapters[index - 1].phases.every((phase) => phase.is_completed)}
+                onEntryOpen={(phase, rect) => setEntry({ chapter, phase, rect })}
+              />
+              {index < chapters.length - 1 ? <SeasonDivider index={index} /> : null}
+            </div>
+          ))}
+        </section>
+        {entry ? <PhaseEntryCard chapter={entry.chapter} phase={entry.phase} rect={entry.rect} onClose={() => setEntry(null)} /> : null}
       </section>
-      {selectedPhase ? (
-        <AdventurePhaseModal
-          chapter={selectedPhase.chapter}
-          phase={selectedPhase.phase}
-          onClose={() => setSelectedPhase(null)}
-        />
-      ) : null}
-    </main>
-  );
-}
-
-function AdventureTabs({ langCode }: { langCode: string }) {
-  return (
-    <nav className={styles.tabs} aria-label={STRINGS.adventure.title}>
-      {TABS.map((tab) => tab.active ? (
-        <span className={styles.activeTab} key={tab.href}>
-          <LangFlag code={langCode} size="xs" />
-          {tab.label}
-        </span>
-      ) : (
-        <Link href={tab.href} key={tab.href}>{tab.label}</Link>
-      ))}
-    </nav>
+    </AdventureModuleShell>
   );
 }
 
@@ -96,12 +67,12 @@ function SeasonMap({
   chapter,
   colors,
   isUnlocked,
-  onSelectPhase,
+  onEntryOpen,
 }: {
   chapter: ApiAdventureChapter;
   colors: ReturnType<typeof getAdventureColors>;
   isUnlocked: boolean;
-  onSelectPhase: (phase: ApiAdventurePhase) => void;
+  onEntryOpen: (phase: ApiAdventurePhase, rect: DOMRect | null) => void;
 }) {
   const currentPhase = chapter.progress?.current_phase ?? 1;
   const completed = chapter.phases.filter((phase) => phase.is_completed).length;
@@ -135,7 +106,7 @@ function SeasonMap({
               phase={phase}
               position={position}
               status={status}
-              onSelect={() => onSelectPhase(phase)}
+              onEntryOpen={(rect) => onEntryOpen(phase, rect)}
             />
           );
         })}
@@ -150,20 +121,20 @@ function PhaseNode({
   phase,
   position,
   status,
-  onSelect,
+  onEntryOpen,
 }: {
   chapter: ApiAdventureChapter;
   colors: ReturnType<typeof getAdventureColors>;
   phase: ApiAdventurePhase;
   position: { x: number; y: number };
   status: "completed" | "current" | "locked";
-  onSelect: () => void;
+  onEntryOpen: (rect: DOMRect | null) => void;
 }) {
   const isBoss = phase.is_boss;
   const isReview = phase.phase_type === "review";
   const isCurrent = status === "current";
   const size = isBoss ? 64 : 54;
-  const sectionTotal = 6;
+  const sectionTotal = phase.section_count ?? 6;
   const completedSections = phase.completed_sections ?? 0;
   const style = {
     "--node-x": `${position.x}%`,
@@ -186,10 +157,6 @@ function PhaseNode({
           </strong>
         ) : null}
       </span>
-      <span className={styles.phaseLabel}>
-        <strong>{phase.title}</strong>
-        <small>{getStatusLabel(status, phase)}</small>
-      </span>
       {status === "completed" && !isBoss ? <Stars score={phase.score ?? 0} total={phase.phrase_count || 1} color={colors.goldAccent} /> : null}
     </>
   );
@@ -199,9 +166,52 @@ function PhaseNode({
   }
 
   return (
-    <button className={styles.phaseNodeWrap} onClick={onSelect} style={style} type="button">
+    <button
+      className={styles.phaseNodeWrap}
+      onClick={(event) => onEntryOpen(event.currentTarget.getBoundingClientRect())}
+      style={style}
+      type="button"
+    >
       {inner}
     </button>
+  );
+}
+
+function PhaseEntryCard({
+  chapter,
+  onClose,
+  phase,
+  rect,
+}: {
+  chapter: ApiAdventureChapter;
+  onClose: () => void;
+  phase: ApiAdventurePhase;
+  rect: DOMRect | null;
+}) {
+  const href = `${ROUTES.adventureChapter(phase.id)}?phase=${phase.number}&lang=${chapter.language_code}&words=${encodeURIComponent(phase.key_words.join(","))}`;
+  const cardWidth = Math.min(272, typeof window === "undefined" ? 272 : window.innerWidth - 32);
+  const centerX = rect ? rect.left + rect.width / 2 : (typeof window === "undefined" ? 160 : window.innerWidth / 2);
+  const left = Math.max(16, Math.min(centerX - cardWidth / 2, (typeof window === "undefined" ? 320 : window.innerWidth) - cardWidth - 16));
+  const isBoss = phase.is_boss;
+  const nodeSize = isBoss ? 64 : 54;
+  const top = rect ? rect.top + nodeSize + 12 : 120;
+  const arrowLeft = Math.max(16, Math.min(centerX - left, cardWidth - 16));
+
+  return (
+    <div className={styles.entryOverlay} onClick={onClose}>
+      <article className={styles.entryCard} onClick={(event) => event.stopPropagation()} style={{ left, top, width: cardWidth }}>
+        <span className={styles.entryArrow} style={{ left: arrowLeft }} />
+        <div className={styles.entryTop}>
+          <p>{isBoss ? STRINGS.adventure.bossLabel : phase.phase_type === "review" ? STRINGS.adventure.reviewLabel : getStatusLabel("current", phase)}</p>
+          {!isBoss ? <span>{STRINGS.adventure.dayShort} {phase.number}</span> : null}
+        </div>
+        <h2>{phase.title}</h2>
+        <Link className={styles.entryStart} href={href}>
+          {isBoss ? <Skull size={15} /> : <Swords size={15} />}
+          {isBoss ? STRINGS.adventure.phaseStartBoss : phase.phase_type === "review" ? STRINGS.adventure.phaseStartReview : STRINGS.adventure.phaseStart}
+        </Link>
+      </article>
+    </div>
   );
 }
 
@@ -258,7 +268,34 @@ function getStatusLabel(status: "completed" | "current" | "locked", phase: ApiAd
   if (status === "locked") return STRINGS.adventure.lockedLabel;
   if (phase.is_boss) return STRINGS.adventure.phaseStartBoss;
   if (phase.phase_type === "review") return STRINGS.adventure.phaseStartReview;
-  return STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, 6);
+  return STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, phase.section_count ?? 6);
+}
+
+function SeasonDivider({ index }: { index: number }) {
+  const variant = index % 4;
+  return (
+    <div className={styles.seasonDivider} aria-hidden="true">
+      {variant === 0 ? (
+        <svg viewBox="0 0 200 80">
+          <path d="M30 78 L30 35 Q100 2 170 35 L170 78" />
+          <path d="M20 78 H180 M30 55 H170" />
+        </svg>
+      ) : variant === 1 ? (
+        <svg viewBox="0 0 200 80">
+          <path d="M50 78 L44 12 L56 12 Z M100 78 L92 5 L108 5 Z M150 78 L144 14 L156 14 Z" />
+        </svg>
+      ) : variant === 2 ? (
+        <svg viewBox="0 0 200 80">
+          <path d="M85 8 H115 M85 8 L80 8 Q60 22 65 50 Q68 66 82 74 H118 Q132 66 135 50 Q140 22 120 8 L115 8" />
+          <path d="M80 22 Q62 34 65 50 M120 22 Q138 34 135 50" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 200 80">
+          <path d="M82 4 H118 V12 H112 V62 H120 V70 H116 V76 H84 V70 H80 V62 H88 V12 H82 Z" />
+        </svg>
+      )}
+    </div>
+  );
 }
 
 

@@ -1,17 +1,20 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES, STRINGS, adventureService } from "@linguaflow/shared-core";
+import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, STRINGS, adventureService } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
+  ApiAdventureItem,
   ApiUserChest,
   ApiUserInventoryItem,
   HeroStats,
+  ItemRarity,
 } from "@linguaflow/shared-core";
-import Link from "next/link";
+import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
+import { Backpack, BookOpen, CheckCircle2, Gift, Lock, Search, Timer, Unlock, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
+import { AdventureModuleShell } from "@/src/components/features/adventure";
 import { CharacterAvatar } from "@/src/components/shared";
-import { LangFlag } from "@/src/components/shared";
 import {
   AdventureCharacterModal,
   AdventureCollectionDetailModal,
@@ -21,6 +24,8 @@ import {
 import styles from "./AdventureCollectionScreen.module.css";
 
 type CollectionKind = "inventory" | "chests" | "words" | "hero" | "characters";
+type LockedItem = ApiAdventureItem & { unlock_hint_word_id: string };
+type WordTier = "bronze" | "prata" | "ouro" | "diamante" | "esmeralda";
 
 interface CollectionState {
   inventory: ApiUserInventoryItem[];
@@ -38,15 +43,23 @@ const EMPTY_STATE: CollectionState = {
   characters: [],
 };
 
-const TABS: Array<{ kind: CollectionKind | "hub" | "map"; href: string; label: string }> = [
-  { kind: "hub", href: ROUTES.adventure, label: STRINGS.adventure.title },
-  { kind: "map", href: ROUTES.adventureMap, label: STRINGS.adventure.mapTitle },
-  { kind: "inventory", href: ROUTES.adventureMochila, label: STRINGS.adventure.inventory },
-  { kind: "chests", href: ROUTES.adventureBaus, label: STRINGS.adventure.chests },
-  { kind: "words", href: ROUTES.adventurePalavras, label: STRINGS.adventure.words },
-  { kind: "hero", href: ROUTES.adventureHeroi, label: STRINGS.adventure.hero },
-  { kind: "characters", href: ROUTES.adventurePersonagens, label: STRINGS.adventure.characters },
-];
+const OPENING_SLOTS = 2;
+
+const RARITY_CONFIG: Record<ItemRarity, { color: string; glow: string; border: string; surface: string }> = {
+  comum: { color: "#94a3b8", glow: "#94a3b820", border: "#94a3b840", surface: "linear-gradient(160deg, rgba(148,163,184,0.16), rgba(255,255,255,0.035))" },
+  raro: { color: "#60a5fa", glow: "#60a5fa24", border: "#60a5fa45", surface: "linear-gradient(160deg, rgba(96,165,250,0.18), rgba(255,255,255,0.04))" },
+  epico: { color: "#c084fc", glow: "#c084fc30", border: "#c084fc55", surface: "linear-gradient(160deg, rgba(192,132,252,0.22), rgba(255,255,255,0.045))" },
+  lendario: { color: "#fbbf24", glow: "#fbbf2438", border: "#fbbf2465", surface: "linear-gradient(160deg, rgba(251,191,36,0.22), rgba(255,255,255,0.05))" },
+  mitico: { color: "#22d3ee", glow: "#22d3ee40", border: "#22d3ee70", surface: "linear-gradient(160deg, rgba(34,211,238,0.24), rgba(192,132,252,0.12), rgba(255,255,255,0.045))" },
+};
+
+const WORD_TIER_CONFIG: Record<WordTier, { color: string }> = {
+  bronze: { color: "#cd7f32" },
+  prata: { color: "#a8a9ad" },
+  ouro: { color: "#f59e0b" },
+  diamante: { color: "#38bdf8" },
+  esmeralda: { color: "#34d399" },
+};
 
 const TITLES: Record<CollectionKind, { eyebrow: string; title: string; subtitle: string }> = {
   inventory: {
@@ -61,7 +74,7 @@ const TITLES: Record<CollectionKind, { eyebrow: string; title: string; subtitle:
   },
   words: {
     eyebrow: STRINGS.adventure.wordsEyebrow,
-    title: STRINGS.adventure.words,
+    title: STRINGS.adventure.wordsLearned,
     subtitle: STRINGS.adventure.wordsSubtitle,
   },
   hero: {
@@ -76,14 +89,26 @@ const TITLES: Record<CollectionKind, { eyebrow: string; title: string; subtitle:
   },
 };
 
+const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string }> = [
+  { key: "vocabulario", label: STRINGS.adventure.heroVocabulary },
+  { key: "gramatica", label: STRINGS.adventure.heroGrammar },
+  { key: "fluencia", label: STRINGS.adventure.heroFluency },
+];
+
+const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
+
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const langCode = "ES";
   const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
+  const { chapters, isLoading: chaptersLoading, error: chaptersError } = useAdventureChapters(langCode);
   const [data, setData] = useState<CollectionState>(EMPTY_STATE);
+  const [lockedItems, setLockedItems] = useState<LockedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<AdventureCollectionDetail | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [wordQuery, setWordQuery] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -106,6 +131,32 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
     };
   }, [kind]);
 
+  useEffect(() => {
+    if (kind !== "inventory" || !chapters[0]?.slug) {
+      setLockedItems([]);
+      return;
+    }
+
+    let cancelled = false;
+    adventureService.listLockedItems(chapters[0].slug)
+      .then((result) => {
+        if (!cancelled) setLockedItems(result.locked);
+      })
+      .catch(() => {
+        if (!cancelled) setLockedItems([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chapters, kind]);
+
+  useEffect(() => {
+    if (kind !== "chests") return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [kind]);
+
   async function refreshCollection() {
     setData(await loadCollection(kind));
   }
@@ -113,33 +164,30 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const title = TITLES[kind];
   const count = useMemo(() => getCount(kind, data), [kind, data]);
 
-  return (
-    <main className={styles.page} style={themeStyle}>
-      <nav className={styles.tabs} aria-label={STRINGS.adventure.title}>
-        {TABS.map((tab) => (
-          <Link key={tab.href} className={tab.kind === kind ? styles.activeTab : ""} href={tab.href}>
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+  if (chaptersLoading) return <main className={styles.statePage} style={themeStyle}><StateMessage message={STRINGS.adventure.loading} /></main>;
+  if (chaptersError) return <main className={styles.statePage} style={themeStyle}><StateMessage message={chaptersError} /></main>;
 
+  return (
+    <AdventureModuleShell activeTab={kind} chapters={chapters} langCode={langCode}>
+      <main className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p><LangFlag code={langCode} size="xs" /> {title.eyebrow}</p>
+          {kind === "characters" ? <p>{title.eyebrow}</p> : null}
           <h1>{title.title}</h1>
-          <span>{title.subtitle}</span>
+          <span>{kind === "characters" ? count : title.subtitle}</span>
         </div>
-        <strong>{count}</strong>
+        {kind !== "characters" ? <strong>{count}</strong> : null}
       </header>
 
       {loading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {error ? <StateMessage message={error} /> : null}
-      {!loading && !error ? renderCollection(kind, data, setSelectedCharacter, setSelectedDetail, langCode) : null}
+      {!loading && !error ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, langCode, now, wordQuery, setWordQuery) : null}
       {selectedCharacter ? <AdventureCharacterModal character={selectedCharacter} onClose={() => setSelectedCharacter(null)} /> : null}
       {selectedDetail ? (
         <AdventureCollectionDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} onRefresh={refreshCollection} />
       ) : null}
     </main>
+    </AdventureModuleShell>
   );
 }
 
@@ -154,93 +202,92 @@ async function loadCollection(kind: CollectionKind): Promise<CollectionState> {
 function renderCollection(
   kind: CollectionKind,
   data: CollectionState,
+  lockedItems: LockedItem[],
   onCharacterSelect: (character: ApiAdventureCharacter) => void,
   onDetailSelect: (detail: AdventureCollectionDetail) => void,
   langCode: string,
+  now: number,
+  wordQuery: string,
+  setWordQuery: (query: string) => void,
 ) {
   if (kind === "inventory") {
-    if (data.inventory.length === 0) return <StateMessage message={STRINGS.adventure.inventoryEmpty} />;
-    return (
-      <section className={styles.grid}>
-        {data.inventory.map((entry) => (
-          <button
-            className={`${styles.itemCard} ${styles.clickableCard}`}
-            key={entry.id}
-            onClick={() => onDetailSelect({ type: "inventory", item: entry })}
-            type="button"
-          >
-            <span className={styles.emoji}>{entry.item.emoji}</span>
-            <div>
-              <h2>{entry.item.name}</h2>
-              <p>{entry.item.lore}</p>
-              <small>{entry.item.rarity} - {entry.is_used ? STRINGS.adventure.used : STRINGS.adventure.available}</small>
-            </div>
-          </button>
-        ))}
-      </section>
-    );
+    return <InventoryBoard inventory={data.inventory} lockedItems={lockedItems} onDetailSelect={onDetailSelect} />;
   }
 
   if (kind === "chests") {
-    if (data.chests.length === 0) return <StateMessage message={STRINGS.adventure.chestsEmpty} />;
-    return <ChestBoard chests={data.chests} onDetailSelect={onDetailSelect} />;
+    return <ChestBoard chests={data.chests} now={now} onDetailSelect={onDetailSelect} />;
   }
 
   if (kind === "words") {
-    if (data.words.length === 0) return <StateMessage message={STRINGS.adventure.wordsEmpty} />;
-    return (
-      <section className={styles.wordList}>
-        {data.words.map((word) => (
-          <button className={`${styles.wordRow} ${styles.clickableRow}`} key={word.word_id} onClick={() => onDetailSelect({ type: "word", word })} type="button">
-            <strong>{word.target}</strong>
-            <span>{word.native}</span>
-            <small>{word.tier}</small>
-          </button>
-        ))}
-      </section>
-    );
+    const learnedWords = data.words.filter((word) => word.word_id && word.target && word.native);
+    return <WordsBoard words={learnedWords} query={wordQuery} onQueryChange={setWordQuery} onDetailSelect={onDetailSelect} />;
   }
 
   if (kind === "hero") {
     if (!data.hero) return <StateMessage message={STRINGS.adventure.heroEmpty} />;
+    return <HeroPanel hero={data.hero} />;
+  }
+
+  const metCharacters = data.characters.filter((character) => character.is_met);
+  if (metCharacters.length === 0) {
     return (
-      <section className={styles.heroGrid}>
-        <Metric label={STRINGS.adventure.heroLevel} value={String(data.hero.level)} />
-        <Metric label={STRINGS.adventure.heroXp} value={String(data.hero.xp)} />
-        <Metric label={STRINGS.adventure.heroPhases} value={String(data.hero.phases_completed)} />
-        <Metric label={STRINGS.adventure.heroStreak} value={String(data.hero.current_streak)} />
-        <Metric label={STRINGS.adventure.heroVocabulary} value={String(data.hero.attributes.vocabulario)} />
-        <Metric label={STRINGS.adventure.heroGrammar} value={String(data.hero.attributes.gramatica)} />
-        <Metric label={STRINGS.adventure.heroFluency} value={String(data.hero.attributes.fluencia)} />
-      </section>
+      <article className={styles.characterEmptyState}>
+        <Lock size={34} />
+        <p>{STRINGS.adventure.charactersEmpty}</p>
+      </article>
     );
   }
 
-  if (data.characters.length === 0) return <StateMessage message={STRINGS.adventure.charactersEmpty} />;
   return (
-    <section className={styles.grid}>
-      {data.characters.map((character) => (
-        <button
-          type="button"
-          className={`${styles.itemCard} ${styles.clickableCard}`}
+    <section className={styles.characterGrid}>
+      {metCharacters.map((character, index) => (
+        <CharacterCard
+          character={character}
+          index={index}
           key={character.id}
-          onClick={() => onCharacterSelect(character)}
-        >
-          <CharacterAvatar
-            emoji={character.emoji}
-            langCode={langCode}
-            name={character.name}
-            size={48}
-            slug={character.slug || getCharacterAvatar(character.name)?.slug}
-          />
-          <div>
-            <h2>{character.name}</h2>
-            <p>{character.description}</p>
-            <small>{character.role} - {character.is_met ? STRINGS.adventure.met : STRINGS.adventure.undiscovered}</small>
-          </div>
-        </button>
+          langCode={langCode}
+          onPress={() => onCharacterSelect(character)}
+        />
       ))}
     </section>
+  );
+}
+
+function CharacterCard({
+  character,
+  index,
+  langCode,
+  onPress,
+}: {
+  character: ApiAdventureCharacter;
+  index: number;
+  langCode: string;
+  onPress: () => void;
+}) {
+  return (
+    <button
+      className={`${styles.characterCard} ${styles.clickableCard}`}
+      onClick={onPress}
+      style={{ animationDelay: `${Math.min(index * 45, 260)}ms` }}
+      type="button"
+    >
+      <span className={styles.characterPortrait}>
+        <CharacterAvatar
+          className={styles.characterImage}
+          decorative
+          emoji={character.emoji}
+          langCode={langCode}
+          name={character.name}
+          size={88}
+          slug={character.slug || getCharacterAvatar(character.name)?.slug}
+        />
+      </span>
+      <span className={styles.characterContent}>
+        <strong>{character.name}</strong>
+        <span className={styles.characterRole}>{character.role}</span>
+        {character.lang_bridge ? <span className={styles.characterStatus}>{STRINGS.adventure.speaksYourLanguage}</span> : null}
+      </span>
+    </button>
   );
 }
 
@@ -253,12 +300,272 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ChestBoard({ chests, onDetailSelect }: { chests: ApiUserChest[]; onDetailSelect: (detail: AdventureCollectionDetail) => void }) {
+function InventoryBoard({
+  inventory,
+  lockedItems,
+  onDetailSelect,
+}: {
+  inventory: ApiUserInventoryItem[];
+  lockedItems: LockedItem[];
+  onDetailSelect: (detail: AdventureCollectionDetail) => void;
+}) {
+  return (
+    <section className={styles.inventoryBoard}>
+      {inventory.length === 0 ? (
+        <article className={styles.inventoryEmpty}>
+          <Backpack size={36} />
+          <p>{STRINGS.adventure.bagEmpty}</p>
+        </article>
+      ) : (
+        <div className={styles.inventoryGrid}>
+          {inventory.map((entry, index) => (
+            <InventoryItemCard
+              entry={entry}
+              index={index}
+              key={entry.id}
+              onPress={() => onDetailSelect({ type: "inventory", item: entry })}
+            />
+          ))}
+        </div>
+      )}
+
+      {lockedItems.length > 0 ? (
+        <section className={styles.lockedSection}>
+          <p>{STRINGS.adventure.toDiscover}</p>
+          <div className={styles.inventoryGrid}>
+            {lockedItems.map((item) => <LockedInventoryCard item={item} key={item.id} />)}
+          </div>
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+function InventoryItemCard({ entry, index, onPress }: { entry: ApiUserInventoryItem; index: number; onPress: () => void }) {
+  const rarity = RARITY_CONFIG[entry.item.rarity];
+  return (
+    <button
+      className={`${styles.inventoryItem} ${entry.is_used ? styles.inventoryItemUsed : ""}`}
+      onClick={onPress}
+      style={{
+        "--item-color": rarity.color,
+        "--item-border": rarity.border,
+        "--item-glow": rarity.glow,
+        "--item-surface": rarity.surface,
+        animationDelay: `${Math.min(index * 35, 220)}ms`,
+      } as CSSProperties}
+      type="button"
+    >
+      <span className={styles.itemShine} />
+      <span className={styles.itemGlow} />
+      <span className={styles.itemIcon}>{entry.item.emoji}</span>
+      <span className={styles.itemName}>{entry.item.name}</span>
+      {entry.item.skill ? <span className={styles.itemSkill}>{entry.item.skill.emoji} {entry.item.skill.name}</span> : null}
+      <span className={styles.itemRarity}>{entry.is_used ? STRINGS.adventure.itemUsed : STRINGS.adventure.itemRarity[entry.item.rarity]}</span>
+    </button>
+  );
+}
+
+function LockedInventoryCard({ item }: { item: LockedItem }) {
+  return (
+    <article className={styles.lockedInventoryItem}>
+      <span className={styles.lockedItemIcon}>
+        <span>{item.emoji}</span>
+        <i><Lock size={12} /></i>
+      </span>
+      <span className={styles.itemName}>{item.name}</span>
+      <small>{STRINGS.adventure.itemLockedHint(item.word_id ?? item.unlock_hint_word_id)}</small>
+      {item.skill ? <em>{item.skill.name}</em> : null}
+    </article>
+  );
+}
+
+function WordsBoard({
+  words,
+  query,
+  onQueryChange,
+  onDetailSelect,
+}: {
+  words: LearnedWord[];
+  query: string;
+  onQueryChange: (query: string) => void;
+  onDetailSelect: (detail: AdventureCollectionDetail) => void;
+}) {
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredWords = normalizedQuery
+    ? words.filter((word) => `${word.target} ${word.native}`.toLowerCase().includes(normalizedQuery))
+    : words;
+
+  return (
+    <section className={styles.wordsBoard}>
+      {words.length > 0 ? (
+        <div className={styles.wordSearch}>
+          <Search aria-hidden="true" className={styles.wordSearchIcon} size={15} />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={STRINGS.adventure.wordsSearchPlaceholder}
+          />
+          {query ? (
+            <button aria-label={STRINGS.adventure.clearSearch} className={styles.wordClear} onClick={() => onQueryChange("")} type="button">
+              <X aria-hidden="true" size={14} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {words.length === 0 ? (
+        <article className={styles.wordEmptyState}>
+          <BookOpen size={40} />
+          <p>{STRINGS.adventure.noWordsYet}</p>
+        </article>
+      ) : filteredWords.length === 0 ? (
+        <article className={styles.wordEmptyState}>
+          <Search size={40} />
+          <p>{STRINGS.adventure.wordsSearchEmpty(query)}</p>
+        </article>
+      ) : (
+        <div className={styles.wordCards}>
+          {filteredWords.map((word) => {
+            const native = splitWordNative(word.native);
+            const tierKey = getWordTier(word.tier);
+            const tier = WORD_TIER_CONFIG[tierKey];
+            const tierLabel = STRINGS.adventure.wordTierLabels[tierKey];
+            return (
+              <button
+                className={`${styles.wordCard} ${styles.clickableCard}`}
+                key={word.word_id}
+                onClick={() => onDetailSelect({ type: "word", word })}
+                style={{ "--word-tier-color": tier.color } as CSSProperties}
+                type="button"
+              >
+                <span className={styles.wordTierDot} />
+                <strong>{word.target}</strong>
+                <p>{native.main}</p>
+                {native.hint ? <small>{native.hint}</small> : null}
+                <em>{tierLabel}</em>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function getWordTier(tier: string): WordTier {
+  return tier in WORD_TIER_CONFIG ? (tier as WordTier) : "bronze";
+}
+
+function HeroPanel({ hero }: { hero: HeroStats }) {
+  const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
+  const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
+  const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
+  const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
+
+  return (
+    <section className={styles.heroPanel}>
+      <article className={styles.heroIdentity}>
+        <div className={styles.heroAvatar}>
+          <span>{STRINGS.adventure.hero.charAt(0)}</span>
+          <strong>{hero.level}</strong>
+        </div>
+        <div className={styles.heroStatsRow}>
+          <Metric label={STRINGS.adventure.heroPhases} value={String(hero.phases_completed)} />
+          <Metric label={STRINGS.adventure.heroXp} value={String(hero.xp)} />
+          <Metric label={STRINGS.adventure.heroStreak} value={String(hero.current_streak)} />
+        </div>
+        <div className={styles.heroXpTrack}>
+          <div>
+            <strong>{STRINGS.adventure.heroSkillLevel(hero.level)}</strong>
+            <span>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</span>
+          </div>
+          <i><b style={{ width: `${xpPct}%` }} /></i>
+        </div>
+      </article>
+
+      <article className={styles.heroSection}>
+        <h2>{STRINGS.adventure.heroAttributesTitle}</h2>
+        <div className={styles.attributeList}>
+          {HERO_ATTRIBUTES.map((attribute) => {
+            const pct = clampPercent(hero.attributes[attribute.key]);
+            return (
+              <div className={styles.attributeRow} key={attribute.key}>
+                <span>{attribute.label}</span>
+                <strong>{pct}%</strong>
+                <i><b style={{ width: `${pct}%` }} /></i>
+              </div>
+            );
+          })}
+        </div>
+      </article>
+
+      <article className={styles.heroSection}>
+        <h2>{STRINGS.adventure.heroPowersTitle}</h2>
+        {hero.skills?.length ? (
+          <div className={styles.skillList}>
+            {hero.skills.map((mastery) => (
+              <div className={styles.skillCard} key={mastery.id}>
+                <span>{mastery.skill.emoji}</span>
+                <div>
+                  <strong>{mastery.skill.name}</strong>
+                  <small>{STRINGS.adventure.heroSkillUses(mastery.skill.category, mastery.uses_count)}</small>
+                </div>
+                <em>{STRINGS.adventure.heroSkillLevel(mastery.level)}</em>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className={styles.heroEmptyText}>{STRINGS.adventure.heroNoPowerTitle}</p>
+        )}
+      </article>
+
+      <article className={styles.heroSection}>
+        <h2>{STRINGS.adventure.heroJourneyItemsTitle}</h2>
+        <div className={styles.journeyItems}>
+          {JOURNEY_ITEMS.map((item, index) => (
+            <span className={index < unlockedSeasons ? styles.journeyUnlocked : ""} key={item}>{item}</span>
+          ))}
+        </div>
+      </article>
+
+      <article className={styles.heroSection}>
+        <h2>{STRINGS.adventure.heroAchievementsTitle}</h2>
+        {hero.achievements.length ? (
+          <div className={styles.achievementList}>
+            {hero.achievements.map((achievement) => (
+              <div className={styles.achievementCard} key={achievement.key}>
+                <span>{achievement.emoji}</span>
+                <div>
+                  <strong>{achievement.label}</strong>
+                  <small>{achievement.desc}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className={styles.heroEmptyText}>{STRINGS.adventure.heroNoAchievementTitle}</p>
+        )}
+      </article>
+    </section>
+  );
+}
+
+function ChestBoard({ chests, now, onDetailSelect }: { chests: ApiUserChest[]; now: number; onDetailSelect: (detail: AdventureCollectionDetail) => void }) {
   const activeChests = chests.filter((chest) => chest.status !== "claimed" && chest.status !== "discarded");
-  const slotChests = activeChests.filter((chest) => chest.status === "opening" || chest.status === "ready").slice(0, 2);
-  const storedChests = activeChests.filter((chest) => chest.status === "stored");
-  const claimedChests = chests.filter((chest) => chest.status === "claimed").slice(0, 6);
-  const readyCount = slotChests.filter((chest) => chest.is_ready || chest.status === "ready").length;
+  const slotChests = activeChests
+    .filter((chest) => chest.status === "opening" || chest.status === "ready")
+    .sort((a, b) => getChestSortTime(a) - getChestSortTime(b))
+    .slice(0, OPENING_SLOTS);
+  const storedChests = activeChests
+    .filter((chest) => chest.status === "stored")
+    .sort((a, b) => getChestSortTime(b) - getChestSortTime(a));
+  const claimedChests = chests
+    .filter((chest) => chest.status === "claimed")
+    .sort((a, b) => getChestSortTime(b) - getChestSortTime(a))
+    .slice(0, 6);
+  const readyCount = slotChests.filter((chest) => isChestReady(chest, now)).length;
 
   return (
     <section className={styles.chestBoard}>
@@ -270,31 +577,37 @@ function ChestBoard({ chests, onDetailSelect }: { chests: ApiUserChest[]; onDeta
 
       <div className={styles.chestSectionHeader}>
         <h2>{STRINGS.adventure.chestsSlotsTitle}</h2>
-        <span>{slotChests.length}/2</span>
+        <span>{slotChests.length}/{OPENING_SLOTS}</span>
       </div>
-      <div className={styles.grid}>
-        {[0, 1].map((slot) => {
+      <div className={styles.slotGrid}>
+        {Array.from({ length: OPENING_SLOTS }, (_, slot) => {
           const chest = slotChests[slot];
           if (!chest) {
             return (
               <article className={styles.emptyChestSlot} key={slot}>
-                <span>□</span>
+                <span><Unlock size={24} /></span>
                 <strong>{STRINGS.adventure.chestSlotEmpty}</strong>
               </article>
             );
           }
-          return <ChestCard chest={chest} key={chest.id} onPress={() => onDetailSelect({ type: "chest", chest })} />;
+          return <ChestCard chest={chest} key={chest.id} now={now} onPress={() => onDetailSelect({ type: "chest", chest })} />;
         })}
       </div>
+      {activeChests.length === 0 ? (
+        <article className={styles.chestEmptyState}>
+          <Gift size={36} />
+          <p>{STRINGS.adventure.chestsEmpty}</p>
+        </article>
+      ) : null}
 
       {storedChests.length > 0 ? (
         <>
           <div className={styles.chestSectionHeader}>
             <h2>{STRINGS.adventure.chestsStoredTitle}</h2>
-            {slotChests.length >= 2 ? <span>{STRINGS.adventure.chestsSlotsFull}</span> : null}
+            {slotChests.length >= OPENING_SLOTS ? <span>{STRINGS.adventure.chestsSlotsFull}</span> : null}
           </div>
           <section className={styles.grid}>
-            {storedChests.map((chest) => <ChestCard chest={chest} key={chest.id} onPress={() => onDetailSelect({ type: "chest", chest })} />)}
+            {storedChests.map((chest) => <ChestCard chest={chest} key={chest.id} now={now} onPress={() => onDetailSelect({ type: "chest", chest })} />)}
           </section>
         </>
       ) : null}
@@ -305,7 +618,7 @@ function ChestBoard({ chests, onDetailSelect }: { chests: ApiUserChest[]; onDeta
             <h2>{STRINGS.adventure.chestAlreadyClaimed}</h2>
           </div>
           <section className={styles.grid}>
-            {claimedChests.map((chest) => <ChestCard chest={chest} key={chest.id} onPress={() => onDetailSelect({ type: "chest", chest })} />)}
+            {claimedChests.map((chest) => <ChestCard chest={chest} key={chest.id} now={now} onPress={() => onDetailSelect({ type: "chest", chest })} />)}
           </section>
         </>
       ) : null}
@@ -313,36 +626,63 @@ function ChestBoard({ chests, onDetailSelect }: { chests: ApiUserChest[]; onDeta
   );
 }
 
-function ChestCard({ chest, onPress }: { chest: ApiUserChest; onPress: () => void }) {
-  const remaining = getChestRemaining(chest);
-  const ready = chest.is_ready || chest.status === "ready";
+function ChestCard({ chest, now, onPress }: { chest: ApiUserChest; now: number; onPress: () => void }) {
+  const remaining = getChestRemaining(chest, now);
+  const ready = isChestReady(chest, now);
 
   return (
-    <button className={`${styles.itemCard} ${styles.clickableCard} ${styles.chestCard}`} onClick={onPress} type="button">
-      <span className={styles.emoji}>□</span>
-      <div>
-        <h2>{STRINGS.adventure.chestTitle(chest.chest_tier)}</h2>
+    <button className={`${styles.chestCard} ${ready ? styles.readyChestCard : ""}`} onClick={onPress} type="button">
+      <span className={styles.chestIcon}><Gift size={28} /></span>
+      <div className={styles.chestBody}>
+        <div className={styles.chestTopline}>
+          <h2>{STRINGS.adventure.chestTitle(chest.chest_tier)}</h2>
+          <em>{ready ? STRINGS.adventure.ready : chest.status}</em>
+        </div>
         <p>{STRINGS.adventure.phaseScore(chest.phase_number, chest.phase_score)}</p>
-        <small>{ready ? STRINGS.adventure.chestReadyToClaim : chest.status === "opening" ? remaining : STRINGS.adventure.chestStoredForLater}</small>
-        {chest.status === "opening" ? <span className={styles.chestProgress}><i style={{ width: `${getChestProgress(chest)}%` }} /></span> : null}
+        <div className={styles.chestTimer}>
+          {ready ? <CheckCircle2 size={15} /> : chest.status === "opening" ? <Timer size={15} /> : <Unlock size={15} />}
+          <span>{ready ? STRINGS.adventure.chestReadyToClaim : chest.status === "opening" ? remaining : STRINGS.adventure.chestStoredForLater}</span>
+        </div>
+        {chest.status === "opening" ? <span className={styles.chestProgress}><i style={{ width: `${getChestProgress(chest, now)}%` }} /></span> : null}
       </div>
     </button>
   );
 }
 
-function getChestRemaining(chest: ApiUserChest) {
+function getChestRemaining(chest: ApiUserChest, now: number) {
   if (!chest.unlock_at) return STRINGS.adventure.chestsOpeningMetric;
-  const remainingMs = Math.max(0, new Date(chest.unlock_at).getTime() - Date.now());
+  const remainingMs = Math.max(0, new Date(chest.unlock_at).getTime() - now);
   const minutes = Math.floor(remainingMs / 60000);
   const seconds = Math.floor((remainingMs % 60000) / 1000);
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function getChestProgress(chest: ApiUserChest) {
+function getChestProgress(chest: ApiUserChest, now: number) {
   if (!chest.started_at || !chest.unlock_at) return 0;
   const startedAt = new Date(chest.started_at).getTime();
   const unlockAt = new Date(chest.unlock_at).getTime();
-  return Math.min(100, Math.max(0, ((Date.now() - startedAt) / Math.max(1, unlockAt - startedAt)) * 100));
+  return Math.min(100, Math.max(0, ((now - startedAt) / Math.max(1, unlockAt - startedAt)) * 100));
+}
+
+function isChestReady(chest: ApiUserChest, now: number) {
+  const unlockAt = chest.unlock_at;
+  return chest.is_ready || chest.status === "ready" || (chest.status === "opening" && unlockAt != null && new Date(unlockAt).getTime() <= now);
+}
+
+function getChestSortTime(chest: ApiUserChest) {
+  const date = chest.unlock_at ?? chest.started_at ?? chest.claimed_at ?? chest.created_at;
+  return date ? new Date(date).getTime() : 0;
+}
+
+function clampPercent(value: number) {
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function splitWordNative(native: string) {
+  const separator = native.includes(" — ") ? " — " : native.includes(" â€” ") ? " â€” " : "";
+  if (!separator) return { main: native, hint: "" };
+  const [main, ...rest] = native.split(separator);
+  return { main, hint: rest.join(separator) };
 }
 
 function StateMessage({ message }: { message: string }) {
@@ -353,7 +693,7 @@ function getCount(kind: CollectionKind, data: CollectionState) {
   if (kind === "inventory") return String(data.inventory.length);
   if (kind === "chests") return String(data.chests.length);
   if (kind === "words") return String(data.words.length);
-  if (kind === "characters") return String(data.characters.filter((character) => character.is_met).length);
+  if (kind === "characters") return STRINGS.adventure.charactersFoundCount(data.characters.filter((character) => character.is_met).length);
   if (!data.hero) return "0";
   return `${STRINGS.adventure.heroLevel} ${data.hero.level}`;
 }

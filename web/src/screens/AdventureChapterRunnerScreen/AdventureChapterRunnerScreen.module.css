@@ -10,6 +10,7 @@
 .page {
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .topbar {
@@ -61,18 +62,22 @@
 }
 
 .recap {
-  background: var(--adventure-surface);
-  border: 1px solid var(--adventure-border-faint);
-  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: flex-end;
   margin: 0 16px 12px;
-  padding: 12px;
 }
 
-.recap p,
-.recap span {
-  color: var(--adventure-text-on-bg);
+.recap button {
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  cursor: pointer;
+  font: inherit;
   font-size: var(--font-size-sm);
-  margin: 6px 0 0;
+  font-weight: var(--font-weight-semibold);
+  min-height: 36px;
+  padding: 0 14px;
 }
 
 .chat {
@@ -90,6 +95,7 @@
 .player,
 .correct,
 .wrong,
+.wrongHint,
 .pattern,
 .reveal,
 .vocab {
@@ -169,6 +175,63 @@
   animation: answerWrong 340ms cubic-bezier(0.36, 0, 0.66, -0.56) both;
 }
 
+.wrongHint {
+  align-self: flex-end;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  color: var(--adventure-parchment);
+}
+
+.wrongHint span {
+  color: var(--adventure-gold);
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.rewardStack {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.rewardBadge,
+.itemReward {
+  align-items: center;
+  animation: rewardIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.rewardBadge {
+  background: #14532d;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  color: #bbf7d0;
+}
+
+.itemReward {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.18), #14532d);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: var(--adventure-gold);
+}
+
+.itemReward small {
+  color: #dcfce7;
+  font-size: 10px;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .footer {
   background: var(--adventure-surface-mid);
   border-top: 1px solid var(--adventure-border-faint);
@@ -226,6 +289,125 @@
   animation: sectionCompleteIn 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.summaryOverlay,
+.sceneOverlay,
+.recapOverlay {
+  animation: sectionCompleteIn 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: rgba(0, 0, 0, 0.94);
+  color: var(--adventure-parchment);
+  inset: 0;
+  position: absolute;
+  z-index: 30;
+}
+
+.summaryOverlay,
+.sceneOverlay {
+  align-items: center;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.summaryOverlay button,
+.recapOverlay button {
+  background: var(--adventure-gold);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--adventure-cta-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  min-height: 48px;
+  padding: 0 18px;
+}
+
+.summaryOverlay p,
+.sceneOverlay span {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.summaryOverlay h1,
+.sceneOverlay strong {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-4xl);
+  line-height: 1.1;
+}
+
+.summaryCheck {
+  align-items: center;
+  animation: successPop 500ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: var(--adventure-gold-soft);
+  border: 1px solid var(--adventure-gold);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 32px var(--adventure-ambient-glow);
+  color: var(--adventure-gold);
+  display: flex;
+  font-size: 32px;
+  font-weight: var(--font-weight-black);
+  height: 80px;
+  justify-content: center;
+  width: 80px;
+}
+
+.sceneOverlay {
+  cursor: pointer;
+  width: 100%;
+}
+
+.sceneOverlay small {
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-lg);
+}
+
+.sceneOverlay em {
+  bottom: 48px;
+  color: var(--adventure-text-faint);
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-weight: var(--font-weight-semibold);
+  position: absolute;
+  text-transform: uppercase;
+}
+
+.recapOverlay {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 56px 24px 24px;
+}
+
+.recapOverlay p {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.recapOverlay h1 {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-lg);
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.recapOverlay span {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-sm);
+  color: var(--adventure-text-on-bg);
+  display: block;
+  line-height: 1.6;
+  margin-top: 18px;
+  padding: 14px;
+}
+
 .summary h1,
 .complete h1 {
   font-size: var(--font-size-4xl);
@@ -250,6 +432,23 @@
 
 .itemEmoji {
   font-size: 72px;
+}
+
+.itemReveal {
+  animation: itemRevealPop 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: var(--adventure-gold-soft);
+  border: 1px solid var(--adventure-gold);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 48px var(--adventure-ambient-glow);
+  display: grid;
+  font-size: 72px;
+  height: 132px;
+  place-items: center;
+  width: 132px;
+}
+
+.itemChestReplay {
+  display: none;
 }
 
 .trophyBadge {
@@ -400,4 +599,15 @@
 @keyframes chestSpark {
   0%, 100% { opacity: 0.24; transform: translateY(0) scale(0.75); }
   48% { opacity: 1; transform: translateY(-18px) scale(1.22); }
+}
+
+@keyframes rewardIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes itemRevealPop {
+  0% { opacity: 0; transform: translateY(18px) scale(0.62) rotate(-8deg); }
+  62% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
 }

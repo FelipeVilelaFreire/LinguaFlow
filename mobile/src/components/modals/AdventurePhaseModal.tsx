@@ -33,7 +33,7 @@ export function AdventurePhaseModal({ selection, onClose }: { selection: Adventu
           <Text style={styles.factValue}>{phase.phase_type}</Text>
         </View>
         <View style={styles.fact}>
-          <Text style={styles.factLabel}>{STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, 6)}</Text>
+          <Text style={styles.factLabel}>{STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, phase.section_count ?? 6)}</Text>
           <Text style={styles.factValue}>{phase.is_completed ? STRINGS.adventure.completedLabel : STRINGS.adventure.currentLabel}</Text>
         </View>
       </View>

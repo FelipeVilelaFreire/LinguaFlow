@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { Link } from "expo-router";
+import type { Href } from "expo-router";
 import { STRINGS } from "@linguaflow/shared-core";
 import { ScrollView, Text, View } from "react-native";
 import { AdventureTransitionButton } from "@/src/components/features/adventure";
@@ -21,7 +22,13 @@ export function AdventureScreen() {
         <Text style={styles.eyebrow}>{STRINGS.adventure.title}</Text>
         <Text style={styles.title}>{STRINGS.adventure.hubTitle}</Text>
         <Text style={styles.subtitle}>{STRINGS.adventure.hubSubtitle}</Text>
-        <AdventureTransitionButton href="/adventure/map" style={styles.primaryAction}>
+        <AdventureTransitionButton
+          href="/adventure/map"
+          langCode="ES"
+          style={styles.primaryAction}
+          subtitle={`A1 - ${STRINGS.adventure.title}`}
+          title={STRINGS.adventure.hubTitle}
+        >
           <Feather name="map" size={18} color="#ffffff" />
           <Text style={styles.primaryText}>{STRINGS.adventure.openMap}</Text>
         </AdventureTransitionButton>
@@ -29,7 +36,7 @@ export function AdventureScreen() {
 
       <View style={styles.shortcuts}>
         {SHORTCUTS.map((item, index) => (
-          <Link href={item.href} key={item.href} style={[styles.shortcut, index === 0 ? styles.highlightShortcut : null]}>
+          <Link href={item.href as Href} key={item.href} style={[styles.shortcut, index === 0 ? styles.highlightShortcut : null]}>
             <Feather name={item.icon} size={18} color={index === 0 ? "#fef3c7" : "rgba(255,255,255,0.7)"} />
             <Text style={index === 0 ? styles.highlightShortcutText : styles.shortcutText}>{item.label}</Text>
           </Link>

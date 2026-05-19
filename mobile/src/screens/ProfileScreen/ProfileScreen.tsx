@@ -1,5 +1,6 @@
 ﻿import { AntDesign, Feather } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
+import type { ComponentProps } from "react";
 import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { STRINGS, authService, contentService, getFlagImage } from "@linguaflow/shared-core";
@@ -18,6 +19,8 @@ export function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"add" | "routine" | "delete" | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
+  const [showAccount, setShowAccount] = useState(false);
+  const [uiLocale, setUiLocale] = useState<"pt" | "en">("pt");
 
   useEffect(() => {
     const today = new Date();
@@ -66,13 +69,14 @@ export function ProfileScreen() {
 
   if (loading) return <State message={STRINGS.profile.loading} />;
   if (!user) return <State message={STRINGS.profile.unavailable} />;
+  if (showAccount) return <AccountSettings user={user} uiLocale={uiLocale} onBack={() => setShowAccount(false)} onLocaleChange={setUiLocale} onLogout={logout} />;
 
   const activeGoal = goals.find((goal) => goal.is_active);
   const inactiveGoals = goals.filter((goal) => !goal.is_active);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Pressable style={styles.userCard}>
+      <Pressable style={styles.userCard} onPress={() => setShowAccount(true)}>
         <Text style={styles.avatar}>{user.username.charAt(0).toUpperCase()}</Text>
         <View style={styles.userText}>
           <Text style={styles.username}>{user.username}</Text>
@@ -142,6 +146,75 @@ export function ProfileScreen() {
         />
       ) : null}
     </ScrollView>
+  );
+}
+
+function AccountSettings({
+  user,
+  uiLocale,
+  onBack,
+  onLocaleChange,
+  onLogout,
+}: {
+  user: User;
+  uiLocale: "pt" | "en";
+  onBack: () => void;
+  onLocaleChange: (locale: "pt" | "en") => void;
+  onLogout: () => void;
+}) {
+  return (
+    <View style={styles.accountPage}>
+      <View style={styles.accountTopbar}>
+        <Pressable style={styles.accountBack} onPress={onBack}>
+          <Feather name="arrow-left" size={18} color="#475569" />
+        </Pressable>
+        <Text style={styles.accountTitle}>{STRINGS.profile.accountSection}</Text>
+        <View style={styles.accountTopbarSpacer} />
+      </View>
+      <ScrollView contentContainerStyle={styles.accountContent}>
+        <View style={styles.accountUserCard}>
+          <Text style={styles.avatar}>{user.username.charAt(0).toUpperCase()}</Text>
+          <View style={styles.userText}>
+            <Text style={styles.username}>{user.username}</Text>
+            <Text style={styles.email}>{user.email || STRINGS.profile.noEmail}</Text>
+          </View>
+        </View>
+
+        <View style={styles.accountPanel}>
+          <Text style={styles.sectionLabel}>{STRINGS.profile.interfaceLanguage}</Text>
+          <View style={styles.localeTabs}>
+            {(["pt", "en"] as const).map((locale) => (
+              <Pressable style={uiLocale === locale ? styles.activeLocale : styles.localeTab} key={locale} onPress={() => onLocaleChange(locale)}>
+                <Text style={uiLocale === locale ? styles.activeLocaleText : styles.localeTabText}>
+                  {locale === "pt" ? STRINGS.profile.portuguese : STRINGS.profile.english}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.settingsList}>
+          <SettingsRow icon="mail" text={user.email || STRINGS.profile.noEmail} />
+          <SettingsRow icon="key" text={STRINGS.profile.changePassword} chevron />
+          <SettingsRow icon="globe" text={`${STRINGS.profile.interfaceLanguage}: ${uiLocale === "pt" ? STRINGS.profile.portuguese : STRINGS.profile.english}`} />
+        </View>
+
+        <Pressable style={styles.accountLogout} onPress={onLogout}>
+          <Feather name="log-out" size={16} color="#dc2626" />
+          <Text style={styles.signOutText}>{STRINGS.profile.signOut}</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+
+function SettingsRow({ icon, text, chevron }: { icon: ComponentProps<typeof Feather>["name"]; text: string; chevron?: boolean }) {
+  return (
+    <View style={styles.settingsRow}>
+      <Feather name={icon} size={16} color="#94a3b8" />
+      <Text style={styles.settingsText}>{text}</Text>
+      {chevron ? <Text style={styles.settingsChevron}>{">"}</Text> : null}
+    </View>
   );
 }
 

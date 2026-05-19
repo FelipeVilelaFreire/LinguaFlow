@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { STRINGS, adventureService } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getCharacterAvatar } from "@linguaflow/shared-core";
 import type { ApiAdventureCharacter, ApiUserChest, ApiUserInventoryItem } from "@linguaflow/shared-core";
+import { CharacterAvatar } from "@/src/components/shared";
 import { BaseModal } from "./BaseModal";
 import { styles } from "./AdventureCollectionModals.styles";
 
@@ -108,19 +109,21 @@ export function AdventureCharacterModal({ character, onClose }: { character: Api
   return (
     <BaseModal visible={Boolean(character)} onClose={onClose}>
       <View style={styles.modalHero}>
-        <Text style={styles.modalEmoji}>{character.emoji}</Text>
+        <CharacterAvatar
+          emoji={character.emoji}
+          langCode="ES"
+          name={character.name}
+          size={82}
+          slug={character.slug || getCharacterAvatar(character.name)?.slug}
+          style={styles.characterAvatar}
+        />
         <View style={styles.modalHeroText}>
-          <Text style={styles.modalRole}>{character.role}</Text>
           <Text style={styles.modalTitle}>{character.name}</Text>
-          <Text style={styles.meta}>{character.character_type} - {character.is_met ? STRINGS.adventure.met : STRINGS.adventure.undiscovered}</Text>
+          <Text style={styles.modalRole}>{character.role}</Text>
         </View>
       </View>
-      {character.quote ? <Text style={styles.quote}>{character.quote}</Text> : null}
       <Text style={styles.modalDescription}>{character.description}</Text>
-      <View style={styles.factGrid}>
-        <Fact label={STRINGS.adventure.languageBridge} value={character.lang_bridge ? STRINGS.adventure.yes : STRINGS.adventure.no} />
-        <Fact label={STRINGS.adventure.narrativeOrder} value={character.order} />
-      </View>
+      {character.quote ? <Text style={styles.quote}>"{character.quote}"</Text> : null}
     </BaseModal>
   );
 }
