@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import type { Href } from "expo-router";
-import { STRINGS } from "@linguaflow/shared-core";
+import { STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import { ScrollView, Text, View } from "react-native";
 import { AdventureTransitionButton } from "@/src/components/features/adventure";
 import { styles } from "./AdventureScreen.styles";
@@ -16,6 +16,9 @@ const SHORTCUTS = [
 ] as const;
 
 export function AdventureScreen() {
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
@@ -24,7 +27,7 @@ export function AdventureScreen() {
         <Text style={styles.subtitle}>{STRINGS.adventure.hubSubtitle}</Text>
         <AdventureTransitionButton
           href="/adventure/map"
-          langCode="ES"
+          langCode={langCode}
           style={styles.primaryAction}
           subtitle={`A1 - ${STRINGS.adventure.title}`}
           title={STRINGS.adventure.hubTitle}

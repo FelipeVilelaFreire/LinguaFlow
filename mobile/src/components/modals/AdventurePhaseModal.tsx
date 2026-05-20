@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { Text, View } from "react-native";
 import { STRINGS } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
+import { getAdventurePhaseStartSectionIndex } from "@linguaflow/shared-core/hooks/adventure";
 import { BaseModal } from "./BaseModal";
 import { styles } from "./AdventurePhaseModal.styles";
 
@@ -16,7 +17,8 @@ export function AdventurePhaseModal({ selection, onClose }: { selection: Adventu
   }
 
   const { chapter, phase } = selection;
-  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&words=${encodeURIComponent(phase.key_words.join(","))}` as never;
+  const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
+  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}` as never;
   const startLabel = phase.is_boss
     ? STRINGS.adventure.phaseStartBoss
     : phase.phase_type === "review"

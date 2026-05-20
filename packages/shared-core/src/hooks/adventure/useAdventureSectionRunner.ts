@@ -17,7 +17,7 @@ export type AdventureChatEntry =
   | { id: string; kind: "reveal"; phrase: string; meaning: string; note?: string }
   | { id: string; kind: "vocab_list"; items: Array<{ target: string; native: string }> };
 
-export type AdventureRunnerPhase = "tap" | "choosing" | "input" | "readyComplete" | "summary";
+export type AdventureRunnerPhase = "loading" | "tap" | "choosing" | "input" | "readyComplete" | "summary";
 
 export interface ActiveChoice {
   question: string;
@@ -83,6 +83,7 @@ export function useAdventureSectionRunner({
   const [summary, setSummary] = useState<SectionSummary | null>(null);
   const [correct, setCorrect] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [skillLevels, setSkillLevels] = useState<Record<string, number> | null>(null);
 
   const addEntry = useCallback((entry: AdventureChatEntry) => {
     setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, entry]);
@@ -100,6 +101,22 @@ export function useAdventureSectionRunner({
   }, [section]);
 
   useEffect(() => {
+    let cancelled = false;
+    setSkillLevels(null);
+    adventureService.listSkillMastery()
+      .then((masteries) => {
+        if (cancelled) return;
+        setSkillLevels(Object.fromEntries(masteries.map((mastery) => [mastery.skill.slug, mastery.level])));
+      })
+      .catch(() => {
+        if (!cancelled) setSkillLevels({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [section]);
+
+  useEffect(() => {
     const step = steps[cursor];
     if (!step) {
       setPhase("readyComplete");
@@ -107,6 +124,7 @@ export function useAdventureSectionRunner({
     }
 
     const id = `${sectionNumber}-${cursor}`;
+    let cancelled = false;
     setActiveChoice(null);
     setActiveInput(null);
 
@@ -158,7 +176,12 @@ export function useAdventureSectionRunner({
       return;
     }
     if (step.kind === "skill_check") {
-      addEntry({ id, kind: "narrative", text: step.fallback });
+      if (skillLevels === null) {
+        setPhase("loading");
+        return;
+      }
+      const level = skillLevels[step.skill] ?? 0;
+      addEntry({ id, kind: "narrative", text: level >= step.min_level ? step.success : step.fallback });
       setPhase("tap");
       return;
     }
@@ -166,14 +189,43 @@ export function useAdventureSectionRunner({
       addEntry({ id: `${id}-situation`, kind: "narrative", text: step.situation });
       addEntry({ id: `${id}-npc`, kind: "npc", npc: step.npc, line: step.npc_line, audio_url: step.npc_line_audio_url });
       setActiveChoice({
-        question: STRINGS.adventure.itemMomentUseTag(step.item_tag),
-        options: [
-          { id: "use", text: STRINGS.adventure.itemMomentUseTag(step.item_tag) },
-          { id: "skip", text: STRINGS.adventure.itemMomentSkip },
-        ],
+        question: STRINGS.adventure.itemMomentChecking,
+        options: [{ id: "skip", text: STRINGS.adventure.itemMomentSkip }],
       });
       setPhase("choosing");
-      return;
+      adventureService.listInventoryByTag(step.item_tag)
+        .then(({ items }) => {
+          if (cancelled) return;
+          const first = items[0];
+          if (!first) {
+            setActiveChoice({
+              question: STRINGS.adventure.itemMomentNoItem,
+              options: [{ id: "skip", text: STRINGS.adventure.itemMomentSkip }],
+            });
+            return;
+          }
+          const useLabel = first.item.is_degraded
+            ? STRINGS.adventure.itemMomentUseDegraded(first.item.name)
+            : STRINGS.adventure.itemMomentUse(first.item.name);
+          setActiveChoice({
+            question: "",
+            options: [
+              { id: "use", text: `${first.item.emoji} ${useLabel}` },
+              { id: "skip", text: STRINGS.adventure.itemMomentSkip },
+            ],
+          });
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setActiveChoice({
+              question: STRINGS.adventure.itemMomentNoItem,
+              options: [{ id: "skip", text: STRINGS.adventure.itemMomentSkip }],
+            });
+          }
+        });
+      return () => {
+        cancelled = true;
+      };
     }
     if (step.kind === "multiple_choice") {
       if (step.npc) {
@@ -197,7 +249,7 @@ export function useAdventureSectionRunner({
       setActiveInput({ kind: "write_word", prompt: step.prompt, answer: step.answer, hint: step.hint });
       setPhase("input");
     }
-  }, [addEntry, cursor, firstName, langCode, playerLabel, sectionNumber, sourceLangCode, steps]);
+  }, [addEntry, cursor, firstName, langCode, playerLabel, sectionNumber, skillLevels, sourceLangCode, steps]);
 
   const continueStep = useCallback(() => {
     if (phase === "readyComplete") {
@@ -220,22 +272,26 @@ export function useAdventureSectionRunner({
     const id = `${sectionNumber}-${cursor}`;
 
     if (step?.kind === "item_moment") {
-      const used = choiceId === "use";
+      const wantsUse = choiceId === "use";
+      let used = false;
       let usedItemName = step.item_tag;
       let usedItemEmoji: string | undefined;
-      if (used) {
+      if (wantsUse) {
         try {
           const result = await adventureService.useByTag(step.item_tag);
           usedItemName = result.used_item.name;
           usedItemEmoji = result.used_item.emoji;
+          used = true;
         } catch {
-          // Keep the story flow available if the optional item action fails.
+          used = false;
         }
       }
       addEntry({
         id: `${id}-item-answer`,
         kind: "answer",
-        text: used ? STRINGS.adventure.itemMomentUsed(usedItemName) : STRINGS.adventure.itemMomentSkipped,
+        text: used
+          ? STRINGS.adventure.itemMomentUsed(usedItemName)
+          : wantsUse ? STRINGS.adventure.itemMomentNoItem : STRINGS.adventure.itemMomentSkipped,
         label: playerLabel,
         correct: true,
         rewards: used ? [{ id: `${id}-item-reward`, text: STRINGS.adventure.itemMomentUsed(usedItemName), emoji: usedItemEmoji, title: usedItemName, isItem: true }] : undefined,

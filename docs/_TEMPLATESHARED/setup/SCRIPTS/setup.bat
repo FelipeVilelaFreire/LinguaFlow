@@ -1,11 +1,6 @@
 @echo off
 chcp 65001 > nul
-title Setup {{DISPLAY_NAME}} - Aguarde...
-
-:: ==========================================
-:: {{DISPLAY_NAME}} — One-time setup script
-:: Stack: Django + shared-core + Next.js + React Native (Expo)
-:: ==========================================
+title Setup {{DISPLAY_NAME}} - One-time setup
 
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
@@ -18,90 +13,80 @@ if /I "%SCRIPT_FOLDER%"=="bats" (
 
 echo.
 echo ==========================================
-echo [1/5] Criando ambiente Conda ({{CONDA_ENV}})...
-echo ==========================================
-call conda create -n {{CONDA_ENV}} python=3.12 -y
-
-echo.
-echo ==========================================
-echo [2/5] Instalando dependencias do backend...
+echo [1/6] Backend env and dependencies
 echo ==========================================
 cd /d "%PROJECT_PATH%\backend"
+call conda create -n {{CONDA_ENV}} python=3.12 -y
 call conda activate {{CONDA_ENV}}
 pip install -r requirements.txt
 if not exist .env copy .env.example .env
 
 echo.
 echo ==========================================
-echo [3/5] Criando banco {{DB_NAME}} e rodando migrations...
+echo [2/6] Local SQLite migrations and dev admin
 echo ==========================================
-psql -U postgres -c "CREATE DATABASE {{DB_NAME}};" 2>nul
+python manage.py makemigrations
 python manage.py migrate
+python manage.py ensure_dev_superuser
 
 echo.
 echo ==========================================
-echo [4/5] Buildando shared-core (THE BRAIN)...
+echo [3/6] Shared-core
 echo ==========================================
-cd /d "%PROJECT_PATH%\packages\shared-core"
-call yarn install
-call yarn build
+cd /d "%PROJECT_PATH%\frontend\shared-core"
+call npm install
+call npm run build
 
 echo.
 echo ==========================================
-echo [5/5] Instalando dependencias do web e mobile...
+echo [4/6] Web app
 echo ==========================================
-cd /d "%PROJECT_PATH%\web"
+cd /d "%PROJECT_PATH%\frontend\web"
 if not exist .env.local copy .env.example .env.local
 call npm install
 
-cd /d "%PROJECT_PATH%\mobile"
+echo.
+echo ==========================================
+echo [5/6] Mobile app
+echo ==========================================
+cd /d "%PROJECT_PATH%\frontend\mobile"
 if not exist .env copy .env.example .env
 call npm install
 
 :: ============================================================
-:: --- ADMIN BLOCK START ---
-:: CLAUDE: if Admin panel: no  →  delete this entire block (from START to END).
-:: CLAUDE: if Admin panel: yes →  keep this block.
+:: ADMIN BLOCK
+:: If Admin app is not generated, delete this block.
 :: ============================================================
 echo.
 echo ==========================================
-echo [Extra] Instalando dependencias do admin (frontend/)...
+echo [6/6] Admin app
 echo ==========================================
-cd /d "%PROJECT_PATH%\frontend"
+cd /d "%PROJECT_PATH%\frontend\admin"
 if not exist .env copy .env.example .env
 call npm install
-:: --- ADMIN BLOCK END ---
-:: ============================================================
+:: ADMIN BLOCK END
 
 echo.
 echo ==========================================
-echo INSTALACAO CONCLUIDA!
-echo Criando o superusuario do Django agora...
-echo ==========================================
-cd /d "%PROJECT_PATH%\backend"
-python manage.py createsuperuser
-
-echo.
-echo ==========================================
-echo Tudo pronto. Abrindo ambiente de trabalho...
+echo Setup complete. Opening dev tabs...
 echo ==========================================
 pause
 
-:: ============================================================
-:: Windows Terminal layout:
-::   Tab 1: Claude
-::   Tab 2 "backend+core": Backend (top) + Shared-core watch (bottom)
-::   Tab 3 "web+mobile":   Web (top) + Mobile (bottom)
-::   Tab 4 "admin":        Admin (only if Admin panel: yes)
-::
-:: CLAUDE: if Admin panel: no  →  remove the last `; new-tab ... frontend ...` line.
-:: CLAUDE: if Admin panel: yes →  keep all lines below.
-:: ============================================================
-wt -d "%PROJECT_PATH%" cmd /k "claude" ^
-   ; new-tab --title "backend+core" -d "%PROJECT_PATH%\backend" cmd /k "conda activate {{CONDA_ENV}} && python manage.py runserver" ^
-   ; split-pane -V -d "%PROJECT_PATH%\packages\shared-core" cmd /k "yarn dev" ^
-   ; new-tab --title "web+mobile" -d "%PROJECT_PATH%\web" cmd /k "npm run dev" ^
-   ; split-pane -V -d "%PROJECT_PATH%\mobile" cmd /k "npx expo start" ^
-   ; new-tab --title "admin" -d "%PROJECT_PATH%\frontend" cmd /k "npm run dev"
+call :open_tab "backend" "%PROJECT_PATH%\backend" "call conda activate {{CONDA_ENV}} && python manage.py runserver 8000"
+call :open_tab "web" "%PROJECT_PATH%\frontend\web" "npm run dev"
+call :open_tab "mobile" "%PROJECT_PATH%\frontend\mobile" "npx expo start"
+call :open_tab "admin" "%PROJECT_PATH%\frontend\admin" "npm run dev"
 
-exit
+exit /b 0
+
+:open_tab
+set "TAB_TITLE=%~1"
+set "TAB_PATH=%~2"
+set "TAB_COMMAND=%~3"
+if exist "%TAB_PATH%" (
+  start "" wt -w 0 new-tab --title "%TAB_TITLE%" -d "%TAB_PATH%" cmd.exe /d /k "%TAB_COMMAND%"
+  timeout /t 1 /nobreak > nul
+) else (
+  echo [skip] %TAB_TITLE% not found.
+)
+exit /b 0

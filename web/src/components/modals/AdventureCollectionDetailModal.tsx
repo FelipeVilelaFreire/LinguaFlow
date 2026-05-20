@@ -52,6 +52,18 @@ export function AdventureCollectionDetailModal({
     : isChest
       ? detail.chest.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
       : detail.word.native;
+  const chestActionDisabled = isChest
+    ? busy || detail.chest.status === "claimed" || (detail.chest.status !== "stored" && !detail.chest.is_ready)
+    : false;
+  const chestActionLabel = isChest
+    ? detail.chest.status === "claimed"
+      ? STRINGS.adventure.chestAlreadyClaimed
+      : detail.chest.is_ready
+        ? STRINGS.adventure.claimChest
+        : detail.chest.status === "stored"
+          ? STRINGS.adventure.startChest
+          : STRINGS.adventure.chestsOpeningMetric
+    : "";
 
   return (
     <BaseModal closeLabel={STRINGS.actions.close} onClose={onClose} panelClassName={styles.panel}>
@@ -93,11 +105,11 @@ export function AdventureCollectionDetailModal({
       {isChest ? (
         <button
           className={styles.action}
-          disabled={busy || detail.chest.status === "claimed"}
+          disabled={chestActionDisabled}
           onClick={() => runAction(() => detail.chest.is_ready ? adventureService.claimChest(detail.chest.id) : adventureService.startChest(detail.chest.id))}
           type="button"
         >
-          {detail.chest.status === "claimed" ? STRINGS.adventure.chestAlreadyClaimed : detail.chest.is_ready ? STRINGS.adventure.claimChest : STRINGS.adventure.startChest}
+          {chestActionLabel}
         </button>
       ) : null}
     </BaseModal>

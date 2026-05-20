@@ -54,6 +54,18 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
     : isChest
       ? detail.chest.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
       : detail.word.native;
+  const chestActionDisabled = isChest
+    ? busy || detail.chest.status === "claimed" || (detail.chest.status !== "stored" && !detail.chest.is_ready)
+    : false;
+  const chestActionLabel = isChest
+    ? detail.chest.status === "claimed"
+      ? STRINGS.adventure.chestAlreadyClaimed
+      : detail.chest.is_ready
+        ? STRINGS.adventure.claimChest
+        : detail.chest.status === "stored"
+          ? STRINGS.adventure.startChest
+          : STRINGS.adventure.chestsOpeningMetric
+    : "";
 
   return (
     <BaseModal visible={Boolean(detail)} onClose={onClose}>
@@ -93,15 +105,15 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
         </Pressable>
       ) : null}
       {isChest ? (
-        <Pressable disabled={busy || detail.chest.status === "claimed"} style={[styles.actionButton, detail.chest.status === "claimed" ? styles.disabledAction : null]} onPress={() => runAction(() => detail.chest.is_ready ? adventureService.claimChest(detail.chest.id) : adventureService.startChest(detail.chest.id))}>
-          <Text style={styles.actionButtonText}>{detail.chest.status === "claimed" ? STRINGS.adventure.chestAlreadyClaimed : detail.chest.is_ready ? STRINGS.adventure.claimChest : STRINGS.adventure.startChest}</Text>
+        <Pressable disabled={chestActionDisabled} style={[styles.actionButton, chestActionDisabled ? styles.disabledAction : null]} onPress={() => runAction(() => detail.chest.is_ready ? adventureService.claimChest(detail.chest.id) : adventureService.startChest(detail.chest.id))}>
+          <Text style={styles.actionButtonText}>{chestActionLabel}</Text>
         </Pressable>
       ) : null}
     </BaseModal>
   );
 }
 
-export function AdventureCharacterModal({ character, onClose }: { character: ApiAdventureCharacter | null; onClose: () => void }) {
+export function AdventureCharacterModal({ character, langCode, onClose }: { character: ApiAdventureCharacter | null; langCode: string; onClose: () => void }) {
   if (!character) {
     return null;
   }
@@ -111,7 +123,7 @@ export function AdventureCharacterModal({ character, onClose }: { character: Api
       <View style={styles.modalHero}>
         <CharacterAvatar
           emoji={character.emoji}
-          langCode="ES"
+          langCode={langCode}
           name={character.name}
           size={82}
           slug={character.slug || getCharacterAvatar(character.name)?.slug}

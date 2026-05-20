@@ -5,12 +5,14 @@ import {
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
-import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS } from "@linguaflow/shared-core";
+import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS } from "@linguaflow/shared-core";
+import type { ApiAdventureCharacter } from "@linguaflow/shared-core";
 import { Gift, Star, Trophy, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
+import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
 import { audioService } from "@/src/lib/audioService";
 import styles from "./AdventureChapterRunnerScreen.module.css";
@@ -22,6 +24,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const langCode = search.get("lang") ?? "ES";
   const sourceLangCode = search.get("source") ?? "PT";
   const firstName = search.get("name") ?? "";
+  const startSectionIndex = Math.max(0, Number(search.get("section") ?? "0") || 0);
   const keyWords = (search.get("words") ?? "").split(",").map((word) => word.trim()).filter(Boolean);
   const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
 
@@ -29,6 +32,8 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
     phaseId,
     phaseNumber,
     keyWords,
+    startSectionIndex,
+    exitAfterSection: true,
     onExit: () => router.push(APP_ROUTES.adventureMap),
   });
 
@@ -41,6 +46,9 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
         phaseNumber={runner.phaseNumber}
         words={runner.wordsToShow}
         earnedItem={runner.earnedItem}
+        earnedItemsCount={runner.earnedItems.length}
+        earnedItemIndex={runner.earnedItemIndex}
+        earnedChest={runner.earnedChest}
         onNext={runner.nextStage}
         style={themeStyle}
       />
@@ -77,6 +85,8 @@ function SectionRunner(props: {
   const [input, setInput] = useState("");
   const [recapOpen, setRecapOpen] = useState(false);
   const [muted, setMuted] = useState(() => audioService.muted);
+  const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
+  const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
   const runner = useAdventureSectionRunner(props);
   const latestEntry = runner.entries[runner.entries.length - 1];
   const playedEntryIds = useRef<Set<string>>(new Set());
@@ -91,6 +101,24 @@ function SectionRunner(props: {
     audioService.stop();
     runner.continueStep();
   }
+
+  function openCharacter(name: string) {
+    setSelectedCharacter(resolveCharacter(name, characters, props.langCode));
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    adventureService.listCharacters()
+      .then((items) => {
+        if (!cancelled) setCharacters(items);
+      })
+      .catch(() => {
+        if (!cancelled) setCharacters([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     playedEntryIds.current.clear();
@@ -165,7 +193,14 @@ function SectionRunner(props: {
       )}
 
       <section className={styles.chat}>
-        {runner.entries.map((entry) => <ChatEntryView entry={entry} key={entry.id} langCode={props.langCode} />)}
+        {runner.entries.map((entry) => (
+          <ChatEntryView
+            entry={entry}
+            key={entry.id}
+            langCode={props.langCode}
+            onCharacterOpen={openCharacter}
+          />
+        ))}
       </section>
 
       {runner.phase === "choosing" && runner.activeChoice && (
@@ -220,10 +255,30 @@ function SectionRunner(props: {
           <div>
             <p>{STRINGS.adventure.recapTitle}</p>
             <h1>{props.section.recap.story}</h1>
-            {props.section.recap.now ? <span>{props.section.recap.now}</span> : null}
+            {props.section.recap.now ? <span className={styles.recapNow}>{props.section.recap.now}</span> : null}
+            {props.section.recap.characters?.length ? (
+              <div className={styles.recapCharacters}>
+                {props.section.recap.characters.map((name) => {
+                  const avatar = getCharacterAvatar(name);
+                  return (
+                    <button className={styles.recapCharacter} key={name} onClick={() => openCharacter(name)} type="button">
+                      <CharacterAvatar emoji="" langCode={props.langCode} name={name} size={34} slug={avatar?.slug} />
+                      <strong className={styles.recapCharacterName}>{name}</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
           <button onClick={() => setRecapOpen(false)} type="button">{STRINGS.adventure.recapClose}</button>
         </section>
+      ) : null}
+      {selectedCharacter ? (
+        <AdventureCharacterModal
+          character={selectedCharacter}
+          langCode={props.langCode}
+          onClose={() => setSelectedCharacter(null)}
+        />
       ) : null}
     </main>
   );
@@ -245,7 +300,15 @@ function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => vo
   );
 }
 
-function ChatEntryView({ entry, langCode }: { entry: AdventureChatEntry; langCode: string }) {
+function ChatEntryView({
+  entry,
+  langCode,
+  onCharacterOpen,
+}: {
+  entry: AdventureChatEntry;
+  langCode: string;
+  onCharacterOpen: (name: string) => void;
+}) {
   if (entry.kind === "scene") return <article className={styles.scene}>{entry.text}</article>;
   if (entry.kind === "narrative") return <article className={styles.narrative}>{entry.text}</article>;
   if (entry.kind === "situation") {
@@ -262,7 +325,7 @@ function ChatEntryView({ entry, langCode }: { entry: AdventureChatEntry; langCod
       <article className={styles.npc}>
         <button
           className={styles.avatarButton}
-          onClick={() => audioService.speakOrPlay(entry.audio_url, entry.line, langCode, entry.npc, entry.pace, entry.voice, entry.speech_rate)}
+          onClick={() => onCharacterOpen(entry.npc)}
           type="button"
           aria-label={entry.npc}
         >
@@ -272,6 +335,13 @@ function ChatEntryView({ entry, langCode }: { entry: AdventureChatEntry; langCod
           <strong>{entry.npc}</strong>
           <p>{entry.line}</p>
           {entry.translation && <span>{entry.translation}</span>}
+          <button
+            className={styles.entryAudioButton}
+            onClick={() => audioService.speakOrPlay(entry.audio_url, entry.line, langCode, entry.npc, entry.pace, entry.voice, entry.speech_rate)}
+            type="button"
+          >
+            <Volume2 size={14} />
+          </button>
         </div>
       </article>
     );
@@ -317,11 +387,33 @@ function ChatEntryView({ entry, langCode }: { entry: AdventureChatEntry; langCod
   return <article className={styles.vocab}>{entry.items.map((item) => <span key={item.target}>{item.target} · {item.native}</span>)}</article>;
 }
 
+function resolveCharacter(name: string, characters: ApiAdventureCharacter[], langCode: string): ApiAdventureCharacter {
+  const found = characters.find((character) => character.name === name);
+  if (found) return found;
+  const avatar = getCharacterAvatar(name);
+  return {
+    id: 0,
+    slug: avatar?.slug ?? name.toLowerCase().replace(/\s+/g, "-"),
+    name,
+    role: "",
+    emoji: avatar?.emoji ?? "",
+    character_type: "npc",
+    description: "",
+    quote: "",
+    lang_bridge: langCode.toUpperCase() !== "PT",
+    order: 0,
+    is_met: true,
+  };
+}
+
 function CompletionStage({
   stage,
   phaseNumber,
   words,
   earnedItem,
+  earnedItemsCount,
+  earnedItemIndex,
+  earnedChest,
   onNext,
   style,
 }: {
@@ -329,6 +421,9 @@ function CompletionStage({
   phaseNumber: number;
   words: string[];
   earnedItem: { emoji: string; name: string; lore: string; rarity: string; source_character_name?: string | null } | null;
+  earnedItemsCount: number;
+  earnedItemIndex: number;
+  earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
   onNext: () => void;
   style: CSSProperties;
 }) {
@@ -343,6 +438,12 @@ function CompletionStage({
           <div className={styles.trophyBadge}><Trophy size={42} /></div>
           <p>{STRINGS.adventure.phaseCompleted}</p>
           <h1>{STRINGS.adventure.phaseLabel(phaseNumber)}</h1>
+          {earnedChest ? (
+            <div className={styles.completionSummaryGrid}>
+              <span>{earnedChest.phase_score}%</span>
+              <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
+            </div>
+          ) : null}
           <div className={styles.stars}>
             {[1, 2, 3].map((star) => <Star fill="currentColor" key={star} size={30} />)}
           </div>
@@ -351,7 +452,7 @@ function CompletionStage({
       {stage === "words" && (
         <>
           <p>{STRINGS.adventure.practicedWords}</p>
-          <div className={styles.words}>{words.map((word) => <span key={word}>{word}</span>)}</div>
+          <div className={styles.wordReviewGrid}>{words.map((word) => <span key={word}>{word}</span>)}</div>
         </>
       )}
       {stage === "chest" && (
@@ -364,6 +465,12 @@ function CompletionStage({
           </div>
           <p>{STRINGS.adventure.chestRewardLabel}</p>
           <h1>{STRINGS.adventure.chestFoundTitle}</h1>
+          {earnedChest ? (
+            <div className={styles.chestMeta}>
+              <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
+              <span>{earnedChest.phase_score}%</span>
+            </div>
+          ) : null}
           <small>{STRINGS.adventure.chestFoundHint}</small>
         </>
       )}
@@ -381,13 +488,14 @@ function CompletionStage({
           </div>
           <p>{STRINGS.adventure.earnedItem}</p>
           <h1>{earnedItem.name}</h1>
+          {earnedItemsCount > 1 ? <span className={styles.itemCounter}>{earnedItemIndex + 1} / {earnedItemsCount}</span> : null}
           {earnedItem.source_character_name ? <span>{STRINGS.adventure.earnedItemFrom(earnedItem.source_character_name)}</span> : null}
           <span>{earnedItem.rarity}</span>
           <small>{earnedItem.lore}</small>
         </>
       )}
       <button onClick={onNext} type="button">
-        {stage === "item" ? STRINGS.adventure.backToMap : stage === "chest" ? STRINGS.adventure.chestOpen : STRINGS.actions.continue}
+        {stage === "item" ? STRINGS.adventure.backToMap : stage === "chest" && !earnedItem ? STRINGS.adventure.backToMap : STRINGS.actions.continue}
       </button>
     </main>
   );

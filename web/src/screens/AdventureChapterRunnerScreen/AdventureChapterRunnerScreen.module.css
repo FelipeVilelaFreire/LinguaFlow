@@ -61,6 +61,20 @@
   padding: 0;
 }
 
+.entryAudioButton {
+  align-items: center;
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  cursor: pointer;
+  display: inline-flex;
+  height: 30px;
+  justify-content: center;
+  margin-top: 10px;
+  width: 30px;
+}
+
 .recap {
   display: flex;
   justify-content: flex-end;
@@ -255,6 +269,12 @@
   white-space: nowrap;
 }
 
+.rewardBadge b,
+.itemReward b {
+  font-size: var(--font-size-base);
+  line-height: 1;
+}
+
 .footer {
   background: var(--adventure-surface-mid);
   border-top: 1px solid var(--adventure-border-faint);
@@ -424,7 +444,7 @@
   white-space: pre-line;
 }
 
-.recapOverlay span {
+.recapNow {
   background: var(--adventure-surface);
   border: 1px solid var(--adventure-border-faint);
   border-radius: var(--radius-sm);
@@ -433,6 +453,30 @@
   line-height: 1.6;
   margin-top: 18px;
   padding: 14px;
+}
+
+.recapCharacters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.recapOverlay .recapCharacter {
+  align-items: center;
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 12px 5px 5px;
+}
+
+.recapCharacterName {
+  font-size: var(--font-size-sm);
 }
 
 .summary h1,
@@ -455,6 +499,33 @@
   border-radius: var(--radius-full);
   font-weight: var(--font-weight-bold);
   padding: 7px 12px;
+}
+
+.completionSummaryGrid,
+.chestMeta,
+.wordReviewGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 520px;
+}
+
+.completionSummaryGrid span,
+.chestMeta span,
+.itemCounter,
+.wordReviewGrid span {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  padding: 7px 12px;
+}
+
+.wordReviewGrid span {
+  animation: rewardIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .itemEmoji {

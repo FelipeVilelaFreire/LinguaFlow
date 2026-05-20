@@ -1,21 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
+import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
-import type { ApiUserChest, EarnedItemData } from "../../types/adventure";
+import type { ApiAdventurePhase, ApiUserChest, EarnedItemData } from "../../types/adventure";
 import type { PhaseSection } from "../../types/sections";
 
 export type PhaseCompletionStage = null | "trophy" | "words" | "chest" | "item";
+
+export function getAdventurePhaseStartSectionIndex(
+  phase: Pick<ApiAdventurePhase, "completed_sections" | "section_count" | "is_completed">,
+) {
+  if (phase.is_completed) return 0;
+  const total = Math.max(phase.section_count ?? 1, 1);
+  return Math.min(Math.max(phase.completed_sections ?? 0, 0), total - 1);
+}
 
 export function useAdventurePhaseRunner({
   phaseId,
   phaseNumber,
   keyWords = [],
   startSectionIndex = 0,
+  exitAfterSection = false,
   onExit,
 }: {
   phaseId: number;
   phaseNumber: number;
   keyWords?: string[];
   startSectionIndex?: number;
+  exitAfterSection?: boolean;
   onExit: () => void;
 }) {
   const [sections, setSections] = useState<PhaseSection[]>([]);
@@ -41,23 +52,30 @@ export function useAdventurePhaseRunner({
     setServerWords([]);
 
     adventureService.getSections(phaseId)
-      .then(setSections)
-      .catch(() => setError("Nao foi possivel carregar a fase."))
+      .then((nextSections) => {
+        setSections(nextSections);
+        setSectionIndex(Math.min(Math.max(startSectionIndex, 0), Math.max(nextSections.length - 1, 0)));
+      })
+      .catch(() => setError(STRINGS.adventure.phaseLoadError))
       .finally(() => setLoading(false));
   }, [phaseId, startSectionIndex]);
 
   const completeSection = useCallback(async (mistakes: number) => {
     setTotalMistakes((current) => current + mistakes);
     const nextCount = sectionIndex + 1;
-    adventureService.updateSectionProgress(phaseId, nextCount).catch(() => {});
+    await adventureService.updateSectionProgress(phaseId, nextCount).catch(() => null);
 
     if (sectionIndex < sections.length - 1) {
+      if (exitAfterSection) {
+        onExit();
+        return;
+      }
       setSectionIndex((current) => current + 1);
       return;
     }
 
     try {
-      const result = await adventureService.completePhase(phaseId, Math.max(0, 100 - mistakes * 5));
+      const result = await adventureService.completePhase(phaseId, Math.max(0, 100 - (totalMistakes + mistakes) * 5));
       setServerWords(result.key_words ?? []);
       const directItems = result.earned_items?.length ? result.earned_items : result.earned_item ? [result.earned_item] : [];
       setEarnedItems(directItems);
@@ -89,7 +107,7 @@ export function useAdventurePhaseRunner({
       // Keep the local completion flow available even if the reward call fails.
     }
     setStage("trophy");
-  }, [phaseId, sectionIndex, sections.length]);
+  }, [exitAfterSection, onExit, phaseId, sectionIndex, sections.length, totalMistakes]);
 
   const wordsToShow = serverWords.length > 0 ? serverWords : keyWords;
 

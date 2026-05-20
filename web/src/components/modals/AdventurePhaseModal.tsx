@@ -2,6 +2,7 @@
 
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
 import { STRINGS } from "@linguaflow/shared-core";
+import { getAdventurePhaseStartSectionIndex } from "@linguaflow/shared-core/hooks/adventure";
 import { Swords } from "lucide-react";
 import Link from "next/link";
 import { BaseModal } from "./BaseModal";
@@ -16,7 +17,8 @@ export function AdventurePhaseModal({
   phase: ApiAdventurePhase;
   onClose: () => void;
 }) {
-  const href = `/aventura/capitulo/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&words=${encodeURIComponent(phase.key_words.join(","))}`;
+  const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
+  const href = `/aventura/capitulo/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}`;
   const startLabel = phase.is_boss
     ? STRINGS.adventure.phaseStartBoss
     : phase.phase_type === "review"

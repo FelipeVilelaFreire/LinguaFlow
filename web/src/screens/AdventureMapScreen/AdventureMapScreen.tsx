@@ -2,7 +2,7 @@
 
 import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
-import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
+import { getAdventurePhaseStartSectionIndex, useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { BookOpen, CheckCircle2, Lock, Skull, Star, Swords } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -33,6 +33,7 @@ const SEASON_HEIGHT = 2120;
 export function AdventureMapScreen() {
   const { goal } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
+  const sourceLangCode = goal?.source_language?.code ?? "PT";
   const { chapters, isLoading, error, jumpToPhase } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
@@ -58,7 +59,7 @@ export function AdventureMapScreen() {
             </div>
           ))}
         </section>
-        {entry ? <PhaseEntryCard chapter={entry.chapter} phase={entry.phase} rect={entry.rect} onClose={() => setEntry(null)} /> : null}
+        {entry ? <PhaseEntryCard chapter={entry.chapter} phase={entry.phase} rect={entry.rect} sourceLangCode={sourceLangCode} onClose={() => setEntry(null)} /> : null}
       </section>
     </AdventureModuleShell>
   );
@@ -183,13 +184,16 @@ function PhaseEntryCard({
   onClose,
   phase,
   rect,
+  sourceLangCode,
 }: {
   chapter: ApiAdventureChapter;
   onClose: () => void;
   phase: ApiAdventurePhase;
   rect: DOMRect | null;
+  sourceLangCode: string;
 }) {
-  const href = `${ROUTES.adventureChapter(phase.id)}?phase=${phase.number}&lang=${chapter.language_code}&words=${encodeURIComponent(phase.key_words.join(","))}`;
+  const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
+  const href = `${ROUTES.adventureChapter(phase.id)}?phase=${phase.number}&lang=${chapter.language_code}&source=${sourceLangCode}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}`;
   const cardWidth = Math.min(272, typeof window === "undefined" ? 272 : window.innerWidth - 32);
   const centerX = rect ? rect.left + rect.width / 2 : (typeof window === "undefined" ? 160 : window.innerWidth / 2);
   const left = Math.max(16, Math.min(centerX - cardWidth / 2, (typeof window === "undefined" ? 320 : window.innerWidth) - cardWidth - 16));

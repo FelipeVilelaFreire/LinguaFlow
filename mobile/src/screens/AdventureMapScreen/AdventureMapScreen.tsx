@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import type { Href } from "expo-router";
-import { getAdventureColors, STRINGS } from "@linguaflow/shared-core";
+import { getAdventureColors, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
-import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
+import { getAdventurePhaseStartSectionIndex, useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { styles } from "./AdventureMapScreen.styles";
 
 const WINDING: Array<{ x: number; y: number }> = [
@@ -30,7 +30,9 @@ const TABS: Array<{ href: string; label: string; active?: boolean }> = [
 ] as const;
 
 export function AdventureMapScreen() {
-  const langCode = "ES";
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
+  const sourceLangCode = goal?.source_language?.code ?? "PT";
   const theme = getAdventureColors(langCode, "dark");
   const { chapters, isLoading, error } = useAdventureChapters(langCode);
   const { width } = useWindowDimensions();
@@ -38,15 +40,15 @@ export function AdventureMapScreen() {
   const [selectedPhase, setSelectedPhase] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; position: { x: number; y: number } } | null>(null);
 
   if (isLoading) {
-    return <State message={STRINGS.adventure.loading} />;
+    return <State langCode={langCode} message={STRINGS.adventure.loading} />;
   }
 
   if (error) {
-    return <State message={error} />;
+    return <State langCode={langCode} message={error} />;
   }
 
   if (chapters.length === 0) {
-    return <State message={STRINGS.adventure.empty} />;
+    return <State langCode={langCode} message={STRINGS.adventure.empty} />;
   }
 
   return (
@@ -69,6 +71,7 @@ export function AdventureMapScreen() {
             selectedPhaseId={selectedPhase?.phase.id ?? null}
             onCloseEntry={() => setSelectedPhase(null)}
             onSelectPhase={(phase, position) => setSelectedPhase({ chapter, phase, position })}
+            sourceLangCode={sourceLangCode}
           />
           {index < chapters.length - 1 ? <SeasonDivider index={index} /> : null}
         </View>
@@ -82,13 +85,16 @@ function PhaseEntryCard({
   mapWidth,
   phase,
   position,
+  sourceLangCode,
 }: {
   chapter: ApiAdventureChapter;
   mapWidth: number;
   phase: ApiAdventurePhase;
   position: { x: number; y: number };
+  sourceLangCode: string;
 }) {
-  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&words=${encodeURIComponent(phase.key_words.join(","))}` as Href;
+  const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
+  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&source=${sourceLangCode}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}` as Href;
   const actionLabel = phase.is_boss ? STRINGS.adventure.phaseStartBoss : phase.phase_type === "review" ? STRINGS.adventure.phaseStartReview : STRINGS.adventure.phaseStart;
   const cardWidth = Math.min(272, mapWidth - 32);
   const nodeSize = phase.is_boss ? BOSS_SIZE : NODE_SIZE;
@@ -117,6 +123,7 @@ function SeasonMap({
   isUnlocked,
   mapWidth,
   selectedEntry,
+  sourceLangCode,
   onCloseEntry,
   onSelectPhase,
   selectedPhaseId,
@@ -125,6 +132,7 @@ function SeasonMap({
   isUnlocked: boolean;
   mapWidth: number;
   selectedEntry: { chapter: ApiAdventureChapter; phase: ApiAdventurePhase; position: { x: number; y: number } } | null;
+  sourceLangCode: string;
   onCloseEntry: () => void;
   onSelectPhase: (phase: ApiAdventurePhase, position: { x: number; y: number }) => void;
   selectedPhaseId: number | null;
@@ -166,7 +174,7 @@ function SeasonMap({
           );
         })}
         {selectedEntry?.chapter.id === chapter.id ? (
-          <PhaseEntryCard chapter={selectedEntry.chapter} mapWidth={mapWidth} phase={selectedEntry.phase} position={selectedEntry.position} />
+          <PhaseEntryCard chapter={selectedEntry.chapter} mapWidth={mapWidth} phase={selectedEntry.phase} position={selectedEntry.position} sourceLangCode={sourceLangCode} />
         ) : null}
       </View>
     </View>
@@ -261,8 +269,8 @@ function PhaseNode({
 }
 
 
-function State({ message }: { message: string }) {
-  const theme = getAdventureColors("ES", "dark");
+function State({ langCode, message }: { langCode: string; message: string }) {
+  const theme = getAdventureColors(langCode, "dark");
   return (
     <View style={[styles.state, { backgroundColor: theme.bgFrom }]}>
       <Text style={[styles.stateText, { color: theme.textOnBg }]}>{message}</Text>

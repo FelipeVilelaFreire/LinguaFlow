@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Href } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { STRINGS, adventureService, getCharacterAvatar } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
   ApiAdventureItem,
@@ -89,8 +89,9 @@ const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string
 const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
-  const langCode = "ES";
-  const { chapters } = useAdventureChapters(langCode);
+  const { goal } = useActiveGoal();
+  const langCode = goal?.target_language?.code ?? "ES";
+  const { chapters, isLoading: chaptersLoading, error: chaptersError } = useAdventureChapters(langCode);
   const [data, setData] = useState<CollectionState>(EMPTY_STATE);
   const [lockedItems, setLockedItems] = useState<LockedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,13 +100,14 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const [selectedDetail, setSelectedDetail] = useState<AdventureCollectionDetail | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wordQuery, setWordQuery] = useState("");
+  const chapterSlug = chapters[0]?.slug;
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
 
-    loadCollection(kind)
+    loadCollection(kind, langCode, chapterSlug)
       .then((nextData) => {
         if (!cancelled) setData(nextData);
       })
@@ -119,16 +121,16 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
     return () => {
       cancelled = true;
     };
-  }, [kind]);
+  }, [chapterSlug, kind, langCode]);
 
   useEffect(() => {
-    if (kind !== "inventory" || !chapters[0]?.slug) {
+    if (kind !== "inventory" || !chapterSlug) {
       setLockedItems([]);
       return;
     }
 
     let cancelled = false;
-    adventureService.listLockedItems(chapters[0].slug)
+    adventureService.listLockedItems(chapterSlug)
       .then((result) => {
         if (!cancelled) setLockedItems(result.locked);
       })
@@ -139,7 +141,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
     return () => {
       cancelled = true;
     };
-  }, [chapters, kind]);
+  }, [chapterSlug, kind]);
 
   useEffect(() => {
     if (kind !== "chests") return undefined;
@@ -148,7 +150,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   }, [kind]);
 
   async function refreshCollection() {
-    setData(await loadCollection(kind));
+    setData(await loadCollection(kind, langCode, chapterSlug));
   }
 
   const title = TITLES[kind];
@@ -175,19 +177,21 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
 
       {loading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {error ? <StateMessage message={error} /> : null}
-      {!loading && !error ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, now, langCode, wordQuery, setWordQuery) : null}
-      <AdventureCharacterModal character={selectedCharacter} onClose={() => setSelectedCharacter(null)} />
+      {chaptersLoading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
+      {chaptersError ? <StateMessage message={chaptersError} /> : null}
+      {!loading && !error && !chaptersLoading && !chaptersError ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, now, langCode, wordQuery, setWordQuery) : null}
+      <AdventureCharacterModal character={selectedCharacter} langCode={langCode} onClose={() => setSelectedCharacter(null)} />
       <AdventureCollectionDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} onRefresh={refreshCollection} />
     </ScrollView>
   );
 }
 
-async function loadCollection(kind: CollectionKind): Promise<CollectionState> {
+async function loadCollection(kind: CollectionKind, langCode: string, chapterSlug?: string): Promise<CollectionState> {
   if (kind === "inventory") return { ...EMPTY_STATE, inventory: await adventureService.listInventory() };
   if (kind === "chests") return { ...EMPTY_STATE, chests: await adventureService.listChests() };
-  if (kind === "words") return { ...EMPTY_STATE, words: await adventureService.listLearnedWords("ES") };
+  if (kind === "words") return { ...EMPTY_STATE, words: await adventureService.listLearnedWords(langCode) };
   if (kind === "hero") return { ...EMPTY_STATE, hero: await adventureService.getHeroStats() };
-  return { ...EMPTY_STATE, characters: await adventureService.listCharacters("es-a1-t1") };
+  return { ...EMPTY_STATE, characters: await adventureService.listCharacters(chapterSlug) };
 }
 
 function renderCollection(

@@ -178,6 +178,25 @@ Adventure map dev checkpoint: 2026-05-19
 - Validation: `packages/shared-core npm run typecheck` passed; `packages/shared-core npm run build` passed; `web npm run typecheck` passed; `web npm run build` passed with Turbopack; `mobile npm run typecheck` passed.
 - Remaining gaps: the in-lesson guided runner still needs the full legacy exercise/audio/feedback polish; scenario phrase favorite feedback/toast can be improved in a later slice.
 
+Adventure section flow checkpoint: 2026-05-19
+
+- Legacy references inspected: `frontend-web/src/features/adventure/screens/adventure/AdventureModule.tsx`, `frontend-web/src/features/adventure/screens/adventure/abas/mapa/AdventureMapScreen.tsx`, `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventureChapterScreen.tsx`, and `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/AdventurePhaseRunner.tsx`.
+- Web target updated: `web/src/screens/AdventureMapScreen/AdventureMapScreen.tsx`, `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`, and `web/src/components/modals/AdventurePhaseModal.tsx`.
+- Mobile target updated: `mobile/src/screens/AdventureMapScreen/AdventureMapScreen.tsx`, `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`, and `mobile/src/components/modals/AdventurePhaseModal.tsx`.
+- Shared owner: `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts` and `packages/shared-core/src/constants/strings/**`.
+- Web/mobile now pass the next playable section index from the map/modal into the chapter runner, matching the legacy `startSectionIdx` behavior derived from `completed_sections`.
+- The shared phase runner can now return to the map after each non-final section, matching the legacy section-by-section loop instead of forcing all sections through a single uninterrupted runner session.
+- Mobile adventure map now derives the target/source language from the active goal instead of hardcoding Spanish, matching the web active-goal behavior.
+- Item moments now check `adventureService.listInventoryByTag` before showing the use-item option, then call backend `useByTag` before rendering the used-item reward; if no matching item exists, web/mobile only show the skip/no-item path.
+- Shared section runner now loads `adventureService.listSkillMastery` for `skill_check` steps, so success/fallback narrative follows the hero's real skill level instead of always rendering fallback.
+- Mobile adventure hub, collection data loads, collection character modal and runner avatars now use the active goal language/chapter instead of hardcoded Spanish references.
+- Web/mobile runner NPC avatars and recap character chips now open the shared character modal, while web keeps NPC speech replay as a separate audio control.
+- Web/mobile phase completion now surfaces chest tier/score and multi-item reward progress during trophy, chest and item stages; mobile reward badges now include the concrete earned item title like web.
+- Chest detail actions in web/mobile now match backend state: stored chests can start opening, ready chests can be claimed, opening chests remain disabled until ready, and claimed chests remain disabled.
+- Completion chest stage no longer labels the stored-chest transition as an immediate open action when no item is being revealed in that step.
+- Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.
+- Remaining gaps: runner visual richness is still partial; item moment availability UI, voice dev lab and collection polish still need dedicated slices before marking adventure `[x]`.
+
 Onboarding checkpoint: 2026-05-18
 
 - Legacy reference inspected: `frontend-web/src/features/auth/screens/OnboardingScreen.tsx` and `frontend-web/src/styles/globals.css` `onb-*` / `auth-*` rules.
