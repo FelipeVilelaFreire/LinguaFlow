@@ -1,0 +1,59 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--admin-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--admin-space-lg);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--admin-backdrop);
+}
+
+.dialog {
+  position: relative;
+  width: min(100%, 440px);
+  display: grid;
+  gap: var(--admin-space-md);
+  padding: var(--admin-space-xl);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-lg);
+}
+
+.icon {
+  width: 44px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--admin-radius-full);
+  background: var(--admin-warning-surface);
+  color: var(--admin-warning-text);
+}
+
+.dialog[data-tone='danger'] .icon {
+  background: var(--admin-danger-surface);
+  color: var(--admin-danger-text);
+}
+
+.copy {
+  display: grid;
+  gap: var(--admin-space-xs);
+}
+
+.copy h2,
+.copy p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--admin-space-sm);
+}
+

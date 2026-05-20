@@ -1,0 +1,216 @@
+.topBar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: var(--admin-sidebar-width);
+  z-index: var(--admin-z-sticky);
+  height: var(--admin-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-lg);
+  padding: 0 var(--admin-space-2xl);
+  background: var(--admin-topbar-bg);
+  border-bottom: 1px solid var(--admin-border-subtle);
+  backdrop-filter: blur(12px);
+  transition: left var(--admin-transition-normal);
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+  min-width: 0;
+}
+
+.menuButton,
+.iconButton {
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+}
+
+.menuButton:hover,
+.iconButton:hover {
+  color: var(--admin-text-primary);
+  border-color: var(--admin-border-strong);
+}
+
+.search {
+  width: min(42vw, 460px);
+  min-width: 260px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  padding: 0 var(--admin-space-md);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  color: var(--admin-text-muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--admin-text-primary);
+}
+
+.search kbd {
+  padding: 2px 6px;
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-muted);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+}
+
+.account {
+  position: relative;
+}
+
+.accountButton {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  padding: 0 var(--admin-space-sm);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  color: var(--admin-text-primary);
+  cursor: pointer;
+}
+
+.avatar,
+.avatarFallback {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--admin-radius-full);
+}
+
+.avatar {
+  object-fit: cover;
+}
+
+.avatarFallback,
+.avatarFallbackLarge {
+  display: inline-grid;
+  place-items: center;
+  background: var(--admin-primary);
+  color: var(--admin-on-primary);
+  font-weight: var(--admin-weight-bold);
+}
+
+.accountText {
+  display: grid;
+  min-width: 120px;
+  text-align: left;
+}
+
+.accountText strong,
+.accountText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountText small {
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + var(--admin-space-sm));
+  right: 0;
+  width: min(320px, calc(100vw - 24px));
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-xl);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-xl);
+  overflow: hidden;
+}
+
+.dropdownHeader,
+.accountHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-md);
+  padding: var(--admin-space-lg);
+  border-bottom: 1px solid var(--admin-border-subtle);
+}
+
+.accountHeader {
+  justify-content: flex-start;
+}
+
+.avatarFallbackLarge,
+.accountHeader img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--admin-radius-full);
+}
+
+.dropdownItem,
+.dangerItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  padding: var(--admin-space-md) var(--admin-space-lg);
+  border: 0;
+  background: transparent;
+  color: var(--admin-text-primary);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dangerItem {
+  color: var(--admin-danger);
+}
+
+.emptyDropdown {
+  padding: var(--admin-space-lg);
+  color: var(--admin-text-muted);
+}
+
+.notificationDot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -16px 0 0 16px;
+  border-radius: var(--admin-radius-full);
+  background: var(--admin-danger);
+}
+
+@media (max-width: 1024px) {
+  .topBar {
+    left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .topBar {
+    padding: 0 var(--admin-space-md);
+  }
+
+  .search {
+    display: none;
+  }
+
+  .accountText {
+    display: none;
+  }
+}

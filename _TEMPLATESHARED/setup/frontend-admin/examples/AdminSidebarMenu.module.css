@@ -1,0 +1,192 @@
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: var(--admin-z-fixed);
+  width: var(--admin-sidebar-width);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--admin-sidebar-bg);
+  border-right: 1px solid var(--admin-sidebar-border);
+  box-shadow: var(--admin-shadow-lg);
+  transition: width var(--admin-transition-normal), transform var(--admin-transition-normal);
+}
+
+.collapsed {
+  width: var(--admin-sidebar-collapsed);
+}
+
+.header {
+  min-height: var(--admin-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--admin-space-xl);
+  border-bottom: 1px solid var(--admin-sidebar-border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+  min-width: 0;
+  color: var(--admin-sidebar-text-active);
+}
+
+.brandMark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-primary-gradient);
+  color: var(--admin-on-primary);
+}
+
+.brandText {
+  display: grid;
+  min-width: 0;
+}
+
+.brandText strong,
+.brandText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brandText strong {
+  font-size: var(--admin-text-md);
+  font-weight: var(--admin-weight-extrabold);
+}
+
+.brandText small {
+  color: var(--admin-sidebar-text);
+  font-size: var(--admin-text-xs);
+}
+
+.collapsed .brandText {
+  display: none;
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--admin-space-xl) var(--admin-space-md);
+}
+
+.group {
+  margin-bottom: var(--admin-space-2xl);
+}
+
+.groupLabel {
+  margin: 0 0 var(--admin-space-sm);
+  padding: 0 var(--admin-space-md);
+  color: var(--admin-sidebar-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-extrabold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.items {
+  display: grid;
+  gap: var(--admin-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+  min-height: 42px;
+  padding: var(--admin-space-md) var(--admin-space-lg);
+  border-radius: var(--admin-radius-lg);
+  color: var(--admin-sidebar-text);
+  font-size: var(--admin-text-sm);
+  font-weight: var(--admin-weight-semibold);
+  text-decoration: none;
+  transition: color var(--admin-transition-fast), background var(--admin-transition-fast);
+}
+
+.item::before {
+  content: "";
+  position: absolute;
+  inset: var(--admin-space-sm) auto var(--admin-space-sm) 0;
+  width: 3px;
+  border-radius: var(--admin-radius-full);
+  background: var(--admin-primary);
+  opacity: 0;
+}
+
+.item:hover {
+  color: var(--admin-sidebar-text-active);
+  background: var(--admin-sidebar-hover);
+}
+
+.active {
+  color: var(--admin-sidebar-text-active);
+  background: var(--admin-sidebar-active-bg);
+}
+
+.active::before {
+  opacity: 1;
+}
+
+.item i {
+  width: 22px;
+  flex: 0 0 auto;
+  text-align: center;
+  font-size: var(--admin-text-md);
+}
+
+.collapsed .item {
+  justify-content: center;
+  padding: var(--admin-space-md);
+}
+
+.collapsed .item span,
+.collapsed .groupLabel {
+  display: none;
+}
+
+.footer {
+  padding: var(--admin-space-lg);
+  border-top: 1px solid var(--admin-sidebar-border);
+}
+
+.collapseButton {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--admin-sidebar-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-sidebar-hover);
+  color: var(--admin-sidebar-text);
+  cursor: pointer;
+}
+
+.collapseButton:hover {
+  color: var(--admin-sidebar-text-active);
+  background: var(--admin-sidebar-active-bg);
+}
+
+@media (max-width: 1024px) {
+  .sidebar {
+    transform: translateX(-100%);
+    z-index: var(--admin-z-modal);
+  }
+
+  .sidebar:not(.collapsed) {
+    width: min(86vw, 320px);
+    transform: translateX(0);
+  }
+}

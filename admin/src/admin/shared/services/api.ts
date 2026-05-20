@@ -69,4 +69,16 @@ export const adminApi = {
   progressDetail: () => request<AdminProgressDetail>(API_ENDPOINTS.adminDashboard.progress),
   summary: () => request<AdminSummary>(API_ENDPOINTS.adminDashboard.summary),
   users: () => request<AdminUser[]>(API_ENDPOINTS.adminDashboard.users),
+  async dashboard() {
+    const [summary, users, goals, content, learning, adventure, progress] = await Promise.all([
+      adminApi.summary(),
+      adminApi.users(),
+      adminApi.goals(),
+      adminApi.content(),
+      adminApi.learningDetail(),
+      adminApi.adventure(),
+      adminApi.progressDetail(),
+    ]);
+    return { adventure, content, goals, learning, progress, summary, users };
+  },
 };

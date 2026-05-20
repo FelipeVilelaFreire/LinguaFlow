@@ -1,0 +1,81 @@
+.page {
+  display: grid;
+  gap: var(--admin-space-lg);
+}
+
+.header,
+.filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--admin-space-md);
+}
+
+.eyebrow {
+  margin: 0 0 var(--admin-space-xs);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  margin: 0;
+  color: var(--admin-text-primary);
+  font-size: var(--admin-text-2xl);
+}
+
+.subtitle {
+  margin: var(--admin-space-xs) 0 0;
+  color: var(--admin-text-secondary);
+}
+
+.filters {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.searchField,
+.filterField {
+  display: grid;
+  gap: var(--admin-space-xs);
+}
+
+.searchField {
+  flex: 1 1 320px;
+}
+
+.filterField {
+  flex: 0 1 220px;
+}
+
+.searchField span,
+.filterField span {
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-semibold);
+}
+
+.searchField input,
+.filterField select {
+  min-height: 40px;
+  padding: 0 var(--admin-space-md);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-input-bg);
+  color: var(--admin-text-primary);
+}
+
+@media (max-width: 680px) {
+  .header {
+    display: grid;
+  }
+
+  .filterField {
+    flex-basis: 100%;
+  }
+}

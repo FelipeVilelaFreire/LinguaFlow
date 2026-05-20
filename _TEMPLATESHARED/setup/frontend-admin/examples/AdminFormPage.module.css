@@ -1,0 +1,61 @@
+.page {
+  display: grid;
+  gap: var(--admin-space-lg);
+}
+
+.header {
+  display: grid;
+  gap: var(--admin-space-sm);
+}
+
+.backButton {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  border: 0;
+  background: transparent;
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--admin-text-primary);
+}
+
+.header p {
+  margin: 0;
+  color: var(--admin-text-secondary);
+}
+
+.errorBanner {
+  padding: var(--admin-space-md);
+  border: 1px solid var(--admin-danger-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-danger-soft);
+  color: var(--admin-danger);
+}
+
+.formCard {
+  max-width: 920px;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--admin-space-sm);
+  padding: var(--admin-space-md) 0;
+  background: var(--admin-bg-page);
+}

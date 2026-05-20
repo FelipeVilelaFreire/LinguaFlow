@@ -1,0 +1,49 @@
+.tabsView {
+  display: grid;
+  gap: var(--admin-space-lg);
+}
+
+.tabList {
+  display: flex;
+  gap: var(--admin-space-xs);
+  overflow-x: auto;
+  padding-bottom: var(--admin-space-xs);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  min-height: 38px;
+  padding: 0 var(--admin-space-md);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  color: var(--admin-text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.active {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+}
+
+.badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--admin-radius-full);
+  background: var(--admin-surface-muted);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+}
+
+.panel {
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+  color: var(--admin-text-muted);
+}

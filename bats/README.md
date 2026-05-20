@@ -23,9 +23,15 @@ Backend-specific helpers live under `bats\backend\`:
 
 ```bat
 bats\backend\setup.bat
+bats\backend\admin-superuser.bat
 bats\backend\migrations.bat
 bats\backend\tts.bat
 ```
+
+`bats\backend\admin-superuser.bat` creates or updates the local React Admin
+staff account through `python manage.py ensure_dev_superuser`. It defaults to
+`admin` / `admin123` for local development unless the
+`DJANGO_SUPERUSER_*` environment variables are set first.
 
 Do not add new automation under `backend\bats`; `bats\` is the single automation root.
 

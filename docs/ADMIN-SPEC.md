@@ -1,0 +1,119 @@
+# LinguaFlow Admin Spec
+
+Status: active admin rebuild plan.
+
+This spec applies the `_TEMPLATESHARED` admin standard to LinguaFlow without
+restarting the learner product.
+
+## Decision
+
+The React admin is allowed to be rebuilt aggressively. The learner product is
+not.
+
+Preserve:
+
+- backend business rules, permissions, persistence and seeds;
+- shared-core services, hooks, strings, types, tokens and view models;
+- adventure-specific content: chapters, phases, sections, NPCs, items, chests,
+  skills, rewards, language tokens and assets;
+- legacy `frontend-web/` as visual/product reference until parity QA passes.
+
+Upgrade:
+
+- `admin/` shell, dashboard, operations modules and strategy modules;
+- admin specs and docs;
+- admin quality gates;
+- backend admin endpoints only when the admin needs real operational data that
+  Django already owns.
+
+## Admin Purpose
+
+The React admin is the operational command center for LinguaFlow.
+
+It must help an operator answer:
+
+- Are users, goals and study progress healthy?
+- Is language/adventure content complete enough to ship?
+- Are phases, sections, skills, items and chests wired correctly?
+- Where are users blocked?
+- Which content or rewards need inspection?
+- What does the business model look like under pessimistic, realistic and
+  optimistic assumptions?
+- Which backend endpoints are live, planned or missing?
+
+The Django admin remains the emergency raw database editor.
+
+## Architecture Rules
+
+- Admin render/config lives under `admin/src/admin/**`.
+- Labels and visible copy come from `STRINGS.admin.*`.
+- Admin CSS uses `--admin-*` variables.
+- No Tailwind in `admin/`.
+- Admin frontend does not own business rules.
+- Admin permissions are backend enforced with staff/superuser checks.
+- Admin may display projections, but billing, subscriptions and entitlements
+  must later be enforced in Django.
+- Static assumptions are allowed only as clearly labeled planning/projection
+  data until backend financial models exist.
+
+## Module Plan
+
+Current foundation:
+
+- Dashboard: product command center.
+- Users: accounts, staff state, active state and activity.
+- Areas/goals: study areas, routine, language path and progress.
+- Catalog: languages, scenarios, phrases and lesson coverage.
+- Study: modules, lessons, study days and video/content readiness.
+- Adventure: chapters, phases, sections, characters, skills and items.
+- Progress: completions, SRS, favorites, word mastery and streaks.
+- Business model: scenarios, pricing, MRR, costs, gross margin, CAC, LTV,
+  payback, runway and validation next steps.
+- System: Django app map and endpoint maturity.
+
+Future modules:
+
+- Content integrity checks.
+- Seed health and language coverage.
+- Reward economy/chest balance.
+- Cohort retention.
+- Payment/subscription operations after backend billing exists.
+- Support investigation detail pages.
+- Editable config flows when backend endpoints exist.
+
+## Financial Model Boundary
+
+The first admin business model is a projection surface, not a billing system.
+
+It may show:
+
+- active users;
+- conversion rate;
+- paying users;
+- average monthly price;
+- MRR;
+- monthly costs;
+- gross margin;
+- CAC;
+- LTV;
+- payback period;
+- runway estimate;
+- validation status.
+
+It must not pretend that billing exists. When real billing is added, Django must
+own subscriptions, invoices, payment webhooks, entitlements and access rules.
+
+## Quality Gate
+
+Before marking the admin as production-ready:
+
+- `cd admin && npm run build` passes;
+- shared-core typecheck/build pass after string edits;
+- no visible admin copy is hardcoded in config or JSX when it belongs in
+  `STRINGS.admin.*`;
+- protected routes require backend admin permissions;
+- empty/loading/error states are visible;
+- dashboard works with seeded backend data;
+- business model clearly labels assumptions/projections;
+- every future placeholder is documented as planned, not hidden as a fake
+  finished feature.

@@ -8,13 +8,15 @@ type AdventureRecord =
   | { entity: "character"; id: number; title: string; chapter: string; language: string; type: string; meta: string }
   | { entity: "item"; id: number; title: string; chapter: string; language: string; type: string; meta: string };
 
+const F = STRINGS.admin.shared.fields;
+
 export const adventureConfig: AdminAppConfig<AdventureRecord> = {
   key: "adventure",
   group: "content",
   icon: "AV",
   title: STRINGS.admin.apps.adventure.title,
   description: STRINGS.admin.apps.adventure.description,
-  searchPlaceholder: "Buscar fase, personagem, item ou capitulo",
+  searchPlaceholder: STRINGS.admin.searchPlaceholders.adventure,
   getRecords: (data) => {
     const adventure = data.adventure;
     if (!adventure) return [];
@@ -24,7 +26,7 @@ export const adventureConfig: AdminAppConfig<AdventureRecord> = {
         entity: "phase" as const,
         id: phase.id,
         language: phase.language,
-        meta: `Fase ${phase.number} / ${phase.section_count} secoes`,
+        meta: `${STRINGS.adventure.phaseLabel(phase.number)} / ${phase.section_count}`,
         title: phase.title,
         type: phase.phase_type,
       })),
@@ -49,21 +51,21 @@ export const adventureConfig: AdminAppConfig<AdventureRecord> = {
     ];
   },
   columns: [
-    { key: "entity", label: "Entidade", value: (row) => <Badge tone={row.entity === "character" ? "good" : "neutral"}>{row.entity}</Badge> },
-    { key: "title", label: STRINGS.admin.shared.fields.title, value: (row) => row.title },
-    { key: "chapter", label: "Capitulo", value: (row) => row.chapter },
-    { key: "language", label: STRINGS.admin.shared.fields.language, value: (row) => row.language },
-    { key: "type", label: STRINGS.admin.shared.fields.type, value: (row) => row.type },
-    { key: "meta", label: "Detalhe", value: (row) => row.meta },
+    { key: "entity", label: F.entity, value: (row) => <Badge tone={row.entity === "character" ? "good" : "neutral"}>{row.entity}</Badge> },
+    { key: "title", label: F.title, value: (row) => row.title },
+    { key: "chapter", label: F.chapter, value: (row) => row.chapter },
+    { key: "language", label: F.language, value: (row) => row.language },
+    { key: "type", label: F.type, value: (row) => row.type },
+    { key: "meta", label: F.detail, value: (row) => row.meta },
   ],
   getMetrics: (data) => [
-    { label: "Capitulos", value: data.adventure?.chapters.length ?? 0 },
-    { label: "Fases", value: data.adventure?.phases.length ?? 0 },
-    { label: "Personagens", value: data.adventure?.characters.length ?? 0 },
-    { label: "Itens", value: data.adventure?.items.length ?? 0 },
+    { label: F.chapter, value: data.adventure?.chapters.length ?? 0 },
+    { label: F.phases, value: data.adventure?.phases.length ?? 0 },
+    { label: STRINGS.adventure.characters, value: data.adventure?.characters.length ?? 0 },
+    { label: STRINGS.adventure.inventory, value: data.adventure?.items.length ?? 0 },
   ],
   renderAside: (data) => (
-    <Panel eyebrow="Narrativa" title="Personagens e imagens">
+    <Panel eyebrow={STRINGS.adventure.charactersEyebrow} title={STRINGS.adventure.characters}>
       <div className="admin-stack">
         {(data.adventure?.characters ?? []).slice(0, 10).map((character) => (
           <div className="admin-inline-row" key={character.id}>

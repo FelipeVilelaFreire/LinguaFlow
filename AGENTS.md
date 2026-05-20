@@ -6,6 +6,31 @@ This file mirrors `CLAUDE.md` for any coding agent working in this repo. If ther
 
 Follow this repository's canonical architecture docs. Do not invent a new architecture or reintroduce external template folders.
 
+## Current Strategic Decision
+
+Do not restart LinguaFlow from a generic scaffold.
+
+The project already has product-specific domain value in `backend/`,
+`packages/shared-core/`, seeded adventure content, language-specific tokens,
+inventory/chest rules, character/NPC data, SRS/progress rules and copied legacy
+assets. These are project assets, not disposable scaffold output.
+
+Use `_TEMPLATESHARED` and `docs/_TEMPLATESHARED` as quality standards for
+planning, admin, specs, polish patterns, quality gates and agent workflow. Do
+not copy them over the product architecture or use them to erase existing
+LinguaFlow domain logic.
+
+The approved direction is hybrid:
+
+- preserve `backend/` as the source of truth;
+- preserve and strengthen `packages/shared-core/` as the cross-platform brain;
+- rebuild or heavily upgrade `admin/` using the TemplateShared admin/spec
+  standard;
+- improve `web/` and `mobile/` only through audited parity slices, not a full
+  restart;
+- keep `frontend-web/` as legacy reference until manual QA accepts parity;
+- document every broad product/admin decision before implementation.
+
 The target is:
 
 - `backend/` is the source of truth.

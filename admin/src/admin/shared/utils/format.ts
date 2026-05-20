@@ -1,3 +1,5 @@
+import { STRINGS } from "@linguaflow/shared-core";
+
 export function formatDate(value: string | null | undefined) {
   if (!value) return "-";
   return new Intl.DateTimeFormat("pt-BR", {
@@ -19,8 +21,8 @@ export function formatCurrency(value: number) {
 }
 
 export function formatWeekdays(days: number[]) {
-  if (!days.length) return "Avulso";
-  if (days.length === 7) return "Todo dia";
-  const labels = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sab", "Dom"];
+  if (!days.length) return STRINGS.profile.casualStudy;
+  if (days.length === 7) return STRINGS.profile.allDays;
+  const labels = STRINGS.weekdays.short;
   return days.map((day) => labels[day]).filter(Boolean).join(", ");
 }

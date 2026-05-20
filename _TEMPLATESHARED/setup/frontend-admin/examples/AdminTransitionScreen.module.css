@@ -1,0 +1,35 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--admin-space-xl);
+  background: var(--admin-bg-page);
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: var(--admin-space-sm);
+  text-align: center;
+}
+
+.panel h1,
+.panel p {
+  margin: 0;
+}
+
+.spinner {
+  width: 40px;
+  aspect-ratio: 1;
+  border: 3px solid var(--admin-border);
+  border-top-color: var(--admin-accent);
+  border-radius: var(--admin-radius-full);
+  animation: adminSpin var(--admin-transition-slow) linear infinite;
+}
+
+@keyframes adminSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+

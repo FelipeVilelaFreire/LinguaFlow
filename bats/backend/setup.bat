@@ -65,7 +65,21 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [3/3] Seed selecionado...
+echo [3/4] Superuser admin local...
+if "%DJANGO_SUPERUSER_USERNAME%"=="" set DJANGO_SUPERUSER_USERNAME=admin
+if "%DJANGO_SUPERUSER_EMAIL%"=="" set DJANGO_SUPERUSER_EMAIL=admin@localhost.test
+if "%DJANGO_SUPERUSER_PASSWORD%"=="" set DJANGO_SUPERUSER_PASSWORD=ChangeMeLocal123!
+if "%DJANGO_SUPERUSER_RESET_PASSWORD%"=="" set DJANGO_SUPERUSER_RESET_PASSWORD=false
+python manage.py ensure_dev_superuser
+if %errorlevel% neq 0 (
+    echo ERRO: ensure_dev_superuser
+    popd
+    pause
+    exit /b 1
+)
+
+echo.
+echo [4/4] Seed selecionado...
 python manage.py seed_languages 2>nul
 
 if "%CHOICE%"=="1" goto seed_es

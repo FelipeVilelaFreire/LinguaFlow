@@ -1,0 +1,55 @@
+.shell {
+  min-height: 100vh;
+  background: var(--admin-bg-page);
+  color: var(--admin-text-primary);
+}
+
+.backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--admin-z-modal) - 1);
+  border: 0;
+  background: var(--admin-backdrop);
+  cursor: pointer;
+}
+
+.main {
+  min-height: 100vh;
+  margin-left: var(--admin-sidebar-width);
+  transition: margin-left var(--admin-transition-normal);
+}
+
+.expanded {
+  margin-left: var(--admin-sidebar-collapsed);
+}
+
+.contentWrapper {
+  padding: calc(var(--admin-header-height) + var(--admin-space-xl)) var(--admin-space-2xl) var(--admin-space-2xl);
+}
+
+.content {
+  width: min(100%, var(--admin-content-max-width));
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .backdrop {
+    display: block;
+  }
+
+  .main,
+  .expanded {
+    margin-left: 0;
+  }
+
+  .contentWrapper {
+    padding-inline: var(--admin-space-lg);
+  }
+}
+
+@media (max-width: 640px) {
+  .contentWrapper {
+    padding-inline: var(--admin-space-md);
+  }
+}

@@ -1,0 +1,204 @@
+.page {
+  display: grid;
+  gap: var(--admin-space-xl);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--admin-space-lg);
+}
+
+.eyebrow {
+  margin: 0 0 var(--admin-space-xs);
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--admin-text-primary);
+  font-size: var(--admin-text-2xl);
+}
+
+.header p {
+  margin: var(--admin-space-xs) 0 0;
+  color: var(--admin-text-secondary);
+}
+
+.actions {
+  display: flex;
+  gap: var(--admin-space-sm);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.actions button,
+.scenarioGrid button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--admin-space-sm);
+  min-height: 38px;
+  padding: 0 var(--admin-space-md);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  color: var(--admin-text-primary);
+  cursor: pointer;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--admin-space-md);
+}
+
+.metricCard {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-md);
+  padding: var(--admin-space-lg);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-xl);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.metricCard i {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+}
+
+.metricCard span {
+  display: grid;
+  gap: 2px;
+}
+
+.metricCard small {
+  color: var(--admin-text-muted);
+}
+
+.metricCard strong {
+  color: var(--admin-text-primary);
+  font-size: var(--admin-text-xl);
+}
+
+.sheet {
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-xl);
+  background: var(--admin-surface);
+  overflow: hidden;
+}
+
+.sheetScroller {
+  overflow: auto;
+}
+
+.sheet table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+}
+
+.sheet th,
+.sheet td {
+  padding: var(--admin-space-sm) var(--admin-space-md);
+  border-bottom: 1px solid var(--admin-border-subtle);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sheet th:first-child,
+.sheet td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--admin-surface);
+}
+
+.sectionRow td {
+  color: var(--admin-text-muted);
+  font-size: var(--admin-text-xs);
+  font-weight: var(--admin-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--admin-surface-muted);
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--admin-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--admin-space-xl);
+  background: var(--admin-backdrop);
+}
+
+.modal {
+  width: min(760px, 100%);
+  max-height: min(760px, 90vh);
+  overflow: auto;
+  border-radius: var(--admin-radius-xl);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-xl);
+}
+
+.modal header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--admin-space-lg);
+  border-bottom: 1px solid var(--admin-border-subtle);
+  background: var(--admin-surface);
+}
+
+.scenarioGrid,
+.assumptionGroup {
+  display: grid;
+  gap: var(--admin-space-md);
+  padding: var(--admin-space-lg);
+}
+
+.assumptionGroup label {
+  display: grid;
+  gap: var(--admin-space-xs);
+}
+
+.assumptionGroup input {
+  min-height: 38px;
+  padding: 0 var(--admin-space-md);
+  border: 1px solid var(--admin-border-subtle);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-input-bg);
+  color: var(--admin-text-primary);
+}
+
+@media (max-width: 900px) {
+  .header {
+    display: grid;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}

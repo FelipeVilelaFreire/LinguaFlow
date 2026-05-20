@@ -2,6 +2,19 @@
 
 Progress: functional coverage exists for the main learner surfaces, but visual/product parity is not complete.
 
+Admin strategy checkpoint: 2026-05-20
+
+- Decision: do not restart LinguaFlow from `_TEMPLATESHARED`.
+- `_TEMPLATESHARED` is now a planning/admin/spec/quality standard, not a
+  replacement for LinguaFlow's existing backend, shared-core, adventure content,
+  language tokens, inventory/chest mechanics or parity work.
+- React admin is the approved surface for aggressive TemplateShared-style
+  rebuild and expansion.
+- Web/mobile/shared-core changes must continue through audited parity slices:
+  keep, polish, extract, rewrite or delete based on evidence from
+  `frontend-web/`, backend contracts and shared-core ownership.
+- Admin rebuild spec lives in `docs/ADMIN-SPEC.md`.
+
 Visual parity reset: 2026-05-18
 
 Legacy gap audit: 2026-05-19
