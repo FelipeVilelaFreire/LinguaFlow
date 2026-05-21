@@ -10,7 +10,7 @@ Nico é o fio condutor — nunca exercício solto, nunca pergunta seca.
 
 Língua por personagem:
   Antonio  → só italiano — chama o filho quando não consegue comunicar
-  Nico      → português quebrado + exclamações em italiano (guia/ponte)
+  Nico      → italiano simples + pequenas pontes lexicais (guia/ponte)
   Giulia        → só italiano (imersão — player aprende pelo contexto)
   Bianca      → só italiano (imersão — player aprende pelo contexto)
 """
@@ -161,7 +161,7 @@ SECTIONS = [
     # Nico chega corrindo — Antonio vai embora, Nico conecta via português
     # (aprendeu com o avô, que era straniero). Apresenta ciao, mi chiamo,
     # buongiorno. Giulia reaparece como callback da S1 — dessa vez d? o pão.
-    # Nico faz a ponte em português quebrado (única língua compartilhada).
+    # Nico faz a ponte sem trocar a voz italiana por voz portuguesa.
     {
         "section_number": 2,
         "section_type": "revisao_srs",
@@ -202,8 +202,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Uh... você... fala português?",
-                    "translation": "(português quebrado)",
+                    "line": "Uh... tu parli portugues?",
+                    "translation": "Voce fala portugues?",
                     "pace": "slow",
                 },
                 {
@@ -224,13 +224,13 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Ciao. Mi chiamo Nico. Contadino — trabalho na terra.",
+                    "line": "Ciao. Mi chiamo Nico. Contadino.",
                     "translation": "Ol?. Meu nome é Nico.",
                 },
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Meu avô era straniero também — por isso sei um pouco da sua língua. De manhã: 'buongiorno'. De tarde: 'buonasera'.",
+                    "line": "Mio nonno era straniero anche lui. Per questo capisco un poco la tua lingua. Di mattina: 'buongiorno'. Di sera: 'buonasera'.",
                     "translation": "buongiorno = bom dia | buonasera = boa tarde",
                 },
                 {
@@ -793,7 +793,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Andiamo, straniero. Tem uma última coisa antes de você descansar.",
+                    "line": "Andiamo, straniero. C'e una ultima cosa prima di riposare.",
                     "translation": "Vamos. Tem uma última coisa antes de você descansar.",
                 },
             ],

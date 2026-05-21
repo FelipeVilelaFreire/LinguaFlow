@@ -30,7 +30,7 @@ O personagem Don Miguel el Campesino teve seu perfil alterado nesta sessão:
 - **Papel:** deixou de ser "campesino experiente que guia" e virou **melhor amigo**
 - **Personalidade nova:** irreverente, fala antes de pensar, conecta rápido, leal sem cerimônia
 - **A amizade nasce na F1 e dura 5 temporadas** — não se conheciam antes (protagonista não tem memória)
-- **Voz nas falas:** português quebrado + exclamações em espanhol, energia de jovem de 20 anos, não de tutor
+- **Voz nas falas:** espanhol simples com sotaque/ponte lexical para o protagonista, energia de jovem de 20 anos, não de tutor
 
 O seed ainda usa a voz antiga (Miguel sábio/guia). **Precisa ser reescrito.**
 
@@ -67,12 +67,12 @@ está fraca. Além disso, a voz do Miguel reflete o perfil antigo (29 anos, sáb
 **O que fazer:**
 - Reescrever os primeiros beats da S1 com Miguel falando espanhol sem tradução
 - A virada narrativa: ele tenta espanhol → não funciona → lembra que o avô falava
-  diferente → muda para português quebrado. Isso é o momento de conexão.
+  diferente → simplifica o espanhol e usa pequenas pontes lexicais. Isso é o momento de conexão.
 - Falas e `npc_reaction` do Miguel devem refletir o novo perfil: curtas, diretas,
   com energia de 20 anos. Menos "Don Miguel clareia a garganta e explica...",
   mais "Miguel ri. — É assim, ó."
-- Manter o português quebrado: exclamações em espanhol ("¡Exacto!", "¡Bien!") +
-  explicações truncadas em PT
+- Manter a ponte sem virar aula em português: exclamações em espanhol ("¡Exacto!", "¡Bien!") +
+  frases simples, evitando português acentuado em falas de NPC
 
 **Exemplo do contraste:**
 ```
@@ -231,7 +231,7 @@ multiple_choice | fill_blank | translate`
 2. **`question` descreve situação** ("Você encontra Miguel. Você diz:"), não pede
    definição ("Como se diz olá?")
 3. **`npc_reaction` curto e na voz do personagem** ("¡Bien!", "Eso.", "Sigue.")
-4. **Miguel fala português quebrado** — exclamações ES + explicações PT truncadas
+4. **Miguel fala espanhol simples de ponte** — exclamações ES + sinais lexicais familiares, sem voz `pt-BR`
 5. **Rosa e outros NPCs falam só espanhol** — imersão, player aprende pelo contexto
 6. **Seção 1** — beats narrativos aparecem sem tradução nas falas do NPC (imersão
    intencional). Tradução só no campo `translation` do `npc_speak`

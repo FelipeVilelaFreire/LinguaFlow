@@ -30,6 +30,9 @@ export interface ActiveInput {
   answer: string;
   kind: "fill_blank" | "translate" | "write_word";
   hint?: string;
+  word_id?: string;
+  target?: string;
+  native?: string;
 }
 
 export interface SectionSummary {
@@ -236,17 +239,17 @@ export function useAdventureSectionRunner({
       return;
     }
     if (step.kind === "fill_blank") {
-      setActiveInput({ kind: "fill_blank", prompt: step.prompt, answer: step.answer });
+      setActiveInput({ kind: "fill_blank", prompt: step.prompt, answer: step.answer, word_id: step.word_id, target: step.target, native: step.native });
       setPhase("input");
       return;
     }
     if (step.kind === "translate") {
-      setActiveInput({ kind: "translate", prompt: step.source, answer: step.answer });
+      setActiveInput({ kind: "translate", prompt: step.source, answer: step.answer, word_id: step.word_id, target: step.target, native: step.native });
       setPhase("input");
       return;
     }
     if (step.kind === "write_word") {
-      setActiveInput({ kind: "write_word", prompt: step.prompt, answer: step.answer, hint: step.hint });
+      setActiveInput({ kind: "write_word", prompt: step.prompt, answer: step.answer, hint: step.hint, word_id: step.word_id, target: step.target ?? step.answer, native: step.native ?? step.prompt });
       setPhase("input");
     }
   }, [addEntry, cursor, firstName, langCode, playerLabel, sectionNumber, skillLevels, sourceLangCode, steps]);
@@ -365,10 +368,36 @@ export function useAdventureSectionRunner({
     setCursor((current) => current + 1);
   }, [addEntry, cursor, langCode, playerLabel, sectionNumber, steps]);
 
-  const submitInput = useCallback((value: string) => {
+  const submitInput = useCallback(async (value: string) => {
     if (!activeInput) return;
     const id = `${sectionNumber}-${cursor}`;
     const isCorrect = normalizeAnswer(value) === normalizeAnswer(activeInput.answer);
+    const rewards: AdventureRewardBadge[] = [];
+    if (activeInput.word_id) {
+      try {
+        const result = await adventureService.recordWordAnswer({
+          word_id: activeInput.word_id,
+          correct: isCorrect,
+          target: activeInput.target ?? activeInput.answer,
+          native: activeInput.native ?? activeInput.prompt,
+          lang_code: langCode.toLowerCase(),
+        });
+        if (isCorrect) {
+          rewards.push({ id: `${id}-input-word`, text: STRINGS.adventure.wordReward(result.tier) });
+        }
+        if (result.earned_item) {
+          rewards.push({
+            id: `${id}-input-item`,
+            text: STRINGS.adventure.earnedItem,
+            emoji: result.earned_item.emoji,
+            title: result.earned_item.name,
+            isItem: true,
+          });
+        }
+      } catch {
+        // Word recording should not block the local story flow.
+      }
+    }
     addEntry({
       id: `${id}-input`,
       kind: "answer",
@@ -376,6 +405,7 @@ export function useAdventureSectionRunner({
       label: playerLabel,
       correct: isCorrect,
       correctText: activeInput.answer,
+      rewards,
     });
     if (!isCorrect) addEntry({ id: `${id}-input-hint`, kind: "wrong_hint", correctText: activeInput.answer });
     if (isCorrect) setCorrect((current) => current + 1);
@@ -383,7 +413,7 @@ export function useAdventureSectionRunner({
     setActiveInput(null);
     setPhase("tap");
     setCursor((current) => current + 1);
-  }, [activeInput, addEntry, cursor, playerLabel, sectionNumber]);
+  }, [activeInput, addEntry, cursor, langCode, playerLabel, sectionNumber]);
 
   const completeSummary = useCallback(() => {
     onComplete(mistakes);

@@ -179,8 +179,8 @@ SECTIONS = [
     # ── Seção 2: Revisão SRS ──────────────────────────────────────────────────
     # Miguel sentado no chão com o protagonista, esperando Don Miguel voltar.
     # Conversa baixa, revisão de F1-F5 em forma de situações vividas.
-    # Cada exercício é uma pergunta dele — Miguel falando português quebrado
-    # como ponte natural.
+    # Cada exercício é uma pergunta dele — Miguel usando espanhol simples
+    # como ponte natural, sem voz portuguesa.
     {
         "section_number": 2,
         "section_type": "revisao_srs",
@@ -200,17 +200,15 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Vamos falar normal um pouco.",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Hablemos normal un poco.",
+                    "translation": "Vamos falar normal um pouco.",
                     "speech_rate": 0.88,
                 },
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Senão você fica doido aí pensando.",
-                    "translation": "Vamos falar normal um pouco. Senão você fica doido aí pensando.",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Si no, te quedas loco pensando.",
+                    "translation": "Senao voce fica doido pensando.",
                     "speech_rate": 0.88,
                     "pace": "slow",
                 },

@@ -193,7 +193,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Antonio",
-                    "line": "Enquanto caminhamos — vamos revisar. O que você aprendeu que pode ajudar agora?",
+                    "line": "Mentre camminiamo — ripassiamo. Che cosa hai imparato che puo aiutare adesso?",
                     "translation": "Enquanto caminhamos — vamos revisar. O que você aprendeu que pode ajudar agora?",
                     "pace": "slow",
                 },

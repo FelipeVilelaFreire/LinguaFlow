@@ -75,7 +75,8 @@ export function useAdventurePhaseRunner({
     }
 
     try {
-      const result = await adventureService.completePhase(phaseId, Math.max(0, 100 - (totalMistakes + mistakes) * 5));
+      const finalMistakes = totalMistakes + mistakes;
+      const result = await adventureService.completePhase(phaseId, Math.max(0, 100 - finalMistakes * 5), { mistakes: finalMistakes });
       setServerWords(result.key_words ?? []);
       const directItems = result.earned_items?.length ? result.earned_items : result.earned_item ? [result.earned_item] : [];
       setEarnedItems(directItems);

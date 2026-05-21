@@ -179,8 +179,8 @@ SECTIONS = [
     # ── Seção 2: Revisão SRS ──────────────────────────────────────────────────
     # Nico sentado no chão com o protagonista, esperando Antonio il Contadino voltar.
     # Conversa baixa, revisão de F1-F5 em forma de situações vividas.
-    # Cada exercício é uma pergunta dele — Nico falando português quebrado
-    # come ponte natural.
+    # Cada exercício é uma pergunta dele — Nico usando italiano simples
+    # como ponte natural, sem voz portuguesa.
     {
         "section_number": 2,
         "section_type": "revisao_srs",
@@ -200,14 +200,14 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Vamo falar normale um pouco. Senão você fica doido aí pensando.",
+                    "line": "Parliamo normale un poco. Se no, resti matto a pensare.",
                     "translation": "Andiamo falar normale um pouco. Senão você fica doido aí pensando.",
                     "pace": "slow",
                 },
                 {
                     "kind": "npc_speak",
                     "npc": "Nico",
-                    "line": "Olha — Giulia te deu pane hoy de mañana. ¿Verdad?",
+                    "line": "Guarda — Giulia ti ha dato pane stamattina. Vero?",
                     "translation": "Olha — Giulia te deu pão de manhã. Né?",
                 },
                 {

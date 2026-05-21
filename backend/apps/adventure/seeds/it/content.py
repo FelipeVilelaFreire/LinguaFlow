@@ -117,7 +117,7 @@ PHASES = [
 
 CHARACTERS = [
     ("antonio_contadino", "Antonio il Contadino", "Contadino", "🌾", "ally", True, 1, 1, "Um campones mais velho que fala devagar e protege antes de confiar.", "Passo dopo passo, amico."),
-    ("nico", "Nico", "Figlio del contadino", "🧑‍🌾", "ally", True, 1, 2, "Filho de Antonio, ponte do jogador, fala portugues quebrado e italiano rapido.", "Fica perto de mim, straniero."),
+    ("nico", "Nico", "Figlio del contadino", "🧑‍🌾", "ally", True, 1, 2, "Filho de Antonio, ponte do jogador, usa italiano simples e rapido.", "Fica perto de mim, straniero."),
     ("giulia_fornaia", "Giulia la Fornaia", "Fornaia", "🥖", "npc", False, 1, 3, "A padeira do borgo, calorosa e atenta demais.", "Il pane e caldo."),
     ("pietro", "Pietro", "Boscaiolo", "🪓", "npc", False, 3, 4, "Lenhador reservado que conhece a estrada e os sinais antigos.", "Il bosco ricorda."),
     ("mercante", "Il Mercante", "Mercante", "??", "npc", False, 4, 5, "Vendedor que pesa fruta, moeda e silencio.", "Tre mele, due monete."),

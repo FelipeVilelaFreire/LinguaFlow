@@ -174,6 +174,17 @@ def _award_skill_xp(user, item: AdventureItem, *, used: bool = False, bonus: int
     return mastery
 
 
+def _award_inventory_item(user, item: AdventureItem):
+    inv, created = UserInventoryItem.objects.get_or_create(user=user, item=item)
+    reactivated = False
+    if not created and inv.is_used:
+        inv.is_used = False
+        inv.used_at = None
+        inv.save(update_fields=["is_used", "used_at"])
+        reactivated = True
+    return inv, created, reactivated
+
+
 def _score_to_chest_tier(score: int) -> str:
     if score >= 95:
         return "lendario"
@@ -182,6 +193,40 @@ def _score_to_chest_tier(score: int) -> str:
     if score >= 70:
         return "raro"
     return "comum"
+
+
+_CHEST_TIER_RANK = {
+    "comum": 1,
+    "raro": 2,
+    "epico": 3,
+    "lendario": 4,
+}
+
+
+def _validated_phase_score(payload) -> int:
+    """Prefer raw run stats over a client-computed score."""
+    try:
+        mistakes = int(payload.get("mistakes"))
+    except (TypeError, ValueError):
+        mistakes = None
+
+    if mistakes is not None:
+        return max(0, min(100, 100 - max(0, mistakes) * 5))
+
+    try:
+        return max(0, min(100, int(payload.get("score", 0))))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _user_has_mastered_word(user, word_id: str) -> bool:
+    if not word_id:
+        return True
+    return WordMastery.objects.filter(user=user, word_id=word_id, ever_correct=True).exists()
+
+
+def _serialize_earned_item(item: AdventureItem) -> dict:
+    return AdventureItemSerializer(item).data
 
 
 # ─── Chapters ─────────────────────────────────────────────────────────────────
@@ -341,7 +386,7 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         phase = self.get_object()
-        score = max(0, min(100, int(request.data.get("score", 0))))
+        score = _validated_phase_score(request.data)
 
         AdventurePhaseCompletion.objects.update_or_create(
             user=request.user, phase=phase,
@@ -362,28 +407,43 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             progress.completed_at = timezone.now()
             progress.save(update_fields=["reward_unlocked", "completed_at"])
 
-        # Award all items bound to this phase (cotidiano gifts + boss reward).
+        # Award phase-bound items only when their word gate is satisfied.
         # Idempotent via get_or_create — re-completing the phase doesn't duplicate.
         items = list(AdventureItem.objects.filter(source_phase=phase).order_by("order"))
         earned_items = []
         for item in items:
-            UserInventoryItem.objects.get_or_create(user=request.user, item=item)
-            _award_skill_xp(request.user, item, bonus=10)
-            earned_items.append(AdventureItemSerializer(item).data)
+            if not _user_has_mastered_word(request.user, item.word_id):
+                continue
+            inv, created, reactivated = _award_inventory_item(request.user, item)
+            if created or reactivated:
+                _award_skill_xp(request.user, item, bonus=10)
+                earned_items.append(_serialize_earned_item(item))
         # Backward compat: first item also surfaces as `earned_item` (singular)
         earned_item = earned_items[0] if earned_items else None
 
         earned_chest = None
         if phase.has_chest:
-            earned_chest, _ = UserChest.objects.get_or_create(
+            next_tier = _score_to_chest_tier(score)
+            earned_chest, created = UserChest.objects.get_or_create(
                 user=request.user,
                 phase=phase,
                 defaults={
                     "chapter": phase.chapter,
-                    "chest_tier": _score_to_chest_tier(score),
+                    "chest_tier": next_tier,
                     "phase_score": score,
                 },
             )
+            if (
+                not created
+                and earned_chest.status == UserChest.STATUS_STORED
+                and (
+                    score > earned_chest.phase_score
+                    or _CHEST_TIER_RANK.get(next_tier, 0) > _CHEST_TIER_RANK.get(earned_chest.chest_tier, 0)
+                )
+            ):
+                earned_chest.phase_score = score
+                earned_chest.chest_tier = next_tier
+                earned_chest.save(update_fields=["phase_score", "chest_tier"])
 
         # Personalization flags — fire automatic signals so future content can
         # react to what the player did. has_<slug> is synthetic (derived from
@@ -476,78 +536,6 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             "phase_score": chest.phase_score,
             "earned_item": None,
             "stored_chest": UserChestSerializer(chest).data,
-        })
-
-        chapter = phase.chapter
-
-        # ── 1. Score da fase → tier do baú ───────────────────────────────────
-        completion = AdventurePhaseCompletion.objects.filter(
-            user=request.user, phase=phase,
-        ).first()
-        score = completion.score if completion else 0
-        chest_tier = next(t for floor, t in self._SCORE_TO_CHEST_TIER if score >= floor)
-
-        # ── 2. Tier do baú → sorteia raridade do item por drop rate ──────────
-        rates = self._CHEST_DROP_RATES[chest_tier]
-        rarities = list(rates.keys())
-        weights  = list(rates.values())
-        rolled_rarity = random.choices(rarities, weights=weights, k=1)[0]
-
-        # ── 3. Mastery do usuário — quais word_ids ele domina ────────────────
-        mastered_word_ids = set(
-            WordMastery.objects.filter(user=request.user)
-            .values_list("word_id", flat=True)
-        )
-
-        # ── 4. Itens que o user já tem (não repetir) ─────────────────────────
-        owned_item_ids = set(
-            UserInventoryItem.objects.filter(user=request.user)
-            .values_list("item_id", flat=True)
-        )
-
-        def eligible_items(rarity):
-            qs = AdventureItem.objects.filter(
-                chapter=chapter, rarity=rarity, is_degraded=False,
-                source_phase__isnull=True,
-            ).exclude(id__in=owned_item_ids)
-            items = []
-            for it in qs:
-                # word-linked raros/épicos/lendários: só se dominou a palavra
-                if (rarity in self._WORD_GATED_RARITIES
-                        and it.word_id
-                        and it.word_id not in mastered_word_ids):
-                    continue
-                items.append(it)
-            return items
-
-        # ── 5. Desce de raridade se a sorteada estiver esgotada ──────────────
-        item = None
-        start_idx = self._RARITY_DESCENDING.index(rolled_rarity)
-        for rarity in self._RARITY_DESCENDING[start_idx:]:
-            candidates = eligible_items(rarity)
-            if candidates:
-                item = random.choice(candidates)
-                rolled_rarity = rarity
-                break
-
-        if item is None:
-            # User já tem tudo elegível — sem item, mas não é erro de fluxo
-            return Response({
-                "from_chest":  True,
-                "chest_tier":  chest_tier,
-                "rolled_rarity": None,
-                "earned_item": None,
-                "detail": "Coleção desta raridade completa.",
-            })
-
-        UserInventoryItem.objects.get_or_create(user=request.user, item=item)
-
-        return Response({
-            "from_chest":    True,
-            "chest_tier":    chest_tier,    # tier do baú (do score)
-            "rolled_rarity": rolled_rarity, # raridade que saiu no sorteio
-            "phase_score":   score,
-            "earned_item":   AdventureItemSerializer(item).data,
         })
 
     @action(detail=True, methods=["get"], url_path="sections")
@@ -759,11 +747,9 @@ class VocabularyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
                 source_phase__isnull=True,
             ).first()
             if item:
-                inv, item_created = UserInventoryItem.objects.get_or_create(
-                    user=request.user, item=item
-                )
-                _award_skill_xp(request.user, item, bonus=5)
-                if item_created:
+                inv, item_created, item_reactivated = _award_inventory_item(request.user, item)
+                if item_created or item_reactivated:
+                    _award_skill_xp(request.user, item, bonus=5)
                     earned_item_data = {
                         "slug":   item.slug,
                         "emoji":  item.emoji,
@@ -783,10 +769,8 @@ class VocabularyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             if mastery.should_degrade:
                 degraded = AdventureItem.objects.filter(word_id=word_id, is_degraded=True).first()
                 if degraded:
-                    _, deg_created = UserInventoryItem.objects.get_or_create(
-                        user=request.user, item=degraded
-                    )
-                    if deg_created:
+                    _, deg_created, deg_reactivated = _award_inventory_item(request.user, degraded)
+                    if deg_created or deg_reactivated:
                         degraded_item_data = {
                             "slug":   degraded.slug,
                             "emoji":  degraded.emoji,
@@ -1116,8 +1100,9 @@ class UserChestViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if not chest.earned_item_id:
             item, rolled_rarity = self._roll_item(request.user, chest)
             if item:
-                UserInventoryItem.objects.get_or_create(user=request.user, item=item)
-                _award_skill_xp(request.user, item, bonus=20)
+                _, item_created, item_reactivated = _award_inventory_item(request.user, item)
+                if item_created or item_reactivated:
+                    _award_skill_xp(request.user, item, bonus=20)
                 chest.earned_item = item
                 chest.rolled_rarity = rolled_rarity
         chest.status = UserChest.STATUS_CLAIMED
@@ -1128,7 +1113,9 @@ class UserChestViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     def _roll_item(self, user, chest):
         rates = self._CHEST_DROP_RATES.get(chest.chest_tier, self._CHEST_DROP_RATES["comum"])
         rolled_rarity = random.choices(list(rates.keys()), weights=list(rates.values()), k=1)[0]
-        mastered_word_ids = set(WordMastery.objects.filter(user=user).values_list("word_id", flat=True))
+        mastered_word_ids = set(
+            WordMastery.objects.filter(user=user, ever_correct=True).values_list("word_id", flat=True)
+        )
         owned_item_ids = set(UserInventoryItem.objects.filter(user=user).values_list("item_id", flat=True))
 
         def eligible_items(rarity):
@@ -1159,6 +1146,11 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     def get_queryset(self):
         return UserInventoryItem.objects.filter(user=self.request.user).select_related("item", "item__skill")
+
+    def list(self, request, *args, **kwargs):
+        qs = self.get_queryset().filter(is_used=False)
+        serializer = self.get_serializer(qs, many=True)
+        return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
     def use(self, request, pk=None):

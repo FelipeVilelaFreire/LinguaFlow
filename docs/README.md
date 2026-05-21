@@ -5,8 +5,22 @@ Indice central da documentacao do projeto. A raiz do repositorio deve ficar enxu
 ## Produto
 
 - [Product Spec](product/product-spec.md): visao canonica do produto, modos, telas e loop de aprendizado.
+- [Current Validation Mode](product/current-validation.md): situacao atual do projeto: validar aprendizado real com uso diario antes de vender.
 - [Strategy](product/strategy.md): estrategia de produto e posicionamento.
 - [Game Concept](product/game-concept.md): conceito narrativo/gameficado e evolucao futura.
+
+## Como Usar Os Docs
+
+Documentos canonicos devem ficar nas pastas por assunto:
+
+- `product/`: decisoes de produto, validacao, posicionamento e conceito.
+- `architecture/`: fronteiras tecnicas e responsabilidades entre backend, shared-core, web, mobile e admin.
+- `content/`: regras de conteudo, seeds, historia, personagens e inventario narrativo.
+- `features/`: especificacoes de funcionalidades especificas.
+- `design/`: sistema visual, diretrizes e assets.
+- `archive/`: material antigo preservado como referencia, nao como fonte principal.
+
+Ao criar um novo `.md`, prefira atualizar este indice ou o `README.md` da pasta correspondente. Isso evita documentos soltos e reduz bagunca.
 
 ## Conteudo
 

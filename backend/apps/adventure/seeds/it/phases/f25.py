@@ -308,10 +308,10 @@ SECTIONS = [
                     "**Fim da Temporada 1 · A história continua na T2.**"
                 )},
                 {"kind": "scene", "text": "Gancho da T2 - estrada norte - o selo ainda quente na sua mao"},
-                {"kind": "npc_speak", "npc": "Chiara", "line": "Fratello. Non e una palavra qualquer.", "translation": "Irmao. Nao e uma palavra qualquer.", "pace": "slow"},
-                {"kind": "npc_speak", "npc": "Nico", "line": "Entao vamos buscar ele?Assim, agora?", "translation": "Entao vamos buscar ele?Assim, agora?", "pace": "normal"},
-                {"kind": "npc_speak", "npc": "Lucia", "line": "Agora nao. Primeiro sobrevivemos ao que vem depois do julgamento.", "translation": "Agora nao. Primeiro sobrevivemos ao que vem depois do julgamento.", "pace": "slow"},
-                {"kind": "npc_speak", "npc": "Antonio il Contadino", "line": "Quando o sol baixar, pegamos a estrada norte. Se existe um fratello, existe uma historia antes desta.", "translation": "Quando o sol baixar, pegamos a estrada norte. Se existe um irmao, existe uma historia antes desta.", "pace": "slow"},
+                {"kind": "npc_speak", "npc": "Chiara", "line": "Fratello. Non e una parola qualsiasi.", "translation": "Irmao. Nao e uma palavra qualquer.", "pace": "slow"},
+                {"kind": "npc_speak", "npc": "Nico", "line": "Allora andiamo a cercarlo? Cosi, adesso?", "translation": "Entao vamos buscar ele? Assim, agora?", "pace": "normal"},
+                {"kind": "npc_speak", "npc": "Lucia", "line": "Adesso no. Prima sopravviviamo a cio che viene dopo il giudizio.", "translation": "Agora nao. Primeiro sobrevivemos ao que vem depois do julgamento.", "pace": "slow"},
+                {"kind": "npc_speak", "npc": "Antonio il Contadino", "line": "Quando il sole scende, prendiamo la strada del norte. Se esiste un fratello, esiste una storia prima di questa.", "translation": "Quando o sol baixar, pegamos a estrada norte. Se existe um irmao, existe uma historia antes desta.", "pace": "slow"},
                 {"kind": "narrative", "text": (
                     "O borgo aceitou voce, mas nao explicou voce.\n\n"
                     "O Podesta perdeu o julgamento, mas nao perdeu o poder.\n\n"

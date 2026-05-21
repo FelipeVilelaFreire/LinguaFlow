@@ -10,7 +10,7 @@ Miguel é o fio condutor — nunca exercício solto, nunca pergunta seca.
 
 Língua por personagem:
   Don Miguel  → só espanhol — chama o filho quando não consegue comunicar
-  Miguel      → português quebrado + exclamações em espanhol (guia/ponte)
+  Miguel      → espanhol simples + pequenas pontes lexicais (guia/ponte)
   Rosa        → só espanhol (imersão — player aprende pelo contexto)
   Carmen      → só espanhol (imersão — player aprende pelo contexto)
 """
@@ -158,10 +158,10 @@ SECTIONS = [
     },
 
     # ── Seção 2: Aquecimento contextual (primeira fase da temporada) ───────────
-    # Miguel chega correndo — Don Miguel vai embora, Miguel conecta via português
-    # (aprendeu com o avô, que era forasteiro). Apresenta hola, me llamo,
+    # Miguel chega correndo — Don Miguel vai embora, Miguel conecta com espanhol
+    # simplificado e sinais da língua do protagonista. Apresenta hola, me llamo,
     # buenos días. Rosa reaparece como callback da S1 — dessa vez dá o pão.
-    # Miguel faz a ponte em português quebrado (única língua compartilhada).
+    # Miguel faz a ponte sem trocar a voz espanhola por voz portuguesa.
     {
         "section_number": 2,
         "section_type": "revisao_srs",
@@ -192,9 +192,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Oi?",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "¿Eh... portugues?",
+                    "translation": "Ele tenta conectar com sua lingua.",
                     "speech_rate": 0.92,
                 },
                 {
@@ -210,9 +209,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Você... fala português?",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Tu... hablas portugues?",
+                    "translation": "Voce fala portugues?",
                     "pace": "slow",
                 },
                 {
@@ -247,9 +245,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Meu avô também era forasteiro. Por isso eu sei um pouco da sua língua.",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Mi abuelo era forastero tambien. Por eso entiendo un poco tu lengua.",
+                    "translation": "O avo dele tambem era forasteiro.",
                     "speech_rate": 0.88,
                 },
                 {
@@ -332,9 +329,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Pra ela.",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Para ella.",
+                    "translation": "Para ela.",
                     "speech_rate": 0.9,
                 },
                 {
@@ -572,9 +568,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Quando for embora de alguém, fala isso. Aprende antes de chegar nela.",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Cuando te vas, dices eso. Aprende antes de llegar a ella.",
+                    "translation": "Quando for embora, diga isso.",
                     "speech_rate": 0.9,
                 },
                 {
@@ -859,9 +854,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Tem uma última coisa antes de você descansar.",
-                    "translation": "(português quebrado)",
-                    "voice": {"lang": "pt-BR", "gender": "male", "pitch": 0.98, "rate": 0.86},
+                    "line": "Hay una cosa mas antes de descansar.",
+                    "translation": "Tem uma coisa antes de descansar.",
                     "speech_rate": 0.9,
                 },
             ],

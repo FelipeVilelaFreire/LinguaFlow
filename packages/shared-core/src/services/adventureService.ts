@@ -133,7 +133,7 @@ export const adventureService = {
   getHeroStats: () =>
     api().request<HeroStats>("/adventure/chapters/hero-stats/"),
 
-  completePhase: (phaseId: number, score: number) =>
+  completePhase: (phaseId: number, score: number, stats?: { mistakes?: number }) =>
     api().request<{
       score: number;
       phase_number: number;
@@ -148,7 +148,7 @@ export const adventureService = {
       streak: StreakData;
     }>(`/adventure/phases/${phaseId}/complete/`, {
       method: "POST",
-      body: JSON.stringify({ score }),
+      body: JSON.stringify({ score, ...stats }),
     }),
 
   listInventoryByTag: (tag: string) =>

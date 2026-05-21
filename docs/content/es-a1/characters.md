@@ -93,7 +93,7 @@ T5 — a verdade completa. Confronto com María. Escolha sem resposta fácil.
 | **Especialidade** | Conhecimento local — conhece cada rua, pessoa e favor que se deve no pueblo |
 | **Amizade com o protagonista** | ★★★★★ Melhor amigo |
 
-**Personalidade:** irreverente, leal sem fazer cerimônia disso, fala antes de pensar. Cresceu no pueblo mas nunca se sentiu completamente de lá — filho de Don Miguel el Campesino, que aprendeu português do avô (o forasteiro original que ficou no pueblo). Por isso carrega a língua de origem do protagonista de forma quebrada e orgulhosa.
+**Personalidade:** irreverente, leal sem fazer cerimônia disso, fala antes de pensar. Cresceu no pueblo mas nunca se sentiu completamente de lá — filho de Don Miguel el Campesino, que aprendeu palavras do avô forasteiro original que ficou no pueblo. Miguel reconhece a língua de origem do protagonista, mas responde principalmente em espanhol simples, com sotaque e pequenas pontes lexicais. Isso preserva a conexão sem colocar português acentuado como conteúdo ensinável.
 
 Foi seu pai quem encontrou o protagonista primeiro na rua, na manhã da F1 · S1. Don Miguel chamou Miguel — e ali a amizade começou. Miguel não pergunta de onde o protagonista veio. Só pergunta se ele está com fome.
 
