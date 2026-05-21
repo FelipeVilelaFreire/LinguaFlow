@@ -10,6 +10,13 @@ restarting the learner product.
 The React admin is allowed to be rebuilt aggressively. The learner product is
 not.
 
+Design checkpoint: 2026-05-21
+
+- Reference inspected: `docs/DESIGN_REFERENCE/ADMIN_REFERENCE/01_ADMIN_VISUAL_STYLE_AND_INTERFACE.md`.
+- Decision: the React admin shell should follow the operational admin visual standard: fixed dark desktop sidebar, white sticky topbar, light content background, dense cards/tables, orange primary action, teal/purple/green/yellow/blue semantic accents, visible borders, compact typography and drawer sidebar on mobile.
+- Palette adjustment: keep the same operational structure, but use calmer desaturated accents, lighter semantic fills and reduced shadows so the admin reads as a focused work tool instead of a high-saturation product page.
+- Current implementation target: apply the visual system through `admin/src/styles/index.css` first, without changing backend contracts, app routing, admin permissions or config-driven module ownership.
+
 Preserve:
 
 - backend business rules, permissions, persistence and seeds;

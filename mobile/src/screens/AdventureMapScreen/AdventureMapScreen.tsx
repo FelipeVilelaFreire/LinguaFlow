@@ -32,7 +32,6 @@ const TABS: Array<{ href: string; label: string; active?: boolean }> = [
 export function AdventureMapScreen() {
   const { goal } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
-  const sourceLangCode = goal?.source_language?.code ?? "PT";
   const theme = getAdventureColors(langCode, "dark");
   const { chapters, isLoading, error } = useAdventureChapters(langCode);
   const { width } = useWindowDimensions();
@@ -71,7 +70,6 @@ export function AdventureMapScreen() {
             selectedPhaseId={selectedPhase?.phase.id ?? null}
             onCloseEntry={() => setSelectedPhase(null)}
             onSelectPhase={(phase, position) => setSelectedPhase({ chapter, phase, position })}
-            sourceLangCode={sourceLangCode}
           />
           {index < chapters.length - 1 ? <SeasonDivider index={index} /> : null}
         </View>
@@ -81,20 +79,16 @@ export function AdventureMapScreen() {
 }
 
 function PhaseEntryCard({
-  chapter,
   mapWidth,
   phase,
   position,
-  sourceLangCode,
 }: {
-  chapter: ApiAdventureChapter;
   mapWidth: number;
   phase: ApiAdventurePhase;
   position: { x: number; y: number };
-  sourceLangCode: string;
 }) {
   const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
-  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&source=${sourceLangCode}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}` as Href;
+  const href = createPhaseHref(phase.id, sectionIndex);
   const actionLabel = phase.is_boss ? STRINGS.adventure.phaseStartBoss : phase.phase_type === "review" ? STRINGS.adventure.phaseStartReview : STRINGS.adventure.phaseStart;
   const cardWidth = Math.min(272, mapWidth - 32);
   const nodeSize = phase.is_boss ? BOSS_SIZE : NODE_SIZE;
@@ -123,7 +117,6 @@ function SeasonMap({
   isUnlocked,
   mapWidth,
   selectedEntry,
-  sourceLangCode,
   onCloseEntry,
   onSelectPhase,
   selectedPhaseId,
@@ -132,7 +125,6 @@ function SeasonMap({
   isUnlocked: boolean;
   mapWidth: number;
   selectedEntry: { chapter: ApiAdventureChapter; phase: ApiAdventurePhase; position: { x: number; y: number } } | null;
-  sourceLangCode: string;
   onCloseEntry: () => void;
   onSelectPhase: (phase: ApiAdventurePhase, position: { x: number; y: number }) => void;
   selectedPhaseId: number | null;
@@ -174,11 +166,16 @@ function SeasonMap({
           );
         })}
         {selectedEntry?.chapter.id === chapter.id ? (
-          <PhaseEntryCard chapter={selectedEntry.chapter} mapWidth={mapWidth} phase={selectedEntry.phase} position={selectedEntry.position} sourceLangCode={sourceLangCode} />
+          <PhaseEntryCard mapWidth={mapWidth} phase={selectedEntry.phase} position={selectedEntry.position} />
         ) : null}
       </View>
     </View>
   );
+}
+
+function createPhaseHref(phaseId: number, sectionIndex: number) {
+  const baseHref = `/adventure/chapter/${phaseId}`;
+  return (sectionIndex > 0 ? `${baseHref}?section=${sectionIndex}` : baseHref) as Href;
 }
 
 function PathLines({ color, width }: { color: string; width: number }) {

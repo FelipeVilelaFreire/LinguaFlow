@@ -18,7 +18,7 @@ export function AdventurePhaseModal({
   onClose: () => void;
 }) {
   const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
-  const href = `/aventura/capitulo/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}`;
+  const href = createPhaseHref(phase.id, sectionIndex);
   const startLabel = phase.is_boss
     ? STRINGS.adventure.phaseStartBoss
     : phase.phase_type === "review"
@@ -46,4 +46,9 @@ export function AdventurePhaseModal({
       </Link>
     </BaseModal>
   );
+}
+
+function createPhaseHref(phaseId: number, sectionIndex: number) {
+  const baseHref = `/aventura/capitulo/${phaseId}`;
+  return sectionIndex > 0 ? `${baseHref}?section=${sectionIndex}` : baseHref;
 }

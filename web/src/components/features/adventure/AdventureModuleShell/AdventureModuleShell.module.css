@@ -401,4 +401,13 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
+
+  .hideMobileChrome .mobileHeader,
+  .hideMobileChrome .mobileBottomNav {
+    display: none;
+  }
+
+  .hideMobileChrome .content {
+    padding-bottom: 0;
+  }
 }

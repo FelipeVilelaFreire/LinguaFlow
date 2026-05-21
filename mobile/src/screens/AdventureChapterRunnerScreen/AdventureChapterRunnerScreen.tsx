@@ -2,23 +2,31 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
+  getAdventurePhaseStartSectionIndex,
+  useAdventureChapters,
   useAdventurePhaseRunner,
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
-import { STRINGS, adventureService, getCharacterAvatar, type ApiAdventureCharacter, type PhaseSection } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal, type ApiAdventureCharacter, type PhaseSection } from "@linguaflow/shared-core";
 import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
 import { styles } from "./AdventureChapterRunnerScreen.styles";
 
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const params = useLocalSearchParams<{ phase?: string; lang?: string; source?: string; name?: string; section?: string; words?: string }>();
-  const phaseNumber = Number(params.phase ?? "1");
-  const langCode = params.lang ?? "ES";
-  const sourceLangCode = params.source ?? "PT";
+  const { goal } = useActiveGoal();
+  const langCode = params.lang ?? goal?.target_language?.code ?? "ES";
+  const sourceLangCode = params.source ?? goal?.source_language?.code ?? "PT";
   const firstName = params.name ?? "";
-  const startSectionIndex = Math.max(0, Number(params.section ?? "0") || 0);
-  const keyWords = (params.words ?? "").split(",").map((word) => word.trim()).filter(Boolean);
+  const { chapters } = useAdventureChapters(langCode);
+  const phaseMeta = chapters.flatMap((chapter) => chapter.phases).find((phase) => phase.id === phaseId);
+  const phaseNumber = Number(params.phase ?? phaseMeta?.number ?? "1");
+  const startSectionIndex = params.section === undefined
+    ? (phaseMeta ? getAdventurePhaseStartSectionIndex(phaseMeta) : 0)
+    : Math.max(0, Number(params.section) || 0);
+  const queryWords = (params.words ?? "").split(",").map((word) => word.trim()).filter(Boolean);
+  const keyWords = queryWords.length > 0 ? queryWords : phaseMeta?.key_words ?? [];
 
   const runner = useAdventurePhaseRunner({
     phaseId,

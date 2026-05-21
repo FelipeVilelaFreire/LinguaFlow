@@ -31,14 +31,18 @@ export function AdventureModuleShell({
   activeTab,
   children,
   chapters,
+  hideMobileChrome,
   langCode,
   onDevJump,
+  visibleTabs,
 }: {
   activeTab: AdventureModuleTab;
   children: ReactNode;
   chapters: ApiAdventureChapter[];
+  hideMobileChrome?: boolean;
   langCode: string;
   onDevJump?: (chapterSlug: string, phaseNumber: number, sectionNumber: number) => Promise<void>;
+  visibleTabs?: AdventureModuleTab[];
 }) {
   const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
   const [devModalOpen, setDevModalOpen] = useState(false);
@@ -50,9 +54,10 @@ export function AdventureModuleShell({
   const storyTitle = chapters[0]?.title ?? STRINGS.adventure.title;
   const storyLevel = chapters[0]?.level ?? "A1";
   const devEnabled = process.env.NODE_ENV === "development" && Boolean(onDevJump) && Boolean(chapters[0]);
+  const tabs = visibleTabs ? TABS.filter((tab) => visibleTabs.includes(tab.id)) : TABS;
 
   return (
-    <main className={styles.page} style={themeStyle}>
+    <main className={`${styles.page} ${hideMobileChrome ? styles.hideMobileChrome : ""}`} style={themeStyle}>
       <aside className={styles.rail}>
         <div className={styles.exitBlock}>
           <Link className={styles.exitButton} href={ROUTES.adventure}>
@@ -78,7 +83,7 @@ export function AdventureModuleShell({
         </div>
 
         <nav className={styles.nav} aria-label={STRINGS.adventure.title}>
-          {TABS.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = tab.id === activeTab;
             return (
@@ -148,7 +153,7 @@ export function AdventureModuleShell({
       <section className={styles.content}>{children}</section>
 
       <nav className={styles.mobileBottomNav} aria-label={STRINGS.adventure.title}>
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.id === activeTab;
           return (

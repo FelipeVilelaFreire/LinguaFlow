@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  getAdventurePhaseStartSectionIndex,
+  useAdventureChapters,
   useAdventurePhaseRunner,
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
-import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS } from "@linguaflow/shared-core";
+import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureCharacter } from "@linguaflow/shared-core";
 import { Gift, Star, Trophy, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AdventureCharacterModal } from "@/src/components/modals";
+import { AdventureModuleShell } from "@/src/components/features/adventure";
 import { CharacterAvatar } from "@/src/components/shared";
 import { audioService } from "@/src/lib/audioService";
 import styles from "./AdventureChapterRunnerScreen.module.css";
@@ -20,13 +23,20 @@ import styles from "./AdventureChapterRunnerScreen.module.css";
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const router = useRouter();
   const search = useSearchParams();
-  const phaseNumber = Number(search.get("phase") ?? "1");
-  const langCode = search.get("lang") ?? "ES";
-  const sourceLangCode = search.get("source") ?? "PT";
+  const { goal } = useActiveGoal();
+  const langCode = search.get("lang") ?? goal?.target_language?.code ?? "ES";
+  const sourceLangCode = search.get("source") ?? goal?.source_language?.code ?? "PT";
   const firstName = search.get("name") ?? "";
-  const startSectionIndex = Math.max(0, Number(search.get("section") ?? "0") || 0);
-  const keyWords = (search.get("words") ?? "").split(",").map((word) => word.trim()).filter(Boolean);
   const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
+  const { chapters } = useAdventureChapters(langCode);
+  const phaseMeta = chapters.flatMap((chapter) => chapter.phases).find((phase) => phase.id === phaseId);
+  const phaseNumber = Number(search.get("phase") ?? phaseMeta?.number ?? "1");
+  const querySection = search.get("section");
+  const startSectionIndex = querySection === null
+    ? (phaseMeta ? getAdventurePhaseStartSectionIndex(phaseMeta) : 0)
+    : Math.max(0, Number(querySection) || 0);
+  const queryWords = (search.get("words") ?? "").split(",").map((word) => word.trim()).filter(Boolean);
+  const keyWords = queryWords.length > 0 ? queryWords : phaseMeta?.key_words ?? [];
 
   const runner = useAdventurePhaseRunner({
     phaseId,
@@ -37,37 +47,51 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
     onExit: () => router.push(APP_ROUTES.adventureMap),
   });
 
-  if (runner.loading) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
-  if (runner.error) return <State message={runner.error} />;
-  if (runner.stage) {
+  const body = (() => {
+    if (runner.loading) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
+    if (runner.error) return <State message={runner.error} style={themeStyle} />;
+    if (runner.stage) {
+      return (
+        <CompletionStage
+          stage={runner.stage}
+          phaseNumber={runner.phaseNumber}
+          words={runner.wordsToShow}
+          earnedItem={runner.earnedItem}
+          earnedItemsCount={runner.earnedItems.length}
+          earnedItemIndex={runner.earnedItemIndex}
+          earnedChest={runner.earnedChest}
+          onNext={runner.nextStage}
+          style={themeStyle}
+        />
+      );
+    }
+    if (!runner.currentSection) return <State message={STRINGS.adventure.phaseEmptySections} style={themeStyle} />;
+
     return (
-      <CompletionStage
-        stage={runner.stage}
-        phaseNumber={runner.phaseNumber}
-        words={runner.wordsToShow}
-        earnedItem={runner.earnedItem}
-        earnedItemsCount={runner.earnedItems.length}
-        earnedItemIndex={runner.earnedItemIndex}
-        earnedChest={runner.earnedChest}
-        onNext={runner.nextStage}
+      <SectionRunner
+        section={runner.currentSection}
+        sectionNumber={runner.sectionIndex + 1}
+        totalSections={runner.sections.length}
+        langCode={langCode}
+        sourceLangCode={sourceLangCode}
+        firstName={firstName}
+        onBack={() => router.push(APP_ROUTES.adventureMap)}
+        onComplete={runner.completeSection}
         style={themeStyle}
       />
     );
-  }
-  if (!runner.currentSection) return <State message={STRINGS.adventure.phaseEmptySections} style={themeStyle} />;
+  })();
 
   return (
-    <SectionRunner
-      section={runner.currentSection}
-      sectionNumber={runner.sectionIndex + 1}
-      totalSections={runner.sections.length}
+    <AdventureModuleShell
+      activeTab="map"
+      chapters={chapters}
+      hideMobileChrome
       langCode={langCode}
-      sourceLangCode={sourceLangCode}
-      firstName={firstName}
-      onBack={() => router.push(APP_ROUTES.adventureMap)}
-      onComplete={runner.completeSection}
-      style={themeStyle}
-    />
+      visibleTabs={["map", "inventory", "chests"]}
+    >
+      {body}
+    </AdventureModuleShell>
   );
 }
 
@@ -310,7 +334,7 @@ function ChatEntryView({
   onCharacterOpen: (name: string) => void;
 }) {
   if (entry.kind === "scene") return <article className={styles.scene}>{entry.text}</article>;
-  if (entry.kind === "narrative") return <article className={styles.narrative}>{entry.text}</article>;
+  if (entry.kind === "narrative") return <article className={styles.narrative}><p>{entry.text}</p></article>;
   if (entry.kind === "situation") {
     return (
       <article className={styles.situation}>
@@ -346,7 +370,7 @@ function ChatEntryView({
       </article>
     );
   }
-  if (entry.kind === "player") return <article className={styles.player}>{entry.text}</article>;
+  if (entry.kind === "player") return <article className={styles.player}><p>{entry.text}</p></article>;
   if (entry.kind === "answer") {
     return (
       <article className={entry.correct ? styles.correct : styles.wrong}>
@@ -377,7 +401,7 @@ function ChatEntryView({
   if (entry.kind === "pattern") {
     return (
       <article className={styles.pattern}>
-        <p>{entry.parts.map((part) => <strong key={`${part.text}-${part.isKey}`}>{part.text}</strong>)}</p>
+        <p>{entry.parts.map((part) => <strong className={part.isKey ? styles.patternKey : undefined} key={`${part.text}-${part.isKey}`}>{part.text}</strong>)}</p>
         <span>{entry.example} · {entry.translation}</span>
         <small>{entry.note}</small>
       </article>

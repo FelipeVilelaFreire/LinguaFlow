@@ -359,6 +359,13 @@
   margin-bottom: 8px;
 }
 
+.planCard {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--area-primary-soft, var(--color-primary-light)) 44%, var(--color-white)), var(--color-white) 58%);
+  border-color: color-mix(in srgb, var(--area-primary, var(--color-primary)) 14%, var(--color-gray200));
+  margin-top: 10px;
+}
+
 .planCard > div {
   justify-content: space-between;
 }
@@ -366,15 +373,18 @@
 .planCard span {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  padding-right: 12px;
 }
 
 .upgradeButton {
   background: var(--area-primary-soft, var(--color-primary-light));
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--area-primary, var(--color-primary)) 18%, transparent);
   border-radius: var(--radius-sm);
   color: var(--area-primary, var(--color-primary));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
   padding: 9px 12px;
   transition: background 160ms ease, transform 160ms ease;
   white-space: nowrap;

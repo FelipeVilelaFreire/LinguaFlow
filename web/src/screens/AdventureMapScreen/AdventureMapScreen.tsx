@@ -33,7 +33,6 @@ const SEASON_HEIGHT = 2120;
 export function AdventureMapScreen() {
   const { goal } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
-  const sourceLangCode = goal?.source_language?.code ?? "PT";
   const { chapters, isLoading, error, jumpToPhase } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
@@ -59,7 +58,7 @@ export function AdventureMapScreen() {
             </div>
           ))}
         </section>
-        {entry ? <PhaseEntryCard chapter={entry.chapter} phase={entry.phase} rect={entry.rect} sourceLangCode={sourceLangCode} onClose={() => setEntry(null)} /> : null}
+        {entry ? <PhaseEntryCard phase={entry.phase} rect={entry.rect} onClose={() => setEntry(null)} /> : null}
       </section>
     </AdventureModuleShell>
   );
@@ -180,20 +179,16 @@ function PhaseNode({
 }
 
 function PhaseEntryCard({
-  chapter,
   onClose,
   phase,
   rect,
-  sourceLangCode,
 }: {
-  chapter: ApiAdventureChapter;
   onClose: () => void;
   phase: ApiAdventurePhase;
   rect: DOMRect | null;
-  sourceLangCode: string;
 }) {
   const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
-  const href = `${ROUTES.adventureChapter(phase.id)}?phase=${phase.number}&lang=${chapter.language_code}&source=${sourceLangCode}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}`;
+  const href = createPhaseHref(phase.id, sectionIndex);
   const cardWidth = Math.min(272, typeof window === "undefined" ? 272 : window.innerWidth - 32);
   const centerX = rect ? rect.left + rect.width / 2 : (typeof window === "undefined" ? 160 : window.innerWidth / 2);
   const left = Math.max(16, Math.min(centerX - cardWidth / 2, (typeof window === "undefined" ? 320 : window.innerWidth) - cardWidth - 16));
@@ -218,6 +213,11 @@ function PhaseEntryCard({
       </article>
     </div>
   );
+}
+
+function createPhaseHref(phaseId: number, sectionIndex: number) {
+  const baseHref = ROUTES.adventureChapter(phaseId);
+  return sectionIndex > 0 ? `${baseHref}?section=${sectionIndex}` : baseHref;
 }
 
 function ProgressRing({ completed, total, size }: { completed: number; total: number; size: number }) {

@@ -210,6 +210,25 @@ Adventure section flow checkpoint: 2026-05-19
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.
 - Remaining gaps: runner visual richness is still partial; item moment availability UI, voice dev lab and collection polish still need dedicated slices before marking adventure `[x]`.
 
+Adventure desktop runner shell checkpoint: 2026-05-21
+
+- Legacy references inspected: `frontend-web/src/features/adventure/screens/adventure/AdventureModule.tsx` and `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/AdventurePhaseRunner.tsx`.
+- Web target updated: `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and `web/src/components/features/adventure/AdventureModuleShell/AdventureModuleShell.tsx`.
+- Shared owner: `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`, `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts`, `packages/shared-core/src/hooks/adventure/useAdventureChapters.ts`, and shared adventure strings/theme tokens.
+- Superseded by the fullscreen runner checkpoint below: the adventure module shell remains available to map/collection screens, but the active section runner is again detached from the adventure rail to keep the task focused.
+- Text contract: no new visible labels were added; the shell continues to use existing `STRINGS.adventure.*` labels.
+- Remaining gaps: the runner's inner task cards/chat remain less rich than the legacy `AdventureChapterSections` renderer, and mobile runner shell behavior still needs manual QA.
+
+Adventure task renderer visual checkpoint: 2026-05-21
+
+- Legacy reference inspected: `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/components/AdventureChapterSections.tsx`.
+- Web target updated: `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`.
+- Shared owner: unchanged, still `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts` and `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`.
+- Web/mobile task renderer now moves away from a plain chat look toward the legacy runner hierarchy: compact bordered header, separated NPC/player/narrative cards, stronger situation cards, larger choice buttons, elevated footer, and more distinct correct/wrong answer states.
+- Text contract: no new visible labels were added.
+- Remaining gaps: legacy-only details such as full floating combo badges, richer time-of-day header icon logic, item moment flyout and the complete section summary reward grid still need deeper parity work.
+
 Onboarding checkpoint: 2026-05-18
 
 - Legacy reference inspected: `frontend-web/src/features/auth/screens/OnboardingScreen.tsx` and `frontend-web/src/styles/globals.css` `onb-*` / `auth-*` rules.
@@ -730,6 +749,11 @@ Still outside shared-core:
 
 ## Latest Checkpoint
 
+- Adventure section runner now opens from short phase URLs, keeping only `?section=` when the resumed section is not the first one; phase number, words and language metadata are derived from shared adventure chapter data and the active goal.
+- Web path updated: `web/src/screens/AdventureChapterRunnerScreen`, `web/src/screens/AdventureMapScreen`, `web/src/components/modals/AdventurePhaseModal`.
+- Mobile path updated: `mobile/src/screens/AdventureChapterRunnerScreen`, `mobile/src/screens/AdventureMapScreen`, `mobile/src/components/modals/AdventurePhaseModal`.
+- Shared hook used: `useAdventureChapters`, `useAdventurePhaseRunner`, `useAdventureSectionRunner`, `getAdventurePhaseStartSectionIndex`.
+- Remaining gaps: manual browser/device QA against seeded backend and a later pass for richer mobile audio controls.
 - Profile and history now apply active study-area theme variables from `packages/shared-core/src/theme/studyAreaTheme.ts`.
 - Web paths updated: `web/src/screens/ProfileScreen`, `web/src/screens/HistoryScreen`, `web/src/screens/AdventureScreen`, `web/src/screens/AdventureMapScreen`, `web/src/screens/AdventureCollectionScreen`, `web/src/screens/AdventureChapterRunnerScreen`.
 - Shared-core paths updated: `packages/shared-core/src/hooks/useActiveGoal.ts`, `packages/shared-core/src/services/adventureService.ts`, `packages/shared-core/src/hooks/adventure/useAdventureChapters.ts`.

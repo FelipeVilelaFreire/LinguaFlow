@@ -18,7 +18,7 @@ export function AdventurePhaseModal({ selection, onClose }: { selection: Adventu
 
   const { chapter, phase } = selection;
   const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
-  const href = `/adventure/chapter/${phase.id}?phase=${phase.number}&lang=${chapter.language_code}&section=${sectionIndex}&words=${encodeURIComponent(phase.key_words.join(","))}` as never;
+  const href = createPhaseHref(phase.id, sectionIndex);
   const startLabel = phase.is_boss
     ? STRINGS.adventure.phaseStartBoss
     : phase.phase_type === "review"
@@ -58,4 +58,9 @@ export function AdventurePhaseModal({ selection, onClose }: { selection: Adventu
       </Link>
     </BaseModal>
   );
+}
+
+function createPhaseHref(phaseId: number, sectionIndex: number) {
+  const baseHref = `/adventure/chapter/${phaseId}`;
+  return (sectionIndex > 0 ? `${baseHref}?section=${sectionIndex}` : baseHref) as never;
 }
