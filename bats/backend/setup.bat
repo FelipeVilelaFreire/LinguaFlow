@@ -4,6 +4,7 @@ REM  Talkly Backend - Setup Interativo
 REM
 REM  Sempre roda migrations. Depois voce escolhe qual seed rodar:
 REM  1 = ES, 2 = IT, 3 = DE, 4 = tudo.
+REM  Antes de rodar seeds, valida a estrutura/conteudo da Adventure.
 REM ============================================================================
 
 pushd "%~dp0..\..\backend"
@@ -45,7 +46,7 @@ if %errorlevel% neq 0 (
 set PYTHONIOENCODING=utf-8
 
 echo.
-echo [1/3] makemigrations...
+echo [1/5] makemigrations...
 python manage.py makemigrations
 if %errorlevel% neq 0 (
     echo ERRO: makemigrations
@@ -55,7 +56,7 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [2/3] migrate...
+echo [2/5] migrate...
 python manage.py migrate
 if %errorlevel% neq 0 (
     echo ERRO: migrate
@@ -65,7 +66,7 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [3/4] Superuser admin local...
+echo [3/5] Superuser admin local...
 if "%DJANGO_SUPERUSER_USERNAME%"=="" set DJANGO_SUPERUSER_USERNAME=admin
 if "%DJANGO_SUPERUSER_EMAIL%"=="" set DJANGO_SUPERUSER_EMAIL=admin@localhost.test
 if "%DJANGO_SUPERUSER_PASSWORD%"=="" set DJANGO_SUPERUSER_PASSWORD=ChangeMeLocal123!
@@ -79,7 +80,19 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo [4/4] Seed selecionado...
+echo [4/5] Validacao dos seeds Adventure...
+python manage.py validate_adventure_seed_language
+if %errorlevel% neq 0 (
+    echo ERRO: validate_adventure_seed_language
+    echo Corrija os seeds em backend\apps\adventure\seeds antes de rodar o seed.
+    echo Consulte docs\architecture\adventure-seeds.md na raiz do repositorio.
+    popd
+    pause
+    exit /b 1
+)
+
+echo.
+echo [5/5] Seed selecionado...
 python manage.py seed_languages 2>nul
 
 if "%CHOICE%"=="1" goto seed_es

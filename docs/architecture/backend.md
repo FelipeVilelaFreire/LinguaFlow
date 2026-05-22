@@ -18,17 +18,31 @@ backend/
 |   |-- urls.py
 |   `-- wsgi.py
 |-- apps/
+|   |-- core/
+|   |   |-- apps.py
+|   |   |-- exceptions.py
+|   |   |-- pagination.py
+|   |   |-- permissions.py
+|   |   `-- utils.py
 |   |-- accounts/
 |   |   |-- admin.py
 |   |   |-- admin_api.py
 |   |   |-- apps.py
+|   |   |-- selectors.py
+|   |   |-- services.py
 |   |   |-- serializers.py
 |   |   `-- views.py
 |   |-- adventure/
 |   |   |-- admin.py
 |   |   |-- apps.py
+|   |   |-- chests.py
+|   |   |-- flags.py
 |   |   |-- models.py
+|   |   |-- rewards.py
 |   |   |-- serializers.py
+|   |   |-- services.py
+|   |   |-- stats.py
+|   |   |-- vocabulary.py
 |   |   |-- views.py
 |   |   |-- management/commands/
 |   |   `-- migrations/
@@ -36,14 +50,18 @@ backend/
 |   |   |-- admin.py
 |   |   |-- apps.py
 |   |   |-- models.py
+|   |   |-- selectors.py
 |   |   |-- serializers.py
+|   |   |-- services.py
 |   |   |-- views.py
 |   |   `-- migrations/
 |   |-- learning/
 |   |   |-- admin.py
 |   |   |-- apps.py
 |   |   |-- models.py
+|   |   |-- selectors.py
 |   |   |-- serializers.py
+|   |   |-- services.py
 |   |   |-- views.py
 |   |   |-- management/commands/
 |   |   `-- migrations/
@@ -51,7 +69,9 @@ backend/
 |       |-- admin.py
 |       |-- apps.py
 |       |-- models.py
+|       |-- selectors.py
 |       |-- serializers.py
+|       |-- services.py
 |       |-- views.py
 |       `-- migrations/
 `-- content/
@@ -63,11 +83,24 @@ backend/
 ## Responsabilidades
 
 - `config/`: configuracao global do Django, DRF, CORS, JWT, banco e rotas.
+- `apps/core/`: utilitarios compartilhados do backend, como permissoes, paginacao e excecoes.
 - `apps/accounts/`: autenticacao, usuario atual, login, registro e dashboard admin via API.
+  Payloads de autenticacao ficam em `services.py`; selecao do usuario atual
+  fica em `selectors.py`.
 - `apps/learning/`: idiomas, cenarios, frases, aulas, modulos e dias de estudo.
+  Consultas ficam em `selectors.py`; conclusao de dia de estudo fica em
+  `services.py`.
 - `apps/goals/`: areas de estudo, objetivo ativo, rotina, onboarding e historico por meta.
+  Consultas/historico ficam em `selectors.py`; criacao, ativacao e remocao
+  segura ficam em `services.py`.
 - `apps/progress/`: progresso do usuario, favoritos, completions, streak e estado salvo.
+  Consultas ficam em `selectors.py`; marcar progresso e favoritos ficam em
+  `services.py`.
 - `apps/adventure/`: capitulos, fases, personagens, inventario, itens, vocabulario de aventura e endpoints de dev.
+  Regras de baus ficam em `chests.py`, recompensas/inventario em `rewards.py`,
+  flags/condicionais em `flags.py`, conclusao de fase e acoes de bau em
+  `services.py`, hero stats em `stats.py`, e SRS/vocabulario de aventura em
+  `vocabulary.py`; `views.py` deve atuar como adaptador DRF.
 - `content/`: area legada para seeds/cache/migracoes antigas. Nao deve receber codigo novo de produto.
 - `bats/backend/`: automacao local do backend. Fica fora de `backend/`
   porque `bats/` e a raiz unica de scripts Windows do repositorio.
@@ -82,6 +115,7 @@ Os apps de dominio ativos ficam em `config/settings.py`:
 
 ```python
 INSTALLED_APPS = [
+    "apps.core.apps.CoreConfig",
     "apps.accounts.apps.AccountsConfig",
     "apps.learning.apps.LearningConfig",
     "apps.goals.apps.GoalsConfig",
@@ -120,6 +154,10 @@ Principais grupos:
 ## Regras
 
 - Models, serializers, views, admin e migrations ficam dentro do app do dominio.
+- `views.py` deve ser adaptador DRF: validar request, chamar selectors/services
+  e serializar resposta.
+- `selectors.py` concentra leituras/querysets reutilizaveis.
+- `services.py` concentra mudancas de estado e regras de dominio.
 - Novo codigo de autenticacao entra em `apps/accounts/`.
 - Novo codigo de estudo/conteudo entra em `apps/learning/`.
 - Novo codigo de metas/areas/rotina entra em `apps/goals/`.
@@ -158,8 +196,18 @@ continue chamada `content_goal`.
 
 ## Seeds
 
-O backend hoje tem seeds grandes, principalmente em `apps/adventure/management/commands/`.
-Esse e o ponto que mais pode melhorar depois da separacao por apps.
+O backend hoje tem seeds grandes. A regra especifica da Adventure vive em
+[`docs/architecture/adventure-seeds.md`](adventure-seeds.md) e deve ser lida
+antes de qualquer edicao em `backend/apps/adventure/seeds/**`.
+
+Resumo da regra:
+
+- Seeds da Adventure sao conteudo de produto, nao regras runtime.
+- `chapter.py` por idioma guarda catalogos e metadados.
+- `voice.py` por idioma guarda vozes.
+- `phases/f01.py` ate `phases/f25.py` guardam apenas as secoes da fase.
+- Regras de bau, recompensa, inventario, progresso e SRS ficam nos modulos de
+  dominio do backend, nao nos seeds.
 
 Padrao recomendado:
 
@@ -169,24 +217,30 @@ apps/adventure/
 |   |-- seed_es.py
 |   |-- seed_es_full.py
 |   |-- seed_es_sections.py
-|   |-- seed_es_f2_sections.py
-|   |-- seed_es_f3_sections.py
-|   |-- seed_es_f4_sections.py
-|   |-- seed_es_f5_sections.py
-|   `-- seed_voice.py
-`-- seed_data/
-    |-- es_characters.py
-    |-- es_voice.py
-    |-- es_f1_sections.py
-    |-- es_f2_sections.py
-    |-- es_f3_sections.py
-    |-- es_f4_sections.py
-    `-- es_f5_sections.py
+|   |-- seed_de.py
+|   |-- seed_de_sections.py
+|   |-- seed_it.py
+|   |-- seed_it_sections.py
+|   `-- validate_adventure_seed_language.py
+`-- seeds/
+    |-- runner.py
+    |-- skills.py
+    |-- es/
+    |   |-- chapter.py
+    |   |-- voice.py
+    |   `-- phases/f01.py ... f25.py
+    |-- de/
+    |   |-- chapter.py
+    |   |-- voice.py
+    |   `-- phases/f01.py ... f25.py
+    `-- it/
+        |-- chapter.py
+        |-- voice.py
+        `-- phases/f01.py ... f25.py
 ```
 
-Os comandos podem continuar existindo, mas deveriam ficar finos: eles chamam
-funcoes/dados de `seed_data/` em vez de carregar dezenas de milhares de linhas
-diretamente no command.
+Os comandos devem ficar finos: eles chamam dados/funcoes de `seeds/**` em vez
+de carregar dezenas de milhares de linhas diretamente no command.
 
 Automacao local para rodar migrations e seeds fica em:
 

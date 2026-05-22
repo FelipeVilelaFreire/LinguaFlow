@@ -9,21 +9,33 @@ import {
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
 import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureCharacter } from "@linguaflow/shared-core";
-import { Gift, Star, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Check, ChevronLeft, Gift, History, Star, Trophy, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AdventureCharacterModal } from "@/src/components/modals";
-import { AdventureModuleShell } from "@/src/components/features/adventure";
 import { CharacterAvatar } from "@/src/components/shared";
 import { audioService } from "@/src/lib/audioService";
 import styles from "./AdventureChapterRunnerScreen.module.css";
 
+const TEXT_SEPARATOR = " - ";
+const CONTINUE_MARK = ">";
+
+function splitSceneText(text: string) {
+  const normalized = text.replace(/\s+(?:\u00B7|\u00C2\u00B7|\u00C3\u201A\u00C2\u00B7)\s+/g, " | ");
+  const parts = normalized.split(" | ");
+  return {
+    location: parts[0] ?? text,
+    time: parts[1],
+    episode: parts[2],
+  };
+}
+
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const router = useRouter();
   const search = useSearchParams();
-  const { goal } = useActiveGoal();
+  const { goal, isLoading: goalLoading } = useActiveGoal();
   const langCode = search.get("lang") ?? goal?.target_language?.code ?? "ES";
   const sourceLangCode = search.get("source") ?? goal?.source_language?.code ?? "PT";
   const firstName = search.get("name") ?? "";
@@ -48,6 +60,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   });
 
   const body = (() => {
+    if (goalLoading && !goal && !search.get("lang")) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
     if (runner.loading) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
     if (runner.error) return <State message={runner.error} style={themeStyle} />;
     if (runner.stage) {
@@ -60,6 +73,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
           earnedItemsCount={runner.earnedItems.length}
           earnedItemIndex={runner.earnedItemIndex}
           earnedChest={runner.earnedChest}
+          earnedChestsCount={runner.earnedChests.length}
           onNext={runner.nextStage}
           style={themeStyle}
         />
@@ -82,17 +96,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
     );
   })();
 
-  return (
-    <AdventureModuleShell
-      activeTab="map"
-      chapters={chapters}
-      hideMobileChrome
-      langCode={langCode}
-      visibleTabs={["map", "inventory", "chests"]}
-    >
-      {body}
-    </AdventureModuleShell>
-  );
+  return body;
 }
 
 function SectionRunner(props: {
@@ -171,23 +175,77 @@ function SectionRunner(props: {
   }, [latestEntry, props.langCode]);
 
   if (runner.phase === "summary" && runner.summary) {
+    const summaryWords = runner.summary.wordRewards.length > 0
+      ? runner.summary.wordRewards
+      : runner.summary.words.map((word) => ({ ...word, word_id: word.target, tier: "", promoted: false, created: true }));
+
     return (
       <main className={styles.page} style={props.style}>
         <section className={styles.summaryOverlay}>
-          <div className={styles.summaryCheck}>✓</div>
-          <p>{STRINGS.adventure.sectionLabel(props.sectionNumber, props.totalSections)}</p>
-          <h1>{STRINGS.adventure.sectionCompleteShort}</h1>
-          <div className={styles.metrics}>
-            <span>{STRINGS.adventure.correctCount(runner.summary.correct)}</span>
-            <span>{STRINGS.adventure.mistakesCount(runner.summary.mistakes)}</span>
-            <span>{runner.summary.xp} XP</span>
-          </div>
-          {runner.summary.words.length > 0 && (
-            <div className={styles.words}>
-              {runner.summary.words.map((word) => <span key={word.target}>{word.target}</span>)}
+          <div className={styles.summaryScroll}>
+            <div className={styles.summaryHero}>
+              <div className={styles.summaryCheck}><Check size={32} /></div>
+              <p>{STRINGS.adventure.sectionLabel(props.sectionNumber, props.totalSections)}</p>
+              <h1>{STRINGS.adventure.sectionCompleteShort}</h1>
+              <div className={styles.metrics}>
+                <span>{STRINGS.adventure.correctCount(runner.summary.correct)}</span>
+                <span>{STRINGS.adventure.mistakesCount(runner.summary.mistakes)}</span>
+                <span>{runner.summary.xp} XP</span>
+              </div>
             </div>
-          )}
-          <button onClick={runner.completeSummary} type="button">{STRINGS.actions.continue}</button>
+
+            {runner.summary.newCharacters.length > 0 ? (
+              <SummaryBlock title={STRINGS.adventure.charactersFoundLabel}>
+                <div className={styles.summaryCharacterGrid}>
+                  {runner.summary.newCharacters.map((character) => {
+                    const avatar = getCharacterAvatar(character.name);
+                    return (
+                      <button className={styles.summaryCharacterCard} key={character.name} onClick={() => openCharacter(character.name)} type="button">
+                        <CharacterAvatar emoji="" langCode={props.langCode} name={character.name} size={42} slug={character.slug ?? avatar?.slug} />
+                        <strong>{character.name}</strong>
+                      </button>
+                    );
+                  })}
+                </div>
+              </SummaryBlock>
+            ) : null}
+
+            {summaryWords.length > 0 ? (
+              <SummaryBlock title={STRINGS.adventure.wordsUnlockedLabel}>
+                <div className={styles.summaryWordGrid}>
+                  {summaryWords.map((word) => (
+                    <article className={styles.summaryWordCard} key={word.word_id}>
+                      <span>+1</span>
+                      <div>
+                        <strong>{word.target}</strong>
+                        <small>{word.native}</small>
+                      </div>
+                      {word.tier ? <em>{word.promoted ? STRINGS.adventure.wordPromotedLabel : word.created ? STRINGS.adventure.wordNewLabel : STRINGS.adventure.wordReward(word.tier)}{TEXT_SEPARATOR}{word.tier}</em> : null}
+                    </article>
+                  ))}
+                </div>
+              </SummaryBlock>
+            ) : null}
+
+            {runner.summary.earnedItems.length > 0 ? (
+              <SummaryBlock title={STRINGS.adventure.earnedItem}>
+                <div className={styles.summaryItemGrid}>
+                  {runner.summary.earnedItems.map((item) => (
+                    <article className={styles.summaryItemCard} key={item.slug ?? item.name}>
+                      <span>{item.emoji}</span>
+                      <div>
+                        <strong>{item.name}</strong>
+                        <small>{formatItemRarity(item.rarity)}</small>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </SummaryBlock>
+            ) : null}
+          </div>
+          <div className={styles.summaryFooter}>
+            <button onClick={runner.completeSummary} type="button">{STRINGS.actions.continue}</button>
+          </div>
         </section>
       </main>
     );
@@ -196,25 +254,29 @@ function SectionRunner(props: {
   return (
     <main className={styles.page} style={props.style}>
       <header className={styles.topbar}>
-        <button onClick={props.onBack} type="button">{STRINGS.actions.back}</button>
-        <span>{STRINGS.adventure.sectionProgress(props.sectionNumber, props.totalSections)}</span>
-        <button
-          className={styles.audioButton}
-          onClick={() => {
-            audioService.setMuted(!muted);
-            setMuted(audioService.muted);
-          }}
-          type="button"
-        >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        <button aria-label={STRINGS.actions.back} onClick={props.onBack} type="button">
+          <ChevronLeft size={16} />
         </button>
+        <span>{STRINGS.adventure.sectionLabel(props.sectionNumber, props.totalSections)}</span>
+        <div className={styles.headerActions}>
+          <button
+            className={styles.audioButton}
+            onClick={() => {
+              audioService.setMuted(!muted);
+              setMuted(audioService.muted);
+            }}
+            type="button"
+          >
+            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
+          {props.section.recap ? (
+            <button className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
+              <History size={12} />
+              {STRINGS.adventure.recapButton}
+            </button>
+          ) : null}
+        </div>
       </header>
-
-      {props.section.recap && (
-        <section className={styles.recap}>
-          <button onClick={() => setRecapOpen(true)} type="button">{STRINGS.adventure.recapButton}</button>
-        </section>
-      )}
 
       <section className={styles.chat}>
         {runner.entries.map((entry) => (
@@ -252,7 +314,7 @@ function SectionRunner(props: {
       {(runner.phase === "tap" || runner.phase === "readyComplete") && (
         <section className={styles.footer}>
           <button onClick={continueStep} type="button">
-            {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
+            {runner.phase === "readyComplete" ? STRINGS.actions.finish : STRINGS.actions.continue}
           </button>
         </section>
       )}
@@ -277,8 +339,12 @@ function SectionRunner(props: {
       {recapOpen && props.section.recap ? (
         <section className={styles.recapOverlay}>
           <div>
-            <p>{STRINGS.adventure.recapTitle}</p>
-            <h1>{props.section.recap.story}</h1>
+            <p className={styles.recapEyebrow}>{STRINGS.adventure.recapTitle}</p>
+            <div className={styles.recapStory}>
+              {props.section.recap.story.split("\n\n").map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
             {props.section.recap.now ? <span className={styles.recapNow}>{props.section.recap.now}</span> : null}
             {props.section.recap.characters?.length ? (
               <div className={styles.recapCharacters}>
@@ -308,18 +374,29 @@ function SectionRunner(props: {
   );
 }
 
+function SummaryBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.summaryBlock}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function formatItemRarity(rarity: string) {
+  const labels = STRINGS.adventure.itemRarity as Record<string, string>;
+  return labels[rarity] ?? rarity;
+}
+
 function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => void }) {
-  const parts = text.split(" · ");
-  const location = parts[0] ?? text;
-  const time = parts[1];
-  const episode = parts[2];
+  const scene = splitSceneText(text);
 
   return (
     <button className={styles.sceneOverlay} onClick={onContinue} type="button">
-      <span>{episode}</span>
-      <strong>{location}</strong>
-      {time ? <small>{time}</small> : null}
-      <em>{STRINGS.adventure.tapToContinue} ›</em>
+      {scene.episode ? <span>{scene.episode}</span> : null}
+      <strong>{scene.location}</strong>
+      {scene.time ? <small>{scene.time}</small> : null}
+      <em>{STRINGS.adventure.tapToContinue} {CONTINUE_MARK}</em>
     </button>
   );
 }
@@ -402,13 +479,13 @@ function ChatEntryView({
     return (
       <article className={styles.pattern}>
         <p>{entry.parts.map((part) => <strong className={part.isKey ? styles.patternKey : undefined} key={`${part.text}-${part.isKey}`}>{part.text}</strong>)}</p>
-        <span>{entry.example} · {entry.translation}</span>
+        <span>{entry.example}{TEXT_SEPARATOR}{entry.translation}</span>
         <small>{entry.note}</small>
       </article>
     );
   }
   if (entry.kind === "reveal") return <article className={styles.reveal}><strong>{entry.phrase}</strong><span>{entry.meaning}</span></article>;
-  return <article className={styles.vocab}>{entry.items.map((item) => <span key={item.target}>{item.target} · {item.native}</span>)}</article>;
+  return (<article className={styles.vocab}>{entry.items.map((item) => <span key={item.target}><strong>{item.target}</strong><em>{item.native}</em></span>)}</article>);
 }
 
 function resolveCharacter(name: string, characters: ApiAdventureCharacter[], langCode: string): ApiAdventureCharacter {
@@ -438,6 +515,7 @@ function CompletionStage({
   earnedItemsCount,
   earnedItemIndex,
   earnedChest,
+  earnedChestsCount,
   onNext,
   style,
 }: {
@@ -448,6 +526,7 @@ function CompletionStage({
   earnedItemsCount: number;
   earnedItemIndex: number;
   earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
+  earnedChestsCount: number;
   onNext: () => void;
   style: CSSProperties;
 }) {
@@ -466,6 +545,7 @@ function CompletionStage({
             <div className={styles.completionSummaryGrid}>
               <span>{earnedChest.phase_score}%</span>
               <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
+              {earnedChestsCount > 1 ? <span>x{earnedChestsCount}</span> : null}
             </div>
           ) : null}
           <div className={styles.stars}>
@@ -493,6 +573,7 @@ function CompletionStage({
             <div className={styles.chestMeta}>
               <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
               <span>{earnedChest.phase_score}%</span>
+              {earnedChestsCount > 1 ? <span>x{earnedChestsCount}</span> : null}
             </div>
           ) : null}
           <small>{STRINGS.adventure.chestFoundHint}</small>

@@ -120,6 +120,7 @@ export interface ApiUserChest {
   id: number;
   phase_number: number;
   chapter_slug: string;
+  reward_slot: number;
   chest_tier: ItemRarity;
   phase_score: number;
   status: "stored" | "opening" | "ready" | "claimed" | "discarded";

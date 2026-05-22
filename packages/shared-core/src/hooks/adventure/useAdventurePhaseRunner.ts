@@ -38,6 +38,7 @@ export function useAdventurePhaseRunner({
   const [earnedItems, setEarnedItems] = useState<EarnedItemData[]>([]);
   const [earnedItemIndex, setEarnedItemIndex] = useState(0);
   const [earnedChest, setEarnedChest] = useState<ApiUserChest | null>(null);
+  const [earnedChests, setEarnedChests] = useState<ApiUserChest[]>([]);
   const [serverWords, setServerWords] = useState<string[]>([]);
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function useAdventurePhaseRunner({
     setEarnedItems([]);
     setEarnedItemIndex(0);
     setEarnedChest(null);
+    setEarnedChests([]);
     setServerWords([]);
 
     adventureService.getSections(phaseId)
@@ -79,31 +81,11 @@ export function useAdventurePhaseRunner({
       const result = await adventureService.completePhase(phaseId, Math.max(0, 100 - finalMistakes * 5), { mistakes: finalMistakes });
       setServerWords(result.key_words ?? []);
       const directItems = result.earned_items?.length ? result.earned_items : result.earned_item ? [result.earned_item] : [];
+      const directChests = result.earned_chests?.length ? result.earned_chests : result.earned_chest ? [result.earned_chest] : [];
       setEarnedItems(directItems);
       setEarnedItemIndex(0);
-      setEarnedChest(result.earned_chest ?? null);
-      try {
-        const chest = await adventureService.openPhaseChest(phaseId);
-        if (chest.stored_chest) setEarnedChest(chest.stored_chest);
-        const chestItem = chest.earned_item;
-        if (chestItem) {
-          setEarnedItems((current) => [
-            ...current,
-            {
-              slug: chestItem.slug,
-              emoji: chestItem.emoji,
-              name: chestItem.name,
-              lore: chestItem.lore,
-              rarity: chestItem.rarity,
-              action: chestItem.action,
-              source_character_name: chestItem.source_character_name,
-              source_phase_number: chestItem.source_phase_number,
-            },
-          ]);
-        }
-      } catch {
-        // Some phases do not have a chest.
-      }
+      setEarnedChests(directChests);
+      setEarnedChest(directChests[0] ?? null);
     } catch {
       // Keep the local completion flow available even if the reward call fails.
     }
@@ -153,6 +135,7 @@ export function useAdventurePhaseRunner({
     earnedItems,
     earnedItemIndex,
     earnedChest,
+    earnedChests,
     wordsToShow,
     completeSection,
     nextStage,

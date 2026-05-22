@@ -31,13 +31,14 @@ const PATH_D =
 const SEASON_HEIGHT = 2120;
 
 export function AdventureMapScreen() {
-  const { goal } = useActiveGoal();
+  const { goal, isLoading: goalLoading } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
   const { chapters, isLoading, error, jumpToPhase } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
   const [entry, setEntry] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; rect: DOMRect | null } | null>(null);
 
+  if (goalLoading && !goal) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (isLoading) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (error) return <State message={error} style={themeStyle} />;
   if (chapters.length === 0) return <State message={STRINGS.adventure.empty} style={themeStyle} />;

@@ -88,7 +88,7 @@ class UserSkillMasteryAdmin(admin.ModelAdmin):
 
 @admin.register(UserChest)
 class UserChestAdmin(admin.ModelAdmin):
-    list_display = ["user", "chapter", "phase", "chest_tier", "status", "unlock_at", "earned_item"]
+    list_display = ["user", "chapter", "phase", "reward_slot", "chest_tier", "status", "unlock_at", "earned_item"]
     list_filter = ["chapter", "chest_tier", "status"]
 
 

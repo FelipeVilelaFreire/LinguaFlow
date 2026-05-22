@@ -16,7 +16,7 @@ bats\dev.bat
 - installs the new `mobile` Expo app
 - installs and builds the new `admin` app
 - runs `python manage.py check`, `makemigrations`, and `migrate`
-- optionally opens `bats\backend\setup.bat` to seed ES/IT/DE
+- optionally opens `bats\backend\setup.bat` to validate Adventure seeds and seed ES/IT/DE
 - installs `frontend-web` only as the temporary legacy app for QA comparison
 
 Backend-specific helpers live under `bats\backend\`:
@@ -32,6 +32,12 @@ bats\backend\tts.bat
 staff account through `python manage.py ensure_dev_superuser`. It defaults to
 `admin` / `admin123` for local development unless the
 `DJANGO_SUPERUSER_*` environment variables are set first.
+
+`bats\backend\setup.bat` now runs
+`python manage.py validate_adventure_seed_language` before seeding. Adventure
+seed structure is documented in `docs\architecture\adventure-seeds.md`; keep
+catalog data split by language into scenarios, phrases, phase metadata,
+characters and items.
 
 Do not add new automation under `backend\bats`; `bats\` is the single automation root.
 

@@ -19,29 +19,20 @@
 
 .topbar {
   align-items: center;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--adventure-bg-from) 92%, transparent), color-mix(in srgb, var(--adventure-bg-from) 74%, transparent)),
-    var(--adventure-surface-mid);
-  backdrop-filter: blur(18px);
+  background: transparent;
   display: grid;
   flex: 0 0 auto;
   gap: var(--spacing-sm);
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  min-height: 64px;
-  padding: 12px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));
+  min-height: 60px;
+  padding: 12px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   position: relative;
   z-index: 2;
 }
 
 .topbar::after {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--adventure-gold) 36%, transparent), transparent);
-  bottom: 0;
   content: "";
-  height: 1px;
-  left: 18px;
-  opacity: 0.55;
-  position: absolute;
-  right: 18px;
+  display: none;
 }
 
 .topbar button,
@@ -65,7 +56,9 @@
   border: 1px solid var(--adventure-border-faint);
   border-radius: var(--radius-full);
   color: var(--adventure-parchment);
-  min-height: 38px;
+  min-height: 36px;
+  padding: 0;
+  width: 36px;
 }
 
 .topbar button:first-child {
@@ -87,6 +80,13 @@
   text-align: center;
 }
 
+.headerActions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-self: end;
+}
+
 .audioButton,
 .avatarButton {
   align-items: center;
@@ -95,7 +95,21 @@
 }
 
 .audioButton {
-  width: 44px;
+  height: 36px;
+  width: 36px;
+}
+
+.topbar .recapButton {
+  align-items: center;
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  display: inline-flex;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  width: auto;
 }
 
 .avatarButton {
@@ -143,21 +157,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px clamp(14px, 4vw, 42px) 22px;
+  padding: 4px clamp(14px, 4vw, 42px) 16px;
   scroll-padding-bottom: 160px;
 }
 
 .chat::before {
-  align-self: center;
-  background: linear-gradient(90deg, transparent, var(--adventure-border-faint), transparent);
   content: "";
-  height: 1px;
-  max-width: 680px;
-  opacity: 0.5;
-  width: 100%;
+  display: none;
 }
 
 .scene,
@@ -174,7 +183,7 @@
   border-radius: var(--radius-sm);
   max-width: min(820px, 92%);
   padding: 16px;
-  animation: entryIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: entryIn 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .scene {
@@ -195,11 +204,15 @@
   background: color-mix(in srgb, var(--adventure-surface) 86%, transparent);
   border: 1px solid var(--adventure-border-faint);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
-  width: min(760px, 92%);
+  width: min(760px, 94%);
 }
 
 .narrative {
-  border-left: 3px solid var(--adventure-gold);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--adventure-text-on-bg);
 }
 
 .narrative p {
@@ -231,14 +244,20 @@
 
 .npc {
   align-self: flex-start;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--adventure-gold) 8%, transparent), transparent 58%),
-    var(--adventure-surface);
-  border: 1px solid var(--adventure-border-faint);
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.18);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   display: flex;
   gap: var(--spacing-md);
   margin-left: clamp(0px, 3vw, 36px);
+  padding: 0;
+}
+
+.npc > div {
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: 18px 18px 18px 4px;
+  padding: 12px 14px;
 }
 
 .npc strong {
@@ -277,6 +296,7 @@
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--adventure-node-active) 74%, var(--adventure-gold)), color-mix(in srgb, var(--adventure-node-active) 62%, #000 8%));
   border: 1px solid var(--adventure-border-faint);
+  border-radius: 18px 18px 4px 18px;
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.14);
   color: var(--adventure-cta-text);
   margin-right: clamp(0px, 3vw, 36px);
@@ -365,8 +385,7 @@
 
 .footer {
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.48)),
-    var(--adventure-surface-mid);
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.52));
   border-top: 1px solid var(--adventure-border-faint);
   box-shadow: 0 -18px 44px rgba(0, 0, 0, 0.18);
   flex: 0 0 auto;
@@ -378,6 +397,8 @@
 .footer > button {
   min-height: 56px;
   width: 100%;
+  border-radius: 16px;
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--adventure-gold) 14%, transparent);
 }
 
 .choiceGrid {
@@ -486,10 +507,16 @@
   border: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   justify-content: center;
-  padding: 24px;
+  padding: 24px 24px 94px;
   text-align: center;
+}
+
+.summaryOverlay {
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 24px 18px 94px;
 }
 
 .summaryOverlay button,
@@ -503,6 +530,34 @@
   font-weight: var(--font-weight-bold);
   min-height: 48px;
   padding: 0 18px;
+}
+
+.summaryFooter {
+  bottom: 24px;
+  left: 16px;
+  position: absolute;
+  right: 16px;
+}
+
+.summaryFooter button {
+  min-height: 56px;
+  width: 100%;
+}
+
+.summaryScroll {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  overflow-y: auto;
+  padding: 10px 0 8px;
+  width: 100%;
+}
+
+.summaryHero {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .summaryOverlay p,
@@ -536,6 +591,115 @@
   width: 80px;
 }
 
+.summaryBlock {
+  background: color-mix(in srgb, var(--adventure-surface) 88%, transparent);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.22);
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  text-align: left;
+}
+
+.summaryBlock h2 {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  letter-spacing: 0;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.summaryCharacterGrid,
+.summaryWordGrid,
+.summaryItemGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.summaryCharacterGrid {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.summaryCharacterCard,
+.summaryWordCard,
+.summaryItemCard {
+  align-items: center;
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-sm);
+  color: var(--adventure-parchment);
+  display: flex;
+  gap: 10px;
+  min-height: 62px;
+  padding: 10px;
+}
+
+.summaryCharacterCard {
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.summaryWordCard > span,
+.summaryItemCard > span {
+  align-items: center;
+  background: var(--adventure-gold-soft);
+  border: 1px solid var(--adventure-gold);
+  border-radius: var(--radius-full);
+  color: var(--adventure-gold);
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-black);
+  height: 42px;
+  justify-content: center;
+  width: 42px;
+}
+
+.summaryItemCard > span {
+  font-size: 24px;
+}
+
+.summaryWordCard div,
+.summaryItemCard div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.summaryWordCard strong,
+.summaryItemCard strong,
+.summaryCharacterCard strong {
+  color: var(--adventure-parchment);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryWordCard small,
+.summaryItemCard small {
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryWordCard em {
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.26);
+  border-radius: var(--radius-full);
+  color: #bbf7d0;
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+  margin-left: auto;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+
 .sceneOverlay {
   cursor: pointer;
   width: 100%;
@@ -560,21 +724,28 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow-y: auto;
   padding: 56px 24px 24px;
 }
 
-.recapOverlay p {
+.recapEyebrow {
   color: var(--adventure-gold);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
 }
 
-.recapOverlay h1 {
+.recapStory {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.recapStory p {
   color: var(--adventure-parchment);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-base);
   line-height: 1.8;
-  white-space: pre-line;
+  margin: 0;
 }
 
 .recapNow {

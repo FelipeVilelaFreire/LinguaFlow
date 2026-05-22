@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import type { Href } from "expo-router";
-import { STRINGS, useActiveGoal } from "@linguaflow/shared-core";
+import { STRINGS, getAdventureColors, useActiveGoal } from "@linguaflow/shared-core";
 import { ScrollView, Text, View } from "react-native";
 import { AdventureTransitionButton } from "@/src/components/features/adventure";
 import { styles } from "./AdventureScreen.styles";
@@ -18,9 +18,10 @@ const SHORTCUTS = [
 export function AdventureScreen() {
   const { goal } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
+  const theme = getAdventureColors(langCode, "dark");
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.bgFrom }]} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>{STRINGS.adventure.title}</Text>
         <Text style={styles.title}>{STRINGS.adventure.hubTitle}</Text>

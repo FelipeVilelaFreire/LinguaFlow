@@ -1,0 +1,68 @@
+import { useCallback, useState } from "react";
+import { STRINGS } from "../../constants/strings";
+import { adventureService } from "../../services/adventureService";
+import type { ApiUserChest, ApiUserInventoryItem } from "../../types/adventure";
+
+export type AdventureCollectionActionTarget =
+  | { type: "inventory"; item: ApiUserInventoryItem }
+  | { type: "chest"; chest: ApiUserChest };
+
+export function getAdventureCollectionActionState(target: AdventureCollectionActionTarget | null, busy = false) {
+  if (!target) {
+    return { disabled: true, label: "", errorLabel: STRINGS.adventure.actionError };
+  }
+
+  if (target.type === "inventory") {
+    return {
+      disabled: busy || target.item.is_used,
+      label: target.item.is_used ? STRINGS.adventure.itemAlreadyUsed : STRINGS.adventure.useItem,
+      errorLabel: STRINGS.adventure.actionError,
+    };
+  }
+
+  const { chest } = target;
+  return {
+    disabled: busy || chest.status === "claimed" || (chest.status !== "stored" && !chest.is_ready),
+    label: chest.status === "claimed"
+      ? STRINGS.adventure.chestAlreadyClaimed
+      : chest.is_ready
+        ? STRINGS.adventure.claimChest
+        : chest.status === "stored"
+          ? STRINGS.adventure.startChest
+          : STRINGS.adventure.chestsOpeningMetric,
+    errorLabel: STRINGS.adventure.actionError,
+  };
+}
+
+export function useAdventureCollectionAction({
+  onRefresh,
+  onDone,
+}: {
+  onRefresh: () => Promise<void>;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = useCallback(async (target: AdventureCollectionActionTarget) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (target.type === "inventory") {
+        await adventureService.useInventoryItem(target.item.id);
+      } else if (target.chest.is_ready) {
+        await adventureService.claimChest(target.chest.id);
+      } else {
+        await adventureService.startChest(target.chest.id);
+      }
+      await onRefresh();
+      onDone();
+    } catch {
+      setError(STRINGS.adventure.actionError);
+    } finally {
+      setBusy(false);
+    }
+  }, [onDone, onRefresh]);
+
+  return { busy, error, run };
+}

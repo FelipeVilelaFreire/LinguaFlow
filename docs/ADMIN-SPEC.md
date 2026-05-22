@@ -78,6 +78,53 @@ Current foundation:
   payback, runway and validation next steps.
 - System: Django app map and endpoint maturity.
 
+Sidebar decision: 2026-05-22
+
+- The sidebar is an operational map, not a raw database table of contents.
+- Keep five persistent groups: Overview, Operations, Content, Strategy and
+  System.
+- Top-level items must be modules an admin would intentionally open during
+  daily work: dashboard, learners, areas/goals, progress, catalog, study,
+  adventure, business model, system and account.
+- Entity-level concepts such as lessons, phrases, chapters, phases, sections,
+  characters, skills, items, chests, SRS rows and favorites belong inside their
+  parent module as tabs, tables, detail drawers or CRUD flows.
+- The sidebar may show future modules only when the page clearly labels missing
+  backend endpoints as planned. Do not make unfinished operational powers look
+  complete.
+
+Approved sidebar:
+
+| Group | Items | Purpose |
+|---|---|---|
+| Overview | Dashboard | Command center for product health and next actions. |
+| Operations | Users, Areas/goals, Progress | Support learners, inspect routines and diagnose blocked progress. |
+| Content | Catalog, Study, Adventure | Manage the language content, study structure and adventure content graph. |
+| Strategy | Business model | Inspect assumptions, runway, pricing and validation signals. |
+| System | System, Account | Check backend maturity, endpoint health and admin session/access. |
+
+Admin action backlog:
+
+| Module | Useful admin actions | Backend owner |
+|---|---|---|
+| Users | inspect user, create staff user, deactivate/reactivate, reset password, view support context | `backend/apps/accounts/**` |
+| Areas/goals | inspect active goal, edit routine, switch active state, review language path coverage | `backend/apps/goals/**` |
+| Catalog | create/edit language, scenario and phrase records; inspect phrase coverage and missing translations | `backend/apps/learning/**` |
+| Study | create/edit modules, lessons and study days; attach phrases/video readiness; reorder lessons | `backend/apps/learning/**` |
+| Adventure | create/edit chapters, phases, sections, NPCs, skills, items and chests; inspect rewards and gates | `backend/apps/adventure/**` |
+| Progress | inspect completions, SRS, favorites, mastery and streaks; identify blocked learners | `backend/apps/progress/**` |
+| Business model | edit assumptions, compare pessimistic/realistic/optimistic scenarios, track validation evidence | Django billing/finance models when they exist |
+| System | inspect endpoint maturity, seed health, content integrity and audit events | owning Django app per endpoint |
+
+CRUD boundary:
+
+- Admin forms can orchestrate create/edit flows, but Django owns validation,
+  permissions and persistence.
+- A future form builder should be config-driven under `admin/src/admin/apps/**`
+  and must not encode content integrity rules only in React.
+- Until write endpoints exist, action buttons should be disabled or labeled as
+  planned instead of silently faking mutations.
+
 Future modules:
 
 - Content integrity checks.

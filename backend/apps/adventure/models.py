@@ -337,6 +337,7 @@ class UserChest(models.Model):
     user          = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="adventure_chests", on_delete=models.CASCADE)
     phase         = models.ForeignKey(AdventurePhase, related_name="user_chests", on_delete=models.CASCADE)
     chapter       = models.ForeignKey(AdventureChapter, related_name="user_chests", on_delete=models.CASCADE)
+    reward_slot   = models.PositiveSmallIntegerField(default=1)
     chest_tier    = models.CharField(max_length=10, choices=AdventurePhase.CHEST_TIER_CHOICES)
     phase_score   = models.PositiveIntegerField(default=0)
     status        = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_STORED)
@@ -348,8 +349,8 @@ class UserChest(models.Model):
     claimed_at    = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = ("user", "phase")
-        ordering = ["status", "unlock_at", "created_at"]
+        unique_together = ("user", "phase", "reward_slot")
+        ordering = ["status", "unlock_at", "created_at", "reward_slot"]
 
     @property
     def is_ready(self):

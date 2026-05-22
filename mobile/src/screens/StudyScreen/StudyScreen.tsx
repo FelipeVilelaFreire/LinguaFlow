@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { STRINGS, adventureService, contentService } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, Phrase, Scenario, StudyLesson, StudyModule, StudySessionData } from "@linguaflow/shared-core";
-import { useStudySessionRunner } from "@linguaflow/shared-core/hooks/study";
+import { useFavoritePhraseAction, useStudySessionRunner } from "@linguaflow/shared-core/hooks/study";
 import { AdventureTransitionButton } from "@/src/components/features/adventure";
 import { styles } from "./StudyScreen.styles";
 
@@ -280,6 +280,8 @@ function AdvancedLessonRow({ lesson, status, index, onStart }: { lesson: StudyLe
 }
 
 function ScenariosPanel({ loading, phrases, scenarios, selectedScenario, onSelectScenario }: { loading: boolean; phrases: Phrase[]; scenarios: Scenario[]; selectedScenario: string | null; onSelectScenario: (slug: string) => void }) {
+  const { favoritePhrase, pendingPhraseId } = useFavoritePhraseAction();
+
   return (
     <View style={styles.scenarios}>
       <View style={styles.scenarioGrid}>
@@ -304,7 +306,7 @@ function ScenariosPanel({ loading, phrases, scenarios, selectedScenario, onSelec
                 <Text style={styles.phraseTarget}>{phrase.target_text}</Text>
                 <Text style={styles.phraseSource}>{phrase.source_text}</Text>
               </View>
-              <Pressable style={styles.favoriteButton} onPress={() => contentService.favoritePhrase(phrase.id)}>
+              <Pressable disabled={pendingPhraseId === phrase.id} style={styles.favoriteButton} onPress={() => favoritePhrase(phrase.id)}>
                 <Text style={styles.favoriteText}>+</Text>
               </Pressable>
             </View>

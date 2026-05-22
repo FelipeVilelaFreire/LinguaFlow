@@ -1,8 +1,8 @@
-﻿import { AntDesign, Feather } from "@expo/vector-icons";
+import { AntDesign, Feather } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { COLORS, STRINGS, authService, contentService, getFlagImage, getStudyAreaTheme, notifyActiveGoalChanged } from "@linguaflow/shared-core";
 import type { Goal, HistoryMonth, User } from "@linguaflow/shared-core";
 import {
@@ -46,6 +46,7 @@ export function ProfileScreen() {
   }
 
   function upsertGoal(goal: Goal) {
+    if (goal.is_active) notifyActiveGoalChanged(goal);
     setGoals((current) => {
       const normalized = goal.is_active ? current.map((item) => ({ ...item, is_active: item.id === goal.id })) : current;
       return normalized.some((item) => item.id === goal.id)
@@ -62,7 +63,6 @@ export function ProfileScreen() {
         new Promise((resolve) => setTimeout(resolve, 920)),
       ]);
       upsertGoal(updated);
-      notifyActiveGoalChanged(updated);
     } finally {
       setTimeout(() => setSwitchingGoal(null), 260);
     }
@@ -75,6 +75,7 @@ export function ProfileScreen() {
       is_active: result.current_goal?.id === item.id ? true : item.is_active,
     })));
     if (result.current_goal) upsertGoal(result.current_goal);
+    else notifyActiveGoalChanged(null);
     setModal(null);
     setSelectedGoal(null);
   }
@@ -128,7 +129,7 @@ export function ProfileScreen() {
               <LangFlag code={goal.target_language?.code ?? ""} />
               <View style={styles.areaText}>
                 <Text style={styles.areaTitle}>{languageName(goal)}</Text>
-                <Text style={styles.areaDetail}>{goal.source_language?.code} {"->"} {goal.target_language?.code} Â· {goal.target_level}</Text>
+                <Text style={styles.areaDetail}>{goal.source_language?.code} {"->"} {goal.target_language?.code} - {goal.target_level}</Text>
               </View>
               <Pressable
                 style={[styles.useButton, { backgroundColor: getStudyAreaTheme(goal).primary }, switchingGoal ? styles.disabledButton : null]}
@@ -194,20 +195,22 @@ function AreaSwitchTransition({ goal }: { goal: Goal }) {
   const targetCode = goal.target_language?.code ?? theme.code;
 
   return (
-    <View style={[styles.switchOverlay, { backgroundColor: theme.page }]}>
-      <View style={styles.switchPanel}>
-        <Text style={[styles.switchBadge, { backgroundColor: theme.primarySoft, color: theme.primaryDark }]}>{STRINGS.profile.switchingArea}</Text>
-        <View style={[styles.switchLogoWrap, { borderColor: theme.primarySoft }]}>
-          <Image source={LOGO} style={styles.switchLogo} resizeMode="contain" accessibilityLabel={STRINGS.app.name} />
-          <View style={styles.switchFlagWrap}><LangFlag code={targetCode} large /></View>
-        </View>
-        <Text style={styles.switchTitle}>{STRINGS.profile.switchAreaTitle(languageName(goal))}</Text>
-        <Text style={styles.switchDetail}>{STRINGS.profile.switchAreaDetail}</Text>
-        <View style={styles.switchBar}>
-          <View style={[styles.switchBarFill, { backgroundColor: theme.primary }]} />
+    <Modal animationType="fade" transparent visible>
+      <View style={[styles.switchOverlay, { backgroundColor: theme.primary }]}>
+        <View style={styles.switchPanel}>
+          <Text style={styles.switchBadge}>{STRINGS.profile.switchingArea}</Text>
+          <View style={styles.switchLogoWrap}>
+            <Image source={LOGO} style={styles.switchLogo} resizeMode="contain" accessibilityLabel={STRINGS.app.name} />
+            <View style={styles.switchFlagWrap}><LangFlag code={targetCode} large /></View>
+          </View>
+          <Text style={styles.switchTitle}>{STRINGS.profile.switchAreaTitle(languageName(goal))}</Text>
+          <Text style={styles.switchDetail}>{STRINGS.profile.switchAreaDetail}</Text>
+          <View style={styles.switchBar}>
+            <View style={styles.switchBarFill} />
+          </View>
         </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
@@ -304,7 +307,7 @@ function ActiveGoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
       <View style={styles.divider} />
       <View style={styles.routineRow}>
         <Feather name="clock" size={14} color={COLORS.gray400} />
-        <Text style={styles.routineText}>{formatDays(goal.study_weekdays)} Â· {formatMinutes(goal.session_minutes)}</Text>
+        <Text style={styles.routineText}>{formatDays(goal.study_weekdays)} - {formatMinutes(goal.session_minutes)}</Text>
         <Pressable onPress={onEdit}><Text style={[styles.linkText, { color: theme.primary }]}>{STRINGS.profile.editRoutine}</Text></Pressable>
       </View>
     </View>

@@ -3,13 +3,15 @@
 import {
   STRINGS,
   authService,
+  contentService,
   getStudyAreaTheme,
   getStudyAreaThemeVars,
+  notifyActiveGoalChanged,
   ROUTES,
   useActiveGoal,
 } from "@linguaflow/shared-core";
-import type { User } from "@linguaflow/shared-core";
-import { BookMarked, BookOpen, ChevronDown, ChevronRight, CircleUser, Flame, LayoutDashboard, LogOut, Swords } from "lucide-react";
+import type { Goal, User } from "@linguaflow/shared-core";
+import { BookMarked, BookOpen, Check, ChevronDown, ChevronRight, CircleUser, Flame, LayoutDashboard, LogOut, Plus, Swords, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -27,16 +29,47 @@ const NAV_ITEMS = [
 
 const PUBLIC_PATHS = new Set<string>([ROUTES.login, ROUTES.onboarding]);
 
+type ShellMode = "default" | "immersive-mobile" | "immersive-all";
+
+function getShellMode(pathname: string): ShellMode {
+  if (PUBLIC_PATHS.has(pathname)) return "immersive-all";
+  if (pathname.startsWith(`${ROUTES.adventure}/`)) return "immersive-all";
+  return "default";
+}
+
+function getContentClass(pathname: string, isAdventureEntry: boolean) {
+  if (isAdventureEntry) return styles.adventureContent;
+  if (pathname === ROUTES.account) return styles.profileContent;
+  if (pathname === ROUTES.history) return styles.historyContent;
+  if (pathname === ROUTES.vocabulary) return styles.vocabularyContent;
+  if (pathname === ROUTES.study) return styles.studyContent;
+  if (pathname === ROUTES.home) return styles.homeContent;
+  return "";
+}
+
+function getGoalLanguageName(goal: Goal) {
+  if (!goal.target_language) return STRINGS.home.noActiveArea;
+  return goal.target_language.code
+    ? STRINGS.languages[goal.target_language.code as keyof typeof STRINGS.languages] ?? goal.target_language.name
+    : goal.target_language.name;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [areaModalOpen, setAreaModalOpen] = useState(false);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [goalsLoading, setGoalsLoading] = useState(false);
+  const [switchingGoal, setSwitchingGoal] = useState<Goal | null>(null);
   const { goal } = useActiveGoal();
 
-  const isPublic = PUBLIC_PATHS.has(pathname);
+  const shellMode = getShellMode(pathname);
+  const isPublic = shellMode === "immersive-all" && PUBLIC_PATHS.has(pathname);
   const isAdventureEntry = pathname === ROUTES.adventure;
-  const isImmersive = pathname.startsWith(`${ROUTES.adventure}/`);
+  const isImmersive = shellMode === "immersive-all";
+  const hideMobileChrome = shellMode === "immersive-mobile";
 
   useEffect(() => {
     if (isPublic || isImmersive) {
@@ -49,13 +82,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       setLoading(true);
       try {
         const nextUser = await authService.me();
-        if (!cancelled) {
-          setUser(nextUser);
-        }
+        if (!cancelled) setUser(nextUser);
       } catch {
-        if (!cancelled) {
-          setUser(null);
-        }
+        if (!cancelled) setUser(null);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -70,8 +99,38 @@ export function AppShell({ children }: { children: ReactNode }) {
   const theme = useMemo(() => getStudyAreaTheme(goal), [goal]);
   const themeVars = getStudyAreaThemeVars(theme) as CSSProperties;
   const currentLevel = goal?.current_level && goal.current_level !== "NONE" ? goal.current_level : null;
+  const contentClass = getContentClass(pathname, isAdventureEntry);
 
   if (isPublic || isImmersive) return <>{children}</>;
+
+  async function openAreaModal() {
+    setAreaModalOpen(true);
+    setGoalsLoading(true);
+    try {
+      setGoals(await contentService.listGoals());
+    } finally {
+      setGoalsLoading(false);
+    }
+  }
+
+  async function activateGoal(nextGoal: Goal) {
+    if (nextGoal.id === goal?.id) {
+      setAreaModalOpen(false);
+      return;
+    }
+    setSwitchingGoal(nextGoal);
+    try {
+      const [updatedGoal] = await Promise.all([
+        contentService.activateGoal(nextGoal.id),
+        new Promise((resolve) => window.setTimeout(resolve, 720)),
+      ]);
+      setGoals((current) => current.map((item) => ({ ...item, is_active: item.id === updatedGoal.id })));
+      notifyActiveGoalChanged(updatedGoal);
+      setAreaModalOpen(false);
+    } finally {
+      window.setTimeout(() => setSwitchingGoal(null), 220);
+    }
+  }
 
   function logout() {
     authService.logout();
@@ -79,18 +138,58 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={styles.shell} style={themeVars}>
+    <div className={`${styles.shell} ${hideMobileChrome ? styles.hideMobileChrome : ""}`} style={themeVars}>
       <header className={styles.mobileHeader}>
-        <button className={styles.mobileBrand} type="button">
+        <button className={styles.mobileBrand} onClick={openAreaModal} type="button">
           <span className={styles.mobileIcon}><Flame size={16} /></span>
           <span className={styles.mobileText}>
-          <img alt={STRINGS.app.name} className={styles.logo} src="/lang-plus.svg" />
-          <span>{goal ? theme.label : STRINGS.app.subtitle}</span>
+            <img alt={STRINGS.app.name} className={styles.logo} src="/lang-plus.svg" />
+            <span>{goal ? theme.label : STRINGS.app.subtitle}</span>
           </span>
           {currentLevel ? <small>{currentLevel}</small> : null}
           <ChevronDown size={14} />
         </button>
       </header>
+
+      {areaModalOpen ? (
+        <div className={styles.mobileAreaOverlay} onClick={() => setAreaModalOpen(false)}>
+          <section className={styles.mobileAreaPanel} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.mobileAreaHeader}>
+              <div>
+                <strong>{STRINGS.profile.activeCourse}</strong>
+                <span>{goal ? theme.label : STRINGS.home.noActiveArea}</span>
+              </div>
+              <button aria-label={STRINGS.profile.close} className={styles.mobileAreaIconButton} onClick={() => setAreaModalOpen(false)} type="button">
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className={styles.mobileAreaList}>
+              {goalsLoading ? <p className={styles.mobileAreaState}>{STRINGS.profile.loading}</p> : null}
+              {!goalsLoading && goals.length === 0 ? <p className={styles.mobileAreaState}>{STRINGS.home.noActiveAreaDetail}</p> : null}
+              {!goalsLoading ? goals.map((item) => {
+                const active = item.id === goal?.id || item.is_active;
+                const itemLevel = item.current_level && item.current_level !== "NONE" ? item.current_level : item.target_level;
+                return (
+                  <button className={active ? styles.activeMobileArea : styles.mobileAreaOption} disabled={switchingGoal !== null} key={item.id} onClick={() => activateGoal(item)} type="button">
+                    {item.target_language?.code ? <LangFlag code={item.target_language.code} size="sm" /> : <span className={styles.areaDot} />}
+                    <span className={styles.mobileAreaText}>
+                      <strong>{getGoalLanguageName(item)}</strong>
+                      <small>{STRINGS.profile.progressComplete(item.progress_percent)} - {itemLevel}</small>
+                    </span>
+                    {active ? <Check size={16} /> : <span>{STRINGS.profile.useArea}</span>}
+                  </button>
+                );
+              }) : null}
+            </div>
+
+            <Link className={styles.mobileAreaManage} href={ROUTES.account} onClick={() => setAreaModalOpen(false)}>
+              <Plus size={16} />
+              <span>{STRINGS.profile.addArea}</span>
+            </Link>
+          </section>
+        </div>
+      ) : null}
 
       <aside className={styles.sidebar}>
         <div className={styles.sidebarTop}>
@@ -111,13 +210,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className={styles.sidebarFooter}>
-          <Link className={styles.areaButton} href={ROUTES.account}>
+          <button className={styles.areaButton} onClick={openAreaModal} type="button">
             {goal?.target_language?.code ? <LangFlag code={goal.target_language.code} size="sm" /> : <span className={styles.areaDot} />}
             <span>
               <strong>{goal ? theme.label : STRINGS.home.headline}</strong>
-              <small>{goal ? `${goal.progress_percent}%${currentLevel ? ` · ${currentLevel}` : ""}` : STRINGS.app.subtitle}</small>
+              <small>{goal ? `${goal.progress_percent}%${currentLevel ? ` - ${currentLevel}` : ""}` : STRINGS.app.subtitle}</small>
             </span>
-          </Link>
+            <ChevronDown size={14} />
+          </button>
 
           <div className={styles.userRow}>
             <span className={styles.avatar}>{user?.username?.charAt(0).toUpperCase() ?? "?"}</span>
@@ -130,7 +230,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <main className={`${styles.main} ${isAdventureEntry ? styles.adventureMain : ""}`}>
-        <div className={`${styles.content} ${isAdventureEntry ? styles.adventureContent : ""}`}>{children}</div>
+        <div className={`${styles.content} ${contentClass}`}>{children}</div>
       </main>
 
       <nav className={styles.bottomNav}>
@@ -144,7 +244,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+
+      {switchingGoal ? <AreaSwitchTransition goal={switchingGoal} /> : null}
     </div>
   );
 }
 
+function AreaSwitchTransition({ goal }: { goal: Goal }) {
+  const theme = getStudyAreaTheme(goal);
+  const themeVars = getStudyAreaThemeVars(theme) as CSSProperties;
+  const targetCode = goal.target_language?.code ?? theme.code;
+
+  return (
+    <section aria-live="polite" className={styles.switchOverlay} style={themeVars}>
+      <div className={styles.switchPanel}>
+        <span className={styles.switchBadge}>{STRINGS.profile.switchingArea}</span>
+        <div className={styles.switchLogoWrap}>
+          <img alt={STRINGS.app.name} className={styles.switchLogo} src="/lang-plus.svg" />
+          <LangFlag code={targetCode} size="lg" className={styles.switchFlag} />
+        </div>
+        <h2>{STRINGS.profile.switchAreaTitle(getGoalLanguageName(goal))}</h2>
+        <p>{STRINGS.profile.switchAreaDetail}</p>
+        <div className={styles.switchBar}><span /></div>
+      </div>
+    </section>
+  );
+}

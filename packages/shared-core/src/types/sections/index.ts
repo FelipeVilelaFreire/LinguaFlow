@@ -59,7 +59,7 @@ export type SectionStep =
   | { kind: "reveal"; phrase: string; meaning: string; note?: string }
   | { kind: "pattern"; parts: Array<{ text: string; isKey: boolean }>; example: string; translation: string; note: string }
   | { kind: "vocab_list"; items: Array<{ target: string; native: string }> }
-  | { kind: "multiple_choice"; question: string; options: Array<{ id: string; text: string }>; correct: string; explanation?: string; word_id?: string; target?: string; native?: string; tier?: WordTier; npc?: string; npc_reaction?: string; npc_reaction_audio_url?: string }
+  | { kind: "multiple_choice"; question: string; options: Array<{ id: string; text: string }>; correct: string; explanation?: string; word_id?: string; target?: string; native?: string; tier?: WordTier; npc?: string; npc_reaction?: string; npc_reaction_audio_url?: string; reward_item_slug?: string }
   | { kind: "fill_blank"; prompt: string; answer: string; word_id?: string; target?: string; native?: string }
   | { kind: "translate"; source: string; answer: string; word_id?: string; target?: string; native?: string }
   | { kind: "write_word"; prompt: string; word_id: string; answer: string; tier: Extract<WordTier, "diamante" | "esmeralda">; hint?: string; target?: string; native?: string }

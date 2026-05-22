@@ -79,11 +79,18 @@ Render-only rule:
 5. If the behavior already exists in `frontend-web/`, inspect it first.
 6. If adding visible text, add it to all string locale files first.
 
+Adventure seed exception: narrative/story copy inside
+`backend/apps/adventure/seeds/**` is product content and stays in the seed data.
+Before editing Adventure seeds, read
+`docs/architecture/adventure-seeds.md`; do not move seed story copy to
+`STRINGS.*`, and do not put reward/chest/SRS/runtime rules inside seed files.
+
 ## Where Code Goes
 
 | Kind of change | Location |
 |---|---|
 | Business rules, authz, persistence, seeds | `backend/apps/**` |
+| Adventure seed architecture | `docs/architecture/adventure-seeds.md` |
 | Domain types | `packages/shared-core/src/types/**` |
 | API services | `packages/shared-core/src/services/**` |
 | Cross-platform state/flow/form logic | `packages/shared-core/src/hooks/**` |
@@ -94,6 +101,25 @@ Render-only rule:
 | Mobile render | `mobile/app/**`, `mobile/src/screens/**`, `mobile/src/components/**` |
 | Admin render/config | `admin/src/admin/**` |
 | Legacy reference | `frontend-web/**` |
+
+## Responsive Shell Contract
+
+Logged-in learner screens must preserve navigation context unless the route is a focused internal flow.
+
+Use these shell modes:
+
+| Mode | Meaning | Examples |
+|---|---|---|
+| `default` | Normal app frame. Web desktop keeps sidebar/menu; web mobile keeps the app mobile chrome; Expo root screens keep tabs/header. | Home, adventure entry, study home, vocabulary, profile overview, history overview. |
+| `immersive-mobile` | Keep web desktop sidebar/menu, but hide mobile web chrome and use a focused screen header/footer on web mobile and Expo mobile. | Edit profile, add/edit study area, edit routine, history detail/month drilldown, focused study detail flows. |
+| `immersive-all` | Hide the normal app frame on every platform because the feature owns the whole experience. | Adventure runner, study/exercise runner, cinematic/transition flows, blocking onboarding/auth flows. |
+
+Rules:
+
+- Do not remove the desktop sidebar/menu from top-level learner routes.
+- Do not make profile, history, study, vocabulary, home or adventure entry/list surfaces immersive on desktop.
+- If a route needs `immersive-mobile` or `immersive-all`, document the route and reason in `docs/PARITY-AUDIT-EXECUTION.md`.
+- Prefer central shell metadata in `web/src/components/layout/AppBoot/**` or the matching mobile route wrapper instead of per-screen shell hacks.
 
 ## Do Not
 

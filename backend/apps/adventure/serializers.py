@@ -185,7 +185,7 @@ class UserChestSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserChest
         fields = [
-            "id", "phase_number", "chapter_slug", "chest_tier", "phase_score",
+            "id", "phase_number", "chapter_slug", "reward_slot", "chest_tier", "phase_score",
             "status", "rolled_rarity", "earned_item", "created_at", "started_at",
             "unlock_at", "claimed_at", "is_ready",
         ]

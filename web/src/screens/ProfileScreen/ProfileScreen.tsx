@@ -47,6 +47,7 @@ export function ProfileScreen() {
   }
 
   function upsertGoal(goal: Goal) {
+    if (goal.is_active) notifyActiveGoalChanged(goal);
     setGoals((current) => {
       const normalized = goal.is_active ? current.map((item) => ({ ...item, is_active: item.id === goal.id })) : current;
       return normalized.some((item) => item.id === goal.id)
@@ -63,7 +64,6 @@ export function ProfileScreen() {
         new Promise((resolve) => window.setTimeout(resolve, 920)),
       ]);
       upsertGoal(updated);
-      notifyActiveGoalChanged(updated);
     } finally {
       window.setTimeout(() => setSwitchingGoal(null), 260);
     }
@@ -76,6 +76,7 @@ export function ProfileScreen() {
       is_active: result.current_goal?.id === item.id ? true : item.is_active,
     })));
     if (result.current_goal) upsertGoal(result.current_goal);
+    else notifyActiveGoalChanged(null);
     setModal(null);
     setSelectedGoal(null);
   }

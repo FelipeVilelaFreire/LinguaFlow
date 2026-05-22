@@ -40,6 +40,9 @@ export interface SectionSummary {
   mistakes: number;
   xp: number;
   words: Array<{ target: string; native: string }>;
+  wordRewards: Array<{ word_id: string; target: string; native: string; tier: string; promoted: boolean; created: boolean }>;
+  earnedItems: Array<{ slug?: string; emoji: string; name: string; lore: string; rarity: string; action: string }>;
+  newCharacters: Array<{ slug?: string; name: string }>;
 }
 
 function normalizeSection(section: PhaseSection): SectionStep[] {
@@ -54,6 +57,11 @@ function normalizeSection(section: PhaseSection): SectionStep[] {
 
 function normalizeAnswer(value: string) {
   return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function appendUniqueBy<T>(items: T[], next: T, getKey: (item: T) => string) {
+  const key = getKey(next);
+  return items.some((item) => getKey(item) === key) ? items : [...items, next];
 }
 
 export function useAdventureSectionRunner({
@@ -87,6 +95,9 @@ export function useAdventureSectionRunner({
   const [correct, setCorrect] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [skillLevels, setSkillLevels] = useState<Record<string, number> | null>(null);
+  const [wordRewards, setWordRewards] = useState<SectionSummary["wordRewards"]>([]);
+  const [earnedItems, setEarnedItems] = useState<SectionSummary["earnedItems"]>([]);
+  const [newCharacters, setNewCharacters] = useState<SectionSummary["newCharacters"]>([]);
 
   const addEntry = useCallback((entry: AdventureChatEntry) => {
     setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, entry]);
@@ -101,6 +112,9 @@ export function useAdventureSectionRunner({
     setSummary(null);
     setCorrect(0);
     setMistakes(0);
+    setWordRewards([]);
+    setEarnedItems([]);
+    setNewCharacters([]);
   }, [section]);
 
   useEffect(() => {
@@ -142,6 +156,9 @@ export function useAdventureSectionRunner({
       return;
     }
     if (step.kind === "npc_speak") {
+      if (step.is_new_npc) {
+        setNewCharacters((current) => appendUniqueBy(current, { name: step.npc }, (character) => character.name));
+      }
       addEntry({
         id,
         kind: "npc",
@@ -154,7 +171,13 @@ export function useAdventureSectionRunner({
         speech_rate: step.speech_rate,
         voice: step.voice,
       });
-      adventureService.meetCharacterByName(step.npc).catch(() => {});
+      adventureService.meetCharacterByName(step.npc)
+        .then((result) => {
+          if (result.created) {
+            setNewCharacters((current) => appendUniqueBy(current, { slug: result.slug, name: step.npc }, (character) => character.name));
+          }
+        })
+        .catch(() => {});
       setPhase("tap");
       return;
     }
@@ -261,6 +284,9 @@ export function useAdventureSectionRunner({
         mistakes,
         xp: 10 + correct * 2 + (mistakes === 0 && correct > 0 ? 10 : 0),
         words: sectionWords,
+        wordRewards,
+        earnedItems,
+        newCharacters,
       };
       setSummary(nextSummary);
       setPhase("summary");
@@ -268,7 +294,7 @@ export function useAdventureSectionRunner({
     }
     if (phase !== "tap") return;
     setCursor((current) => current + 1);
-  }, [correct, mistakes, phase, sectionWords]);
+  }, [correct, earnedItems, mistakes, newCharacters, phase, sectionWords, wordRewards]);
 
   const choose = useCallback(async (choiceId: string) => {
     const step = steps[cursor];
@@ -341,18 +367,22 @@ export function useAdventureSectionRunner({
           target: step.target,
           native: step.native,
           lang_code: langCode.toLowerCase(),
+          reward_item_slug: step.reward_item_slug,
         });
         if (isCorrect) {
           rewards.push({ id: `${id}-word`, text: STRINGS.adventure.wordReward(result.tier) });
+          setWordRewards((current) => appendUniqueBy(current, result, (word) => word.word_id));
         }
-        if (result.earned_item) {
+        const earnedItem = result.earned_item;
+        if (earnedItem) {
           rewards.push({
             id: `${id}-item`,
             text: STRINGS.adventure.earnedItem,
-            emoji: result.earned_item.emoji,
-            title: result.earned_item.name,
+            emoji: earnedItem.emoji,
+            title: earnedItem.name,
             isItem: true,
           });
+          setEarnedItems((current) => appendUniqueBy(current, earnedItem, (item) => item.slug ?? item.name));
         }
       } catch {
         // Word recording should not block the local story flow.
@@ -384,15 +414,18 @@ export function useAdventureSectionRunner({
         });
         if (isCorrect) {
           rewards.push({ id: `${id}-input-word`, text: STRINGS.adventure.wordReward(result.tier) });
+          setWordRewards((current) => appendUniqueBy(current, result, (word) => word.word_id));
         }
-        if (result.earned_item) {
+        const earnedItem = result.earned_item;
+        if (earnedItem) {
           rewards.push({
             id: `${id}-input-item`,
             text: STRINGS.adventure.earnedItem,
-            emoji: result.earned_item.emoji,
-            title: result.earned_item.name,
+            emoji: earnedItem.emoji,
+            title: earnedItem.name,
             isItem: true,
           });
+          setEarnedItems((current) => appendUniqueBy(current, earnedItem, (item) => item.slug ?? item.name));
         }
       } catch {
         // Word recording should not block the local story flow.

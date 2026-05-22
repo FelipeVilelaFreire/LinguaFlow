@@ -17,7 +17,7 @@ import type {
   StudyModule,
   StudySessionData,
 } from "@linguaflow/shared-core";
-import { useStudySessionRunner } from "@linguaflow/shared-core/hooks/study";
+import { useFavoritePhraseAction, useStudySessionRunner } from "@linguaflow/shared-core/hooks/study";
 import { BookOpen, Brain, CheckCircle2, Circle, ClipboardCheck, Heart, Lock, Play, RotateCcw, Sparkles, Sword, Target } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -430,6 +430,8 @@ function ScenariosPanel({
   selectedScenario: string | null;
   onSelectScenario: (slug: string) => void;
 }) {
+  const { favoritePhrase, pendingPhraseId } = useFavoritePhraseAction();
+
   return (
     <section className={styles.scenarios}>
       <div className={styles.scenarioGrid}>
@@ -454,7 +456,7 @@ function ScenariosPanel({
                 <strong>{phrase.target_text}</strong>
                 <span>{phrase.source_text}</span>
               </div>
-              <button aria-label={STRINGS.actions.favorite} onClick={() => contentService.favoritePhrase(phrase.id)} type="button">
+              <button aria-label={STRINGS.actions.favorite} disabled={pendingPhraseId === phrase.id} onClick={() => favoritePhrase(phrase.id)} type="button">
                 <Heart size={15} />
               </button>
             </article>

@@ -74,6 +74,7 @@ export const adventureService = {
     target?: string;
     native?: string;
     lang_code?: string;
+    reward_item_slug?: string;
   }) =>
     api().request<{
       word_id: string;
@@ -144,6 +145,7 @@ export const adventureService = {
       earned_item: EarnedItemData | null;
       earned_items: EarnedItemData[];
       earned_chest: ApiUserChest | null;
+      earned_chests: ApiUserChest[];
       key_words: string[];
       streak: StreakData;
     }>(`/adventure/phases/${phaseId}/complete/`, {
@@ -179,5 +181,6 @@ export const adventureService = {
       phase_score?: number;
       earned_item: ApiAdventureItem | null;
       stored_chest?: ApiUserChest;
+      stored_chests?: ApiUserChest[];
     }>(`/adventure/phases/${phaseId}/open-chest/`, { method: "POST" }),
 };

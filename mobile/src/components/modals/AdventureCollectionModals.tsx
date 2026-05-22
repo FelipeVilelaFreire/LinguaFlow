@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { STRINGS, adventureService, getCharacterAvatar } from "@linguaflow/shared-core";
+import { STRINGS, getCharacterAvatar } from "@linguaflow/shared-core";
+import { getAdventureCollectionActionState, useAdventureCollectionAction } from "@linguaflow/shared-core/hooks/adventure";
 import type { ApiAdventureCharacter, ApiUserChest, ApiUserInventoryItem } from "@linguaflow/shared-core";
 import { CharacterAvatar } from "@/src/components/shared";
 import { BaseModal } from "./BaseModal";
@@ -19,22 +19,7 @@ type DetailModalProps = {
 };
 
 export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: DetailModalProps) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function runAction(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await onRefresh();
-      onClose();
-    } catch {
-      setError(STRINGS.adventure.actionError);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { busy, error, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
 
   if (!detail) {
     return null;
@@ -54,18 +39,8 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
     : isChest
       ? detail.chest.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
       : detail.word.native;
-  const chestActionDisabled = isChest
-    ? busy || detail.chest.status === "claimed" || (detail.chest.status !== "stored" && !detail.chest.is_ready)
-    : false;
-  const chestActionLabel = isChest
-    ? detail.chest.status === "claimed"
-      ? STRINGS.adventure.chestAlreadyClaimed
-      : detail.chest.is_ready
-        ? STRINGS.adventure.claimChest
-        : detail.chest.status === "stored"
-          ? STRINGS.adventure.startChest
-          : STRINGS.adventure.chestsOpeningMetric
-    : "";
+  const actionTarget = isInventory ? { type: "inventory" as const, item: detail.item } : isChest ? { type: "chest" as const, chest: detail.chest } : null;
+  const actionState = getAdventureCollectionActionState(actionTarget, busy);
 
   return (
     <BaseModal visible={Boolean(detail)} onClose={onClose}>
@@ -99,14 +74,9 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
         ) : null}
       </View>
       {error ? <Text style={styles.modalError}>{error}</Text> : null}
-      {isInventory ? (
-        <Pressable disabled={busy || detail.item.is_used} style={[styles.actionButton, detail.item.is_used ? styles.disabledAction : null]} onPress={() => runAction(() => adventureService.useInventoryItem(detail.item.id))}>
-          <Text style={styles.actionButtonText}>{detail.item.is_used ? STRINGS.adventure.itemAlreadyUsed : STRINGS.adventure.useItem}</Text>
-        </Pressable>
-      ) : null}
-      {isChest ? (
-        <Pressable disabled={chestActionDisabled} style={[styles.actionButton, chestActionDisabled ? styles.disabledAction : null]} onPress={() => runAction(() => detail.chest.is_ready ? adventureService.claimChest(detail.chest.id) : adventureService.startChest(detail.chest.id))}>
-          <Text style={styles.actionButtonText}>{chestActionLabel}</Text>
+      {actionTarget ? (
+        <Pressable disabled={actionState.disabled} style={[styles.actionButton, actionState.disabled ? styles.disabledAction : null]} onPress={() => run(actionTarget)}>
+          <Text style={styles.actionButtonText}>{actionState.label}</Text>
         </Pressable>
       ) : null}
     </BaseModal>

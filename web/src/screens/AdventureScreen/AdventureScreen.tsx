@@ -11,12 +11,13 @@ import { AdventureTransitionLink } from "@/src/components/features/adventure";
 import styles from "./AdventureScreen.module.css";
 
 export function AdventureScreen() {
-  const { goal } = useActiveGoal();
+  const { goal, isLoading: goalLoading } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
   const { chapters, isLoading, error } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
 
+  if (goalLoading && !goal) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (isLoading) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (error) return <State message={error} style={themeStyle} />;
   if (chapters.length === 0) return <State message={STRINGS.adventure.empty} style={themeStyle} />;

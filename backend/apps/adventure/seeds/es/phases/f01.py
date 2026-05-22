@@ -345,6 +345,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_gracias", "target": "gracias", "native": "obrigado/a",
+                    "reward_item_slug": "pan_fresco",
                     "npc_reaction": "De nada, hijo. Vuelve cuando quieras.",
                 },
             ],
@@ -504,6 +505,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_manzana", "target": "manzana", "native": "maçã",
+                    "reward_item_slug": "manzana_del_campo",
                     "npc_reaction": "Manzana. Roja, del árbol. Gratis.",
                 },
                 {
@@ -643,6 +645,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_agua", "target": "agua", "native": "água",
+                    "reward_item_slug": "agua_del_pozo",
                     "npc_reaction": "El agua del pozo. La mejor del pueblo.",
                 },
                 {

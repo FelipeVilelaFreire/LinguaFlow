@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Href } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getAdventureColors, getCharacterAvatar, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
   ApiAdventureItem,
@@ -91,6 +91,7 @@ const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const { goal } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
+  const theme = getAdventureColors(langCode, "dark");
   const { chapters, isLoading: chaptersLoading, error: chaptersError } = useAdventureChapters(langCode);
   const [data, setData] = useState<CollectionState>(EMPTY_STATE);
   const [lockedItems, setLockedItems] = useState<LockedItem[]>([]);
@@ -157,7 +158,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const count = useMemo(() => getCount(kind, data), [kind, data]);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.bgFrom }]} contentContainerStyle={styles.content}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
         {TABS.map((tab) => (
           <Link key={tab.kind} href={tab.href} style={[styles.tab, tab.kind === kind ? styles.activeTab : null]}>

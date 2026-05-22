@@ -98,7 +98,7 @@ const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string
 const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
-  const { goal } = useActiveGoal();
+  const { goal, isLoading: goalLoading } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
   const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
   const { chapters, isLoading: chaptersLoading, error: chaptersError } = useAdventureChapters(langCode);
@@ -166,6 +166,7 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const title = TITLES[kind];
   const count = useMemo(() => getCount(kind, data), [kind, data]);
 
+  if (goalLoading && !goal) return <main className={styles.statePage} style={themeStyle}><StateMessage message={STRINGS.adventure.loading} /></main>;
   if (chaptersLoading) return <main className={styles.statePage} style={themeStyle}><StateMessage message={STRINGS.adventure.loading} /></main>;
   if (chaptersError) return <main className={styles.statePage} style={themeStyle}><StateMessage message={chaptersError} /></main>;
 

@@ -1,16 +1,25 @@
 import { STRINGS } from "@linguaflow/shared-core";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import type { AdminAdventure, AdminGoal, AdminSummary, AdminUser } from "../types/admin";
+import { contentConfig } from "./apps/content/config";
+import { goalsConfig } from "./apps/goals/config";
+import { learningConfig } from "./apps/learning/config";
+import { progressConfig } from "./apps/progress/config";
+import { systemConfig } from "./apps/system/config";
+import type { AdminAdventure, AdminContent, AdminGoal, AdminLearningDetail, AdminProgressDetail, AdminSummary, AdminUser } from "../types/admin";
+import type { AdminAppConfig } from "./shared/types";
 import { adminApi } from "./shared/services/api";
 
-type RouteKey = "command" | "learners" | "learnerDetail" | "adventure" | "adventureDetail" | "business" | "account";
+type RouteKey = "command" | "learners" | "learnerDetail" | "goals" | "content" | "learning" | "adventure" | "adventureDetail" | "progress" | "business" | "system" | "account";
 type AdminGroup = "overview" | "operations" | "content" | "strategy" | "system";
 type TabKey = "overview" | "profile" | "goals" | "progress" | "adventure" | "system" | "sections" | "rewards" | "linkedStudy" | "assumptions" | "scenarios";
 
 interface AdminDataset {
   adventure: AdminAdventure | null;
+  content: AdminContent | null;
   goals: AdminGoal[];
+  learning: AdminLearningDetail | null;
+  progress: AdminProgressDetail | null;
   summary: AdminSummary | null;
   users: AdminUser[];
 }
@@ -22,7 +31,10 @@ interface RouteState {
 
 const EMPTY_DATASET: AdminDataset = {
   adventure: null,
+  content: null,
   goals: [],
+  learning: null,
+  progress: null,
   summary: null,
   users: [],
 };
@@ -31,9 +43,14 @@ function parseRoute(pathname = window.location.pathname): RouteState {
   const parts = pathname.split("/").filter(Boolean);
   if (parts[0] === "learners" && parts[1]) return { key: "learnerDetail", id: parts[1] };
   if (parts[0] === "learners") return { key: "learners" };
+  if (parts[0] === "goals") return { key: "goals" };
+  if (parts[0] === "content") return { key: "content" };
+  if (parts[0] === "learning") return { key: "learning" };
   if (parts[0] === "adventure" && parts[1] === "phases" && parts[2]) return { key: "adventureDetail", id: parts[2] };
   if (parts[0] === "adventure") return { key: "adventure" };
+  if (parts[0] === "progress") return { key: "progress" };
   if (parts[0] === "business-model") return { key: "business" };
+  if (parts[0] === "system") return { key: "system" };
   if (parts[0] === "account") return { key: "account" };
   return { key: "command" };
 }
@@ -41,8 +58,13 @@ function parseRoute(pathname = window.location.pathname): RouteState {
 const routePath = {
   command: "/",
   learners: "/learners",
+  goals: "/goals",
+  content: "/content",
+  learning: "/learning",
   adventure: "/adventure",
+  progress: "/progress",
   business: "/business-model",
+  system: "/system",
   account: "/account",
 };
 
@@ -74,7 +96,10 @@ export function AdminApp() {
       const dashboard = await adminApi.dashboard();
       setData({
         adventure: dashboard.adventure,
+        content: dashboard.content,
         goals: dashboard.goals,
+        learning: dashboard.learning,
+        progress: dashboard.progress,
         summary: dashboard.summary,
         users: dashboard.users,
       });
@@ -138,9 +163,14 @@ export function AdminApp() {
 function renderRoute(route: RouteState, data: AdminDataset, query: string, navigate: (path: string) => void, loading: boolean) {
   if (route.key === "learners") return <LearnersListPage data={data} loading={loading} navigate={navigate} query={query} />;
   if (route.key === "learnerDetail") return <LearnerDetailPage data={data} id={route.id} loading={loading} navigate={navigate} />;
+  if (route.key === "goals") return <ConfigListPage config={goalsConfig} data={data} loading={loading} query={query} />;
+  if (route.key === "content") return <ConfigListPage config={contentConfig} data={data} loading={loading} query={query} />;
+  if (route.key === "learning") return <ConfigListPage config={learningConfig} data={data} loading={loading} query={query} />;
   if (route.key === "adventure") return <AdventureContentPage data={data} loading={loading} navigate={navigate} query={query} />;
   if (route.key === "adventureDetail") return <AdventurePhaseDetailPage data={data} id={route.id} loading={loading} navigate={navigate} />;
+  if (route.key === "progress") return <ConfigListPage config={progressConfig} data={data} loading={loading} query={query} />;
   if (route.key === "business") return <BusinessModelPage />;
+  if (route.key === "system") return <ConfigListPage config={systemConfig} data={data} loading={loading} query={query} />;
   if (route.key === "account") return <AccountPage />;
   return <CommandCenterPage data={data} loading={loading} navigate={navigate} />;
 }
@@ -260,10 +290,21 @@ function AdminSidebar({
 }) {
   const groups: Array<{ key: AdminGroup; items: Array<{ key: RouteKey; icon: string; label: string; path: string }> }> = [
     { key: "overview", items: [{ key: "command", icon: "CC", label: STRINGS.admin.commandCenter.title, path: routePath.command }] },
-    { key: "operations", items: [{ key: "learners", icon: "LR", label: STRINGS.admin.learners.title, path: routePath.learners }] },
-    { key: "content", items: [{ key: "adventure", icon: "AD", label: STRINGS.admin.adventureOps.title, path: routePath.adventure }] },
+    { key: "operations", items: [
+      { key: "learners", icon: "LR", label: STRINGS.admin.learners.title, path: routePath.learners },
+      { key: "goals", icon: goalsConfig.icon, label: goalsConfig.title, path: routePath.goals },
+      { key: "progress", icon: progressConfig.icon, label: progressConfig.title, path: routePath.progress },
+    ] },
+    { key: "content", items: [
+      { key: "content", icon: contentConfig.icon, label: contentConfig.title, path: routePath.content },
+      { key: "learning", icon: learningConfig.icon, label: learningConfig.title, path: routePath.learning },
+      { key: "adventure", icon: "AD", label: STRINGS.admin.adventureOps.title, path: routePath.adventure },
+    ] },
     { key: "strategy", items: [{ key: "business", icon: "BM", label: STRINGS.admin.businessModel.title, path: routePath.business }] },
-    { key: "system", items: [{ key: "account", icon: "AC", label: STRINGS.admin.account.title, path: routePath.account }] },
+    { key: "system", items: [
+      { key: "system", icon: systemConfig.icon, label: systemConfig.title, path: routePath.system },
+      { key: "account", icon: "AC", label: STRINGS.admin.account.title, path: routePath.account },
+    ] },
   ];
   return (
     <aside className={`admin-sidebar ${drawerOpen ? "admin-sidebar-open" : ""}`}>
@@ -407,6 +448,32 @@ function LearnersListPage({ data, loading, navigate, query }: { data: AdminDatas
         records={records}
         onRowClick={(user) => navigate(`/learners/${user.id}`)}
       />
+    </Page>
+  );
+}
+
+function ConfigListPage<T>({ config, data, loading, query }: { config: AdminAppConfig<T>; data: AdminDataset; loading: boolean; query: string }) {
+  const sourceRecords = config.getRecords(data);
+  const records = useAdminListController(sourceRecords, query);
+  const metrics = config.getMetrics?.(data) ?? [];
+
+  if (loading && !sourceRecords.length) return <Spinner label={STRINGS.admin.app.loading} />;
+
+  return (
+    <Page title={config.title} description={config.description}>
+      {metrics.length ? (
+        <section className="admin-metrics">
+          {metrics.map((metric) => (
+            <MetricCard key={metric.label} label={metric.label} value={metric.value} detail={metric.detail ?? config.description} />
+          ))}
+        </section>
+      ) : null}
+      <div className="admin-page-grid">
+        <Card title={config.title} description={config.searchPlaceholder}>
+          <ConfigTable columns={config.columns} records={records} />
+        </Card>
+        {config.renderAside ? <aside className="admin-stack">{config.renderAside(data)}</aside> : null}
+      </div>
     </Page>
   );
 }
@@ -602,6 +669,24 @@ function AdminTable<T>({ columns, emptyLabel, onRowClick, records }: { columns: 
   );
 }
 
+function ConfigTable<T>({ columns, records }: { columns: AdminAppConfig<T>["columns"]; records: T[] }) {
+  if (!records.length) return <EmptyState title={STRINGS.admin.states.empty} description={STRINGS.admin.states.adjustSearch} />;
+  return (
+    <div className="admin-table-wrap">
+      <table className="admin-table">
+        <thead><tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
+        <tbody>
+          {records.map((record, index) => (
+            <tr key={index}>
+              {columns.map((column) => <td key={column.key}>{column.value(record)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return <div className="admin-brand"><div>LF</div>{!collapsed ? <span><strong>{STRINGS.admin.app.title}</strong><small>{STRINGS.admin.app.subtitle}</small></span> : null}</div>;
 }
@@ -669,7 +754,12 @@ function getRouteMeta(route: RouteState, data: AdminDataset) {
     adventure: STRINGS.admin.adventureOps.title,
     business: STRINGS.admin.businessModel.title,
     command: STRINGS.admin.commandCenter.title,
+    content: contentConfig.title,
+    goals: goalsConfig.title,
+    learning: learningConfig.title,
     learners: STRINGS.admin.learners.title,
+    progress: progressConfig.title,
+    system: systemConfig.title,
   } satisfies Record<Exclude<RouteKey, "learnerDetail" | "adventureDetail">, string>;
   return { title: map[route.key], breadcrumbs: [{ label: STRINGS.admin.commandCenter.title, path: "/" }, { label: map[route.key] }] };
 }

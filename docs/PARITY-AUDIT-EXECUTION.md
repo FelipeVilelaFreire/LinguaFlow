@@ -15,6 +15,20 @@ Admin strategy checkpoint: 2026-05-20
   `frontend-web/`, backend contracts and shared-core ownership.
 - Admin rebuild spec lives in `docs/ADMIN-SPEC.md`.
 
+Render-only/BFF checkpoint: 2026-05-22
+
+- Audit recorded in `docs/RENDER-ONLY-BFF-AUDIT.md`.
+- Decision: keep Django as the source of truth, `shared-core` as the
+  cross-platform brain, and web/mobile as render-only surfaces.
+- Current status: no broad Next.js BFF layer owns product rules; direct `fetch`
+  is isolated to platform API adapters.
+- Change: adventure collection actions for inventory/chests moved from
+  web/mobile modals into `packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts`.
+- Change: study favorite phrase action moved from web/mobile scenario cards into
+  `packages/shared-core/src/hooks/study/useFavoritePhraseAction.ts`.
+- Remaining gap: guided study surface still has too much shared orchestration in
+  web/mobile screens and should be extracted into a shared study hook.
+
 Visual parity reset: 2026-05-18
 
 Legacy gap audit: 2026-05-19
@@ -97,6 +111,44 @@ Completion labels:
 - `[x]`: functional and visual/product parity accepted after manual comparison.
 
 Do not use `[x]` until the screen has been manually compared against `frontend-web` with seeded backend data.
+
+## Responsive Shell Contract
+
+The logged-in learner app has one shell rule across web and mobile:
+
+- Web desktop keeps the normal learner sidebar/menu for stable top-level surfaces.
+- Web mobile may hide the normal header/footer only for focused internal flows where the shell harms usable space or breaks legacy parity.
+- Expo mobile uses tabs/header for root tab surfaces and may use fullscreen or screen-owned headers for focused internal flows.
+- Shell exceptions are layout decisions only. They must not move domain rules, fetching or shared state into render components.
+
+Shell modes:
+
+| Mode | Meaning | Examples |
+|---|---|---|
+| `default` | Normal app frame. Web desktop keeps sidebar/menu; web mobile keeps the app mobile chrome; Expo root screens keep tabs/header. | Home, adventure entry, study home, vocabulary, profile overview, history overview. |
+| `immersive-mobile` | Keep web desktop sidebar/menu, but hide mobile web chrome and use a focused screen header/footer on web mobile and Expo mobile. | Edit profile, add/edit study area, edit routine, history detail/month drilldown, focused study detail flows. |
+| `immersive-all` | Hide the normal app frame on every platform because the feature owns the entire experience. | Adventure runner, study/exercise runner, cinematic/transition flows, blocking onboarding/auth flows. |
+
+Rules for future screens:
+
+- Do not make a top-level learner route immersive on desktop unless it is a true runner/cinematic/blocking flow.
+- Do not remove desktop sidebar/menu from profile, history, study, vocabulary, home or adventure entry/list surfaces.
+- If a route needs `immersive-mobile` or `immersive-all`, document the route and reason in this file before or with the implementation.
+- Prefer central shell metadata in `web/src/components/layout/AppBoot/**` or the matching mobile route wrapper instead of per-screen shell hacks.
+- Mobile/web-mobile focused screens should provide their own compact back action and primary footer only when the workflow needs it.
+
+Responsive shell/mobile area menu checkpoint: 2026-05-22
+
+- Legacy reference inspected: `frontend-web/src/components/layout/AppLayout.tsx` and the profile/course selector behavior used by the legacy learner shell.
+- Web target: `web/src/components/layout/AppShell/AppShell.tsx` and `web/src/components/layout/AppShell/AppShell.module.css`.
+- Mobile target: platform exception for this slice; Expo mobile already owns root tab/header behavior, while this checkpoint fixes the web mobile shell dropdown that was visually present but inactive.
+- Shared owner: `packages/shared-core/src/services/contentService.ts`, `packages/shared-core/src/hooks/useActiveGoal.ts`, `packages/shared-core/src/theme/studyAreaTheme.ts`, and `packages/shared-core/src/constants/strings/**`.
+- Change: web mobile header now opens a study-area switcher modal, activates goals through `contentService.activateGoal`, broadcasts the active goal through `notifyActiveGoalChanged`, shows the legacy-style area-switch transition, and links to profile for adding/managing areas.
+- Change: the same web area switcher is now shared by the desktop sidebar active-area control and the mobile header, matching the legacy `AppLayout` pattern where both entry points open the same sheet/modal before the fullscreen area transition.
+- Change: Expo root tabs now have a shared active-area header/switcher in `mobile/app/(tabs)/_layout.tsx`, so native mobile also opens a global area modal and fullscreen transition instead of requiring the profile screen as the only switching entry point.
+- Change: web shell mode is centralized as `default`, `immersive-mobile`, or `immersive-all`; current adventure internal routes remain `immersive-all`, while top-level learner routes keep the shell.
+- Change: desktop content widths are now route-aware for home, study, vocabulary, profile and history, keeping the sidebar while reducing cramped desktop layouts.
+- Remaining gaps: exact `immersive-mobile` route mapping for edit-profile, add/edit area, routine edit and history drilldown still needs route-level implementation when those flows become separate routes.
 
 ## Immediate Slice: Home
 
@@ -228,6 +280,36 @@ Adventure task renderer visual checkpoint: 2026-05-21
 - Web/mobile task renderer now moves away from a plain chat look toward the legacy runner hierarchy: compact bordered header, separated NPC/player/narrative cards, stronger situation cards, larger choice buttons, elevated footer, and more distinct correct/wrong answer states.
 - Text contract: no new visible labels were added.
 - Remaining gaps: legacy-only details such as full floating combo badges, richer time-of-day header icon logic, item moment flyout and the complete section summary reward grid still need deeper parity work.
+
+Adventure runner legacy shell parity checkpoint: 2026-05-22
+
+- Legacy reference inspected again: `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/components/AdventureChapterSections.tsx`.
+- Web target updated: `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`.
+- Mobile target updated: `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`.
+- Shared owner: unchanged, still `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts` and `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`; no runner domain logic was moved into web or mobile.
+- Web runner now detaches from the adventure module rail and renders as an immersive fullscreen phase surface, matching the legacy runner direction more closely.
+- Web/mobile headers now follow the legacy hierarchy more closely: circular back affordance, centered section pill, and recap action in the top bar instead of a separate block above the chat.
+- Web/mobile footer CTA copy and placement now use the existing shared strings for `Continuar` / `Concluir`, keeping the legacy fixed-bottom continue/conclude behavior.
+- Web/mobile chat styling moved closer to legacy: narrative text is no longer boxed like a generic card, NPC dialogue has avatar plus speech bubble, and the bottom CTA/summary overlays are stronger and lower on the screen.
+- Section completion parity update: `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts` now carries section reward data for new characters, word tier progress/promotions and earned items; `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` render the legacy-style completion reward groups instead of a plain word chip list.
+- Story item reward correction: backend word-recording now supports validated `reward_item_slug` rewards for story beats, and ES F1 now awards `pan_fresco`, `manzana_del_campo` and `agua_del_pozo` at the exact story answers that give those items so they appear in the answer reward, section summary and mochila.
+- Text contract: new completion reward labels were added to `pt-BR`, `en` and `de-DE`.
+- Validation: `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.
+- Remaining gaps: item moment flyout, floating combo badges, animated XP count and time-of-day header icon logic still need a deeper parity slice before marking adventure runner `[x]`.
+
+Active language theme checkpoint: 2026-05-22
+
+- Shared owner updated: `packages/shared-core/src/hooks/useActiveGoal.ts`.
+- Web targets updated: `web/src/screens/AdventureScreen/AdventureScreen.tsx`, `web/src/screens/AdventureMapScreen/AdventureMapScreen.tsx`, `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`, and `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`.
+- Profile targets updated: `web/src/screens/ProfileScreen/ProfileScreen.tsx` and `mobile/src/screens/ProfileScreen/ProfileScreen.tsx`.
+- Mobile targets updated: `mobile/src/screens/AdventureScreen/AdventureScreen.tsx`, `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`, `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`, and `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`.
+- `useActiveGoal` now keeps the current goal in a shared in-memory cache, deduplicates concurrent `/goals/current/` requests, and updates every mounted listener when the active area changes.
+- Profile add/switch/delete area flows now update that shared active-goal cache immediately when the active area changes.
+- Adventure web screens now wait for the active goal before rendering a language-derived adventure surface when no explicit `lang` query param is present, preventing the first render from locking to the Spanish fallback until refresh.
+- Mobile adventure runner styles are now generated from the current `langCode` instead of being frozen at `ES`; adventure hub and collection root backgrounds also derive from the current language.
+- Text contract: no new visible labels were added.
+- Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.
+- Remaining gaps: broader mobile adventure subcomponents still have some static ES-toned inner controls and should be converted to dynamic style factories in a follow-up polish slice.
 
 Onboarding checkpoint: 2026-05-18
 
@@ -749,6 +831,17 @@ Still outside shared-core:
 
 ## Latest Checkpoint
 
+- Adventure runner visual parity polish continued against
+  `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/AdventurePhaseRunner.tsx`
+  and
+  `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/components/AdventureChapterSections.tsx`.
+- Web path updated: `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and
+  `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`.
+- Mobile path updated: `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and
+  `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`.
+- Shared hook used: `useAdventurePhaseRunner` and `useAdventureSectionRunner`.
+- Change: scene, pattern and vocabulary separators no longer render mojibake; mobile summary/reward symbols now use existing Expo vector icons; recap story rendering is closer to the legacy overlay instead of a giant title block.
+- Remaining gaps: manual browser/device QA against seeded backend, richer mobile audio controls, and a deeper reward/character animation pass.
 - Adventure section runner now opens from short phase URLs, keeping only `?section=` when the resumed section is not the first one; phase number, words and language metadata are derived from shared adventure chapter data and the active goal.
 - Web path updated: `web/src/screens/AdventureChapterRunnerScreen`, `web/src/screens/AdventureMapScreen`, `web/src/components/modals/AdventurePhaseModal`.
 - Mobile path updated: `mobile/src/screens/AdventureChapterRunnerScreen`, `mobile/src/screens/AdventureMapScreen`, `mobile/src/components/modals/AdventurePhaseModal`.
@@ -759,6 +852,9 @@ Still outside shared-core:
 - Shared-core paths updated: `packages/shared-core/src/hooks/useActiveGoal.ts`, `packages/shared-core/src/services/adventureService.ts`, `packages/shared-core/src/hooks/adventure/useAdventureChapters.ts`.
 - Adventure web routes now derive chapter/theme/word/character language from the active goal instead of hardcoding Spanish, with Spanish only as fallback.
 - Switching study areas now has a web/mobile transition surface and broadcasts the new active goal through shared-core so shell/menu colors update with the destination area.
+- Adventure chest economy now awards a backend-created stored chest for every completed ES/DE/IT phase, with two stored chest slots on phases 5/10/15/20 and four stored chest slots on phase 25; web/mobile completion surfaces display the returned multi-chest count instead of deciding rewards in render code.
+- Backend paths updated: `backend/apps/adventure/models.py`, `backend/apps/adventure/views.py`, `backend/apps/adventure/serializers.py`, `backend/apps/adventure/migrations/0011_userchest_reward_slot.py`, `backend/apps/adventure/migrations/0012_mark_t1_phase_chests.py`, `backend/apps/adventure/seeds/es/chapter.py`, `backend/apps/adventure/seeds/de/content.py`, `backend/apps/adventure/seeds/it/content.py`.
+- Shared/web/mobile paths updated: `packages/shared-core/src/types/adventure/index.ts`, `packages/shared-core/src/services/adventureService.ts`, `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`, `web/src/screens/AdventureChapterRunnerScreen`, `mobile/src/screens/AdventureChapterRunnerScreen`.
 - Remaining gaps: manual QA against seeded backend, mobile parity pass for the same active-language adventure selection, and broader token cleanup in specialized rarity/reward visuals.
 
 ## Remaining Polish Before Retiring Legacy

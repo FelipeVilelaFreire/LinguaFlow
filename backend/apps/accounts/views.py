@@ -2,14 +2,10 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken
 
+from .selectors import current_user
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
-
-
-def auth_payload(user):
-    refresh = RefreshToken.for_user(user)
-    return {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserSerializer(user).data}
+from .services import build_auth_payload, refresh_access_token
 
 
 class AuthViewSet(viewsets.GenericViewSet):
@@ -18,17 +14,17 @@ class AuthViewSet(viewsets.GenericViewSet):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        return Response(auth_payload(user), status=status.HTTP_201_CREATED)
+        return Response(build_auth_payload(user), status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"], permission_classes=[])
     def login(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(auth_payload(serializer.validated_data["user"]))
+        return Response(build_auth_payload(serializer.validated_data["user"]))
 
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def me(self, request):
-        return Response(UserSerializer(request.user).data)
+        return Response(UserSerializer(current_user(request.user)).data)
 
     @action(detail=False, methods=["post"], permission_classes=[])
     def refresh(self, request):
@@ -36,7 +32,7 @@ class AuthViewSet(viewsets.GenericViewSet):
         if not refresh_token:
             return Response({"detail": "Refresh token is required."}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            refresh = RefreshToken(refresh_token)
+            access = refresh_access_token(refresh_token)
         except Exception:
             return Response({"detail": "Invalid refresh token."}, status=status.HTTP_401_UNAUTHORIZED)
-        return Response({"access": str(refresh.access_token)})
+        return Response({"access": access})

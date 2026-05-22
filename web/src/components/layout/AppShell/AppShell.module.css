@@ -69,6 +69,171 @@
   width: auto;
 }
 
+.mobileAreaOverlay {
+  background: rgba(15, 23, 42, 0.46);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  left: 0;
+  padding: 12px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 70;
+}
+
+.mobileAreaPanel {
+  animation: sheetSlideUp 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: color-mix(in srgb, var(--color-white) 96%, var(--area-primary-soft));
+  border: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
+  border-radius: 16px;
+  box-shadow: 0 20px 42px rgba(15, 23, 42, 0.24);
+  display: grid;
+  gap: 12px;
+  max-height: min(88dvh, 680px);
+  overflow: auto;
+  padding: 14px;
+  width: 100%;
+}
+
+.mobileAreaHeader {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.mobileAreaHeader > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mobileAreaHeader strong {
+  color: var(--color-gray900);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mobileAreaHeader span {
+  color: var(--area-primary-dark);
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileAreaIconButton {
+  align-items: center;
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--area-primary) 12%, var(--color-gray200));
+  border-radius: 8px;
+  color: var(--color-gray500);
+  cursor: pointer;
+  display: grid;
+  flex: 0 0 34px;
+  height: 34px;
+  place-items: center;
+  width: 34px;
+}
+
+.mobileAreaList {
+  display: grid;
+  gap: 8px;
+}
+
+.mobileAreaOption,
+.activeMobileArea {
+  align-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  min-height: 54px;
+  padding: 9px 10px;
+  text-align: left;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  width: 100%;
+}
+
+.mobileAreaOption {
+  background: var(--color-white);
+  border: 1px solid color-mix(in srgb, var(--area-primary) 12%, var(--color-gray200));
+  color: var(--color-gray800);
+}
+
+.activeMobileArea {
+  background: var(--area-primary);
+  border: 1px solid var(--area-primary);
+  color: var(--area-text-on-primary);
+}
+
+.mobileAreaOption:disabled,
+.activeMobileArea:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.mobileAreaText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mobileAreaText strong,
+.mobileAreaText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileAreaText strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mobileAreaText small {
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.76;
+}
+
+.mobileAreaOption > span:last-child {
+  color: var(--area-primary-dark);
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mobileAreaState {
+  background: var(--color-white);
+  border: 1px dashed color-mix(in srgb, var(--area-primary) 18%, var(--color-gray200));
+  border-radius: 10px;
+  color: var(--color-gray500);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+  padding: 14px;
+}
+
+.mobileAreaManage {
+  align-items: center;
+  background: var(--area-primary-soft);
+  border-radius: 10px;
+  color: var(--area-primary-dark);
+  display: flex;
+  font-size: 13px;
+  font-weight: 800;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
 .sidebar {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--area-primary-soft) 48%, var(--color-white)), var(--color-white) 34%),
@@ -165,21 +330,26 @@
 .areaButton {
   align-items: center;
   background: var(--area-primary-soft);
+  border: 0;
   border-radius: 8px;
   color: inherit;
+  cursor: pointer;
   display: flex;
+  font: inherit;
   gap: 8px;
   min-height: 38px;
   padding: 6px 8px;
+  text-align: left;
   text-decoration: none;
   transition: background 240ms ease, filter 160ms ease;
+  width: 100%;
 }
 
 .areaButton:hover {
   filter: brightness(0.97);
 }
 
-.areaButton span:last-child {
+.areaButton > span:not(.areaDot) {
   display: grid;
   flex: 1;
   min-width: 0;
@@ -273,7 +443,21 @@
 .content {
   animation: fadeIn 220ms ease-out;
   margin: 0 auto;
-  max-width: 1152px;
+  max-width: 1240px;
+}
+
+.homeContent,
+.studyContent,
+.historyContent {
+  max-width: 1180px;
+}
+
+.profileContent {
+  max-width: 1120px;
+}
+
+.vocabularyContent {
+  max-width: 1040px;
 }
 
 .adventureMain {
@@ -337,6 +521,108 @@
   color: var(--area-primary-dark);
 }
 
+.switchOverlay {
+  align-items: center;
+  background: linear-gradient(135deg, var(--area-primary-dark), var(--area-primary));
+  bottom: 0;
+  color: var(--area-text-on-primary);
+  display: grid;
+  justify-items: center;
+  left: 0;
+  padding: 24px;
+  position: fixed;
+  right: 0;
+  text-align: center;
+  top: 0;
+  z-index: 90;
+}
+
+.switchOverlay::before {
+  animation: areaSweep 900ms ease-in-out both;
+  background: rgba(255, 255, 255, 0.12);
+  content: "";
+  inset: 0 auto 0 0;
+  position: absolute;
+  width: 100%;
+}
+
+.switchPanel {
+  animation: areaSwitch 720ms ease-out both;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  max-width: 360px;
+  position: relative;
+  width: 100%;
+}
+
+.switchBadge {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9999px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  padding: 6px 10px;
+  text-transform: uppercase;
+}
+
+.switchLogoWrap {
+  display: grid;
+  height: 92px;
+  place-items: center;
+  position: relative;
+  width: 92px;
+}
+
+.switchLogo {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 18px;
+  box-shadow: 0 20px 36px rgba(15, 23, 42, 0.22);
+  height: 70px;
+  padding: 10px;
+  width: 70px;
+}
+
+.switchFlag {
+  bottom: 4px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
+  position: absolute;
+  right: 0;
+}
+
+.switchPanel h2 {
+  font-size: 26px;
+  font-weight: 850;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.switchPanel p {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.switchBar {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  height: 8px;
+  margin-top: 4px;
+  overflow: hidden;
+  width: 180px;
+}
+
+.switchBar span {
+  animation: switchProgress 780ms ease-out both;
+  background: var(--color-white);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -366,5 +652,72 @@
 
   .adventureMain {
     padding: 0;
+  }
+
+  .mobileAreaOverlay {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .mobileAreaPanel {
+    max-height: min(70dvh, 620px);
+    max-width: 512px;
+    padding: 20px;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes areaSwitch {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes areaSweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes switchProgress {
+  from {
+    width: 14%;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .hideMobileChrome .mobileHeader,
+  .hideMobileChrome .bottomNav {
+    display: none;
+  }
+
+  .hideMobileChrome .main {
+    padding-bottom: 12px;
   }
 }
