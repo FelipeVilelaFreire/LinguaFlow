@@ -399,6 +399,16 @@
   width: 100%;
   border-radius: 16px;
   box-shadow: 0 14px 34px color-mix(in srgb, var(--adventure-gold) 14%, transparent);
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.footer button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: var(--adventure-surface-mid) !important;
+  color: var(--adventure-text-faint) !important;
+  border: 1px solid var(--adventure-border-faint) !important;
+  box-shadow: none !important;
 }
 
 .choiceGrid {
@@ -1012,4 +1022,255 @@
   0% { opacity: 0; transform: translateY(18px) scale(0.62) rotate(-8deg); }
   62% { opacity: 1; transform: translateY(-4px) scale(1.12) rotate(3deg); }
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+/* Chat Entry Refactored Styles */
+.npcWrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: 88%;
+  align-self: flex-start;
+  animation: entryIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.npcBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.newBadge {
+  margin-bottom: 2px;
+  width: fit-content;
+  border-radius: var(--radius-full);
+  padding: 2px 8px;
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: color-mix(in srgb, var(--adventure-gold) 10%, transparent);
+  color: var(--adventure-gold);
+  border: 1px solid color-mix(in srgb, var(--adventure-gold) 25%, transparent);
+  animation: entryIn 400ms ease-out both;
+}
+
+.npcName {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding-left: 4px;
+}
+
+.npcBubble {
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-2xl) var(--radius-sm);
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  padding: 12px 16px;
+}
+
+.npcBubble p {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--adventure-parchment);
+}
+
+.translationLine {
+  display: block;
+  margin-top: 8px;
+  border-top: 1px solid var(--adventure-border-faint);
+  padding-top: 8px;
+  font-size: 13px;
+  line-height: 1.55;
+  font-style: italic;
+  color: var(--adventure-text-faint);
+  border-color: var(--adventure-border-faint);
+}
+
+.translationPrefix {
+  font-style: normal;
+  margin-right: 4px;
+  opacity: 0.5;
+}
+
+.npcControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.entryAudioButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--adventure-surface);
+  color: var(--adventure-text-faint);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.entryAudioButton:active {
+  transform: scale(0.9);
+}
+
+.speedButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  background: var(--adventure-surface);
+  color: var(--adventure-text-faint);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  font-family: monospace;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.speedButton:active {
+  transform: scale(0.95);
+}
+
+.speedButtonActive {
+  background: color-mix(in srgb, var(--adventure-gold) 14%, transparent) !important;
+  color: var(--adventure-gold) !important;
+  border-color: color-mix(in srgb, var(--adventure-gold) 25%, transparent) !important;
+}
+
+.playerWrapper {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+  max-width: 88%;
+  align-self: flex-end;
+  animation: entryIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.playerBubble,
+.correctBubble,
+.wrongBubble {
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-sm) var(--radius-2xl);
+  padding: 12px 16px;
+  max-width: 80%;
+  border: 1px solid transparent;
+}
+
+.playerBubble {
+  background: color-mix(in srgb, var(--adventure-node-active) 8%, transparent);
+  border-color: color-mix(in srgb, var(--adventure-node-active) 20%, transparent);
+}
+
+.playerBubble p {
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--adventure-parchment);
+}
+
+.correctBubble {
+  background: rgba(34, 197, 94, 0.13);
+  border-color: rgba(74, 222, 128, 0.34);
+  animation: answerCorrect 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.correctBubble p {
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--adventure-parchment);
+}
+
+.wrongBubble {
+  background: rgba(220, 38, 38, 0.13);
+  border-color: rgba(248, 113, 113, 0.32);
+  animation: answerWrong 340ms cubic-bezier(0.36, 0, 0.66, -0.56) both;
+}
+
+.wrongBubble p {
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--adventure-parchment);
+}
+
+.playerLetterBadge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  background: color-mix(in srgb, var(--adventure-node-active) 15%, transparent);
+  color: var(--adventure-parchment);
+  margin-bottom: 2px;
+}
+
+.correctAnswerHint {
+  display: block;
+  margin-top: 8px;
+  border-top: 1px solid rgba(248, 113, 113, 0.2);
+  padding-top: 8px;
+  font-size: 13px;
+  color: #f87171;
+}
+
+.vocabItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.vocabAudioButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--adventure-surface);
+  color: var(--adventure-text-faint);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.vocabAudioButton:active {
+  transform: scale(0.9);
+}
+
+.vocabTarget {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  font-weight: var(--font-weight-bold);
+}
+
+.vocabNative {
+  margin-left: auto;
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-sm);
+  text-align: right;
 }

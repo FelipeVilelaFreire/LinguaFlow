@@ -263,10 +263,24 @@ function SectionRunner({
         </View>
       ) : null}
 
-      {(runner.phase === "tap" || runner.phase === "readyComplete") ? (
+      {(!sceneEntry && runner.phase !== "choosing" && runner.phase !== "input" && runner.phase !== "summary") ? (
         <View style={styles.footer}>
-          <Pressable style={styles.primaryButton} onPress={runner.continueStep}>
-            <Text style={styles.primaryText}>{runner.phase === "readyComplete" ? STRINGS.actions.finish : STRINGS.actions.continue}</Text>
+          <Pressable
+            style={[
+              styles.primaryButton,
+              (runner.phase !== "tap" && runner.phase !== "readyComplete") ? styles.primaryButtonDisabled : null
+            ]}
+            onPress={(runner.phase === "tap" || runner.phase === "readyComplete") ? runner.continueStep : undefined}
+            disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
+          >
+            <Text
+              style={[
+                styles.primaryText,
+                (runner.phase !== "tap" && runner.phase !== "readyComplete") ? styles.primaryTextDisabled : null
+              ]}
+            >
+              {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -364,32 +378,55 @@ function ChatEntryView({
   if (entry.kind === "npc") {
     const avatar = getCharacterAvatar(entry.npc);
     return (
-      <View style={styles.npc}>
-        <Pressable onPress={() => onCharacterOpen(entry.npc)}>
+      <View style={styles.npcWrapper}>
+        <Pressable onPress={() => onCharacterOpen(entry.npc)} style={styles.avatarButton}>
           <CharacterAvatar
             emoji=""
             langCode={langCode}
             name={entry.npc}
-            size={44}
+            size={36}
             slug={avatar?.slug}
             style={styles.npcAvatar}
           />
         </Pressable>
-        <View style={styles.npcText}>
+        <View style={styles.npcBody}>
+          {entry.isNew && (
+            <View style={styles.newBadge}>
+              <Text style={styles.newBadgeText}>✦ {STRINGS.adventure.newCharacterLabel}</Text>
+            </View>
+          )}
           <Text style={styles.npcName}>{entry.npc}</Text>
-          <Text style={styles.npcLine}>{entry.line}</Text>
-          {entry.translation ? <Text style={styles.translation}>{entry.translation}</Text> : null}
+          <View style={styles.npcBubble}>
+            <Text style={styles.npcLine}>{entry.line}</Text>
+            {entry.translation ? (
+              <View style={styles.translationLine}>
+                <Text style={styles.translationLineText}>
+                  <Text style={styles.translationPrefix}>∿ </Text>
+                  {entry.translation}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </View>
     );
   }
-  if (entry.kind === "player") return <Text style={styles.player}>{entry.text}</Text>;
-  if (entry.kind === "answer") {
+  if (entry.kind === "player" || entry.kind === "answer") {
+    const isAnswer = entry.kind === "answer";
+    const correct = isAnswer ? entry.correct : undefined;
+    const rewards = isAnswer ? entry.rewards : [];
+    const correctText = isAnswer ? entry.correctText : undefined;
+
+    let bubbleStyle = styles.playerBubble;
+    if (isAnswer) {
+      bubbleStyle = correct ? styles.correctBubble : styles.wrongBubble;
+    }
+
     return (
-      <View style={entry.correct ? styles.correct : styles.wrong}>
-        {entry.rewards && entry.rewards.length > 0 ? (
+      <View style={styles.playerWrapper}>
+        {rewards && rewards.length > 0 ? (
           <View style={styles.rewardStack}>
-            {entry.rewards.map((reward) => (
+            {rewards.map((reward) => (
               <View style={reward.isItem ? styles.itemReward : styles.rewardBadge} key={reward.id}>
                 {reward.emoji ? <Text style={styles.rewardEmoji}>{reward.emoji}</Text> : null}
                 <View>
@@ -400,8 +437,17 @@ function ChatEntryView({
             ))}
           </View>
         ) : null}
-        <Text style={styles.answerText}>{entry.text}</Text>
-        {!entry.correct && entry.correctText ? <Text style={styles.translation}>{STRINGS.adventure.answerCorrect(entry.correctText)}</Text> : null}
+        <View style={bubbleStyle}>
+          <Text style={styles.playerText}>{entry.text}</Text>
+          {!correct && correctText ? (
+            <View style={styles.correctAnswerHint}>
+              <Text style={styles.correctAnswerHintText}>{STRINGS.adventure.answerCorrect(correctText)}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.playerLetterBadge}>
+          <Text style={styles.playerLetterBadgeText}>{entry.label}</Text>
+        </View>
       </View>
     );
   }
@@ -415,15 +461,48 @@ function ChatEntryView({
   }
   if (entry.kind === "pattern") {
     return (
-      <View style={styles.narrativeBox}>
-        <Text style={styles.npcLine}>{entry.example}</Text>
-        <Text style={styles.translation}>{entry.translation}</Text>
-        <Text style={styles.translation}>{entry.note}</Text>
+      <View style={styles.patternBox}>
+        <Text style={styles.patternLabel}>{STRINGS.adventure.grammarLabel}</Text>
+        <View style={styles.patternParts}>
+          {entry.parts.map((part, i) => (
+            <Text key={i} style={part.isKey ? styles.patternKey : styles.patternPartText}>
+              {part.text}
+            </Text>
+          ))}
+        </View>
+        <View style={styles.patternExampleBlock}>
+          <Text style={styles.patternExample}>{entry.example}</Text>
+          <Text style={styles.patternTranslation}>{entry.translation}</Text>
+        </View>
+        <View style={styles.patternNoteBlock}>
+          <Text style={styles.patternNoteIcon}>💡</Text>
+          <Text style={styles.patternNoteText}>{entry.note}</Text>
+        </View>
       </View>
     );
   }
-  if (entry.kind === "reveal") return <View style={styles.narrativeBox}><Text style={styles.reveal}>{entry.phrase}</Text><Text style={styles.translation}>{entry.meaning}</Text></View>;
-  return <View style={styles.narrativeBox}>{entry.items.map((item) => <Text style={styles.vocab} key={item.target}>{item.target}{TEXT_SEPARATOR}{item.native}</Text>)}</View>;
+  if (entry.kind === "reveal") {
+    return (
+      <View style={styles.revealBox}>
+        <Text style={styles.revealPhrase}>{entry.phrase}</Text>
+        <Text style={styles.revealMeaning}>{entry.meaning}</Text>
+        {entry.note ? <Text style={styles.revealNote}>💡 {entry.note}</Text> : null}
+      </View>
+    );
+  }
+  if (entry.kind === "vocab_list") {
+    return (
+      <View style={styles.vocabContainer}>
+        {entry.items.map(({ target, native }) => (
+          <View key={target} style={styles.vocabItem}>
+            <Text style={styles.vocabTarget}>{target}</Text>
+            <Text style={styles.vocabNative}>{native}</Text>
+          </View>
+        ))}
+      </View>
+    );
+  }
+  return null;
 }
 
 function resolveCharacter(name: string, characters: ApiAdventureCharacter[], langCode: string): ApiAdventureCharacter {

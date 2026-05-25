@@ -399,6 +399,8 @@ export const DE_DE: Strings = {
     chestOpen: "Truhe oeffnen",
     earnedItem: "Erhaltener Gegenstand",
     earnedItemFrom: (name) => `Geschenk von ${name}`,
+    grammarLabel: "Grammatik",
+    newCharacterLabel: "Neuer Charakter",
   },
   today: {
     tabSession: "Gefuehrtes Lernen",

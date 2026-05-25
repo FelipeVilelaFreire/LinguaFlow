@@ -9,7 +9,7 @@ import {
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
 import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureCharacter } from "@linguaflow/shared-core";
-import { Check, ChevronLeft, Gift, History, Star, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -115,6 +115,7 @@ function SectionRunner(props: {
   const [muted, setMuted] = useState(() => audioService.muted);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
+  const [ttsSpeed, setTtsSpeed] = useState(() => audioService.speedMultiplier);
   const runner = useAdventureSectionRunner(props);
   const latestEntry = runner.entries[runner.entries.length - 1];
   const playedEntryIds = useRef<Set<string>>(new Set());
@@ -132,6 +133,14 @@ function SectionRunner(props: {
 
   function openCharacter(name: string) {
     setSelectedCharacter(resolveCharacter(name, characters, props.langCode));
+  }
+
+  function cycleSpeed() {
+    const SPEEDS = [0.85, 1, 1.15, 1.3, 1.5];
+    const currentIndex = SPEEDS.findIndex(speed => Math.abs(speed - ttsSpeed) < 0.001);
+    const next = SPEEDS[((currentIndex >= 0 ? currentIndex : 0) + 1) % SPEEDS.length];
+    audioService.setSpeed(next);
+    setTtsSpeed(next);
   }
 
   useEffect(() => {
@@ -285,6 +294,8 @@ function SectionRunner(props: {
             key={entry.id}
             langCode={props.langCode}
             onCharacterOpen={openCharacter}
+            ttsSpeed={ttsSpeed}
+            onCycleSpeed={cycleSpeed}
           />
         ))}
       </section>
@@ -311,10 +322,14 @@ function SectionRunner(props: {
         </section>
       )}
 
-      {(runner.phase === "tap" || runner.phase === "readyComplete") && (
+      {(!sceneEntry && runner.phase !== "choosing" && runner.phase !== "input" && runner.phase !== "summary") && (
         <section className={styles.footer}>
-          <button onClick={continueStep} type="button">
-            {runner.phase === "readyComplete" ? STRINGS.actions.finish : STRINGS.actions.continue}
+          <button
+            onClick={(runner.phase === "tap" || runner.phase === "readyComplete") ? continueStep : undefined}
+            disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
+            type="button"
+          >
+            {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
           </button>
         </section>
       )}
@@ -401,17 +416,35 @@ function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => vo
   );
 }
 
+function formatSpeedLabel(speed: number): string {
+  return `${Number.isInteger(speed) ? speed.toFixed(0) : String(speed)}x`;
+}
+
 function ChatEntryView({
   entry,
   langCode,
   onCharacterOpen,
+  ttsSpeed,
+  onCycleSpeed,
 }: {
   entry: AdventureChatEntry;
   langCode: string;
   onCharacterOpen: (name: string) => void;
+  ttsSpeed?: number;
+  onCycleSpeed?: () => void;
 }) {
   if (entry.kind === "scene") return <article className={styles.scene}>{entry.text}</article>;
-  if (entry.kind === "narrative") return <article className={styles.narrative}><p>{entry.text}</p></article>;
+
+  if (entry.kind === "narrative") {
+    return (
+      <article className={styles.narrative}>
+        {entry.text.split("\n\n").map((para, i) => (
+          <p key={i}>{para}</p>
+        ))}
+      </article>
+    );
+  }
+
   if (entry.kind === "situation") {
     return (
       <article className={styles.situation}>
@@ -420,72 +453,172 @@ function ChatEntryView({
       </article>
     );
   }
+
   if (entry.kind === "npc") {
     const avatar = getCharacterAvatar(entry.npc);
     return (
-      <article className={styles.npc}>
+      <div className={styles.npcWrapper}>
         <button
           className={styles.avatarButton}
           onClick={() => onCharacterOpen(entry.npc)}
           type="button"
           aria-label={entry.npc}
         >
-          <CharacterAvatar emoji="" langCode={langCode} name={entry.npc} size={42} slug={avatar?.slug} />
+          <CharacterAvatar emoji="" langCode={langCode} name={entry.npc} size={36} slug={avatar?.slug} />
         </button>
-        <div>
-          <strong>{entry.npc}</strong>
-          <p>{entry.line}</p>
-          {entry.translation && <span>{entry.translation}</span>}
-          <button
-            className={styles.entryAudioButton}
-            onClick={() => audioService.speakOrPlay(entry.audio_url, entry.line, langCode, entry.npc, entry.pace, entry.voice, entry.speech_rate)}
-            type="button"
-          >
-            <Volume2 size={14} />
-          </button>
+        <div className={styles.npcBody}>
+          {entry.isNew && (
+            <span className={styles.newBadge}>
+              ✦ {STRINGS.adventure.newCharacterLabel}
+            </span>
+          )}
+          <strong className={styles.npcName}>{entry.npc}</strong>
+          <article className={styles.npcBubble}>
+            <p>{entry.line}</p>
+            {entry.translation && (
+              <span className={styles.translationLine}>
+                <span className={styles.translationPrefix}>∿</span>
+                {entry.translation}
+              </span>
+            )}
+            <div className={styles.npcControls}>
+              <button
+                className={styles.entryAudioButton}
+                onClick={() => audioService.speakOrPlay(entry.audio_url, entry.line, langCode, entry.npc, entry.pace, entry.voice, entry.speech_rate)}
+                type="button"
+              >
+                <Volume2 size={12} />
+              </button>
+              {onCycleSpeed && (
+                <button
+                  className={`${styles.speedButton} ${(ttsSpeed ?? 1) > 1 ? styles.speedButtonActive : ""}`}
+                  onClick={onCycleSpeed}
+                  type="button"
+                >
+                  {formatSpeedLabel(ttsSpeed ?? 1)}
+                </button>
+              )}
+            </div>
+          </article>
         </div>
-      </article>
+      </div>
     );
   }
-  if (entry.kind === "player") return <article className={styles.player}><p>{entry.text}</p></article>;
-  if (entry.kind === "answer") {
+
+  if (entry.kind === "player" || entry.kind === "answer") {
+    const isAnswer = entry.kind === "answer";
+    const correct = isAnswer ? entry.correct : undefined;
+    const rewards = isAnswer ? entry.rewards : [];
+    const correctText = isAnswer ? entry.correctText : undefined;
+
+    let bubbleClass = styles.playerBubble;
+    if (isAnswer) {
+      bubbleClass = correct ? styles.correctBubble : styles.wrongBubble;
+    }
+
     return (
-      <article className={entry.correct ? styles.correct : styles.wrong}>
-        {entry.rewards && entry.rewards.length > 0 ? (
+      <div className={styles.playerWrapper}>
+        {rewards && rewards.length > 0 && (
           <div className={styles.rewardStack}>
-            {entry.rewards.map((reward) => (
+            {rewards.map((reward) => (
               <span className={reward.isItem ? styles.itemReward : styles.rewardBadge} key={reward.id}>
                 {reward.emoji ? <b>{reward.emoji}</b> : null}
-                {reward.text}
-                {reward.title ? <small>{reward.title}</small> : null}
+                <span className={styles.rewardTextContainer}>
+                  {reward.text}
+                  {reward.title ? <small>{reward.title}</small> : null}
+                </span>
               </span>
             ))}
           </div>
-        ) : null}
-        <p>{entry.text}</p>
-        {!entry.correct && entry.correctText && <span>{STRINGS.adventure.answerCorrect(entry.correctText)}</span>}
-      </article>
+        )}
+        <article className={bubbleClass}>
+          <p>{entry.text}</p>
+          {!correct && correctText && (
+            <span className={styles.correctAnswerHint}>
+              {STRINGS.adventure.answerCorrect(correctText)}
+            </span>
+          )}
+        </article>
+        <div className={styles.playerLetterBadge}>
+          {entry.label}
+        </div>
+      </div>
     );
   }
+
   if (entry.kind === "wrong_hint") {
     return (
       <article className={styles.wrongHint}>
-        <span>{STRINGS.adventure.correctFormLabel}</span>
+        <span>{STRINGS.adventure.correctFormLabel}: </span>
         <strong>{entry.correctText}</strong>
       </article>
     );
   }
+
   if (entry.kind === "pattern") {
     return (
       <article className={styles.pattern}>
-        <p>{entry.parts.map((part) => <strong className={part.isKey ? styles.patternKey : undefined} key={`${part.text}-${part.isKey}`}>{part.text}</strong>)}</p>
-        <span>{entry.example}{TEXT_SEPARATOR}{entry.translation}</span>
-        <small>{entry.note}</small>
+        <p className={styles.patternLabel}>{STRINGS.adventure.grammarLabel}</p>
+        <div className={styles.patternParts}>
+          {entry.parts.map((part, i) => (
+            <span
+              key={i}
+              className={part.isKey ? styles.patternKey : styles.patternPartText}
+            >
+              {part.text}
+            </span>
+          ))}
+        </div>
+        <div className={styles.patternExampleBlock}>
+          <p className={styles.patternExample}>{entry.example}</p>
+          <p className={styles.patternTranslation}>{entry.translation}</p>
+        </div>
+        <div className={styles.patternNoteBlock}>
+          <Lightbulb size={14} className={styles.patternNoteIcon} />
+          <span>{entry.note}</span>
+        </div>
       </article>
     );
   }
-  if (entry.kind === "reveal") return <article className={styles.reveal}><strong>{entry.phrase}</strong><span>{entry.meaning}</span></article>;
-  return (<article className={styles.vocab}>{entry.items.map((item) => <span key={item.target}><strong>{item.target}</strong><em>{item.native}</em></span>)}</article>);
+
+  if (entry.kind === "reveal") {
+    return (
+      <article className={styles.reveal}>
+        <strong>{entry.phrase}</strong>
+        <button
+          type="button"
+          onClick={() => audioService.speak(entry.phrase, langCode)}
+          className={styles.revealAudioButton}
+        >
+          <Volume2 size={14} />
+        </button>
+        <span className={styles.revealMeaning}>{entry.meaning}</span>
+        {entry.note && <span className={styles.revealNote}>💡 {entry.note}</span>}
+      </article>
+    );
+  }
+
+  if (entry.kind === "vocab_list") {
+    return (
+      <div className={styles.vocab}>
+        {entry.items.map(({ target, native }) => (
+          <div key={target} className={styles.vocabItem}>
+            <button
+              type="button"
+              onClick={() => audioService.speak(target, langCode)}
+              className={styles.vocabAudioButton}
+            >
+              <Volume2 size={12} />
+            </button>
+            <span className={styles.vocabTarget}>{target}</span>
+            <span className={styles.vocabNative}>{native}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return null;
 }
 
 function resolveCharacter(name: string, characters: ApiAdventureCharacter[], langCode: string): ApiAdventureCharacter {

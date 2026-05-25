@@ -397,6 +397,8 @@ export const PT_BR = {
     chestOpen: "Abrir o bau",
     earnedItem: "Item ganho",
     earnedItemFrom: (name: string) => `Presente de ${name}`,
+    grammarLabel: "Gramatica",
+    newCharacterLabel: "Novo personagem",
   },
   today: {
     tabSession: "Estudo Guiado",

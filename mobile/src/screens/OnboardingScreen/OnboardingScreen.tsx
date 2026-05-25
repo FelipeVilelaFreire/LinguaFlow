@@ -172,12 +172,12 @@ export function OnboardingScreen() {
           <View style={styles.footer}>
             {step === 2 ? (
               <Pressable style={styles.back} onPress={() => setStep(1)} accessibilityLabel={STRINGS.actions.back}>
-                <AntDesign name="arrowleft" size={18} color="#64748b" />
+                <AntDesign name="arrow-left" size={18} color="#64748b" />
               </Pressable>
             ) : null}
             <Pressable style={styles.submit} onPress={step === 1 ? () => setStep(2) : finish} disabled={loading || !targetLanguage || (step === 2 && studyDays.length === 0)}>
               <Text style={styles.submitText}>{loading ? STRINGS.app.loading : step === 1 ? STRINGS.onboarding.next : STRINGS.onboarding.start}</Text>
-              {!loading ? <AntDesign name="arrowright" size={16} color="#ffffff" /> : null}
+              {!loading ? <AntDesign name="arrow-right" size={16} color="#ffffff" /> : null}
             </Pressable>
           </View>
         </View>
