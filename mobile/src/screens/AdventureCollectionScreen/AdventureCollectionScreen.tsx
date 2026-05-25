@@ -363,7 +363,7 @@ function InventoryItemCard({ entry, onPress }: { entry: ApiUserInventoryItem; on
     >
       <Text style={[styles.inventoryIcon, { borderColor: rarity.border }]}>{entry.item.emoji}</Text>
       <Text style={styles.inventoryName} numberOfLines={1}>{entry.item.name}</Text>
-      {entry.item.skill ? <Text style={styles.inventorySkill} numberOfLines={1}>{entry.item.skill.emoji} {entry.item.skill.name}</Text> : null}
+      {entry.item.hp_effect ? <Text style={styles.inventorySkill} numberOfLines={1}>{STRINGS.adventure.itemHealsHp(entry.item.hp_effect)}</Text> : entry.item.skill ? <Text style={styles.inventorySkill} numberOfLines={1}>{entry.item.skill.emoji} {entry.item.skill.name}</Text> : null}
       <Text style={[styles.inventoryRarity, { borderColor: rarity.border, color: rarity.color }]}>
         {entry.is_used ? STRINGS.adventure.itemUsed : STRINGS.adventure.itemRarity[entry.item.rarity]}
       </Text>

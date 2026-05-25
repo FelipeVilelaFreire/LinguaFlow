@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalsLoading, setGoalsLoading] = useState(false);
   const [switchingGoal, setSwitchingGoal] = useState<Goal | null>(null);
-  const { goal } = useActiveGoal();
+  const { goal, isLoading: goalLoading } = useActiveGoal();
 
   const shellMode = getShellMode(pathname);
   const isPublic = shellMode === "immersive-all" && PUBLIC_PATHS.has(pathname);
@@ -102,6 +102,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const contentClass = getContentClass(pathname, isAdventureEntry);
 
   if (isPublic || isImmersive) return <>{children}</>;
+  if (loading || goalLoading) {
+    return (
+      <div className={styles.shellLoading}>
+        <img alt={STRINGS.app.name} src="/lang-plus.svg" />
+      </div>
+    );
+  }
 
   async function openAreaModal() {
     setAreaModalOpen(true);
@@ -214,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {goal?.target_language?.code ? <LangFlag code={goal.target_language.code} size="sm" /> : <span className={styles.areaDot} />}
             <span>
               <strong>{goal ? theme.label : STRINGS.home.headline}</strong>
-              <small>{goal ? `${goal.progress_percent}%${currentLevel ? ` - ${currentLevel}` : ""}` : STRINGS.app.subtitle}</small>
+              <small>{currentLevel ?? (goal ? goal.target_level : STRINGS.app.subtitle)}</small>
             </span>
             <ChevronDown size={14} />
           </button>

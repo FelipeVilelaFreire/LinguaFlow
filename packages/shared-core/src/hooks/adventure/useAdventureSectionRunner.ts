@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
+import type { EarnedItemData, HeroReward } from "../../types/adventure";
 import type { PhaseSection, SectionStep, VoiceProfile } from "../../types/sections";
 
-export type AdventureRewardBadge = { id: string; text: string; emoji?: string; title?: string; isItem?: boolean };
+export type AdventureRewardBadge = {
+  id: string;
+  text: string;
+  emoji?: string;
+  title?: string;
+  isItem?: boolean;
+  tier?: string;
+  promoted?: boolean;
+  created?: boolean;
+};
 
 export type AdventureChatEntry =
   | { id: string; kind: "scene"; text: string }
@@ -41,9 +51,15 @@ export interface SectionSummary {
   xp: number;
   words: Array<{ target: string; native: string }>;
   wordRewards: Array<{ word_id: string; target: string; native: string; tier: string; promoted: boolean; created: boolean }>;
-  earnedItems: Array<{ slug?: string; emoji: string; name: string; lore: string; rarity: string; action: string }>;
+  earnedItems: EarnedItemData[];
+  heroReward: HeroReward | null;
   newCharacters: Array<{ slug?: string; name: string }>;
 }
+
+type PostChoiceStep = {
+  reaction?: { id: string; npc: string; line: string; audio_url?: string };
+  reactionShown: boolean;
+};
 
 function normalizeSection(section: PhaseSection): SectionStep[] {
   if (section.type !== "narrativa") return section.steps;
@@ -64,6 +80,40 @@ function appendUniqueBy<T>(items: T[], next: T, getKey: (item: T) => string) {
   return items.some((item) => getKey(item) === key) ? items : [...items, next];
 }
 
+function mergeHeroReward(current: HeroReward | null, next: HeroReward | null): HeroReward | null {
+  if (!next) return current;
+  if (!current) return next;
+  return {
+    ...next,
+    xp_awarded: current.xp_awarded + next.xp_awarded,
+    hp_delta: current.hp_delta + next.hp_delta,
+    level_up: current.level_up || next.level_up,
+  };
+}
+
+function personalizePlayerText(text: string, firstName?: string) {
+  const name = firstName?.trim();
+  if (!name) return text;
+  return text.replace(/\[(?:seu nome|seu nombre|your name)\]/gi, name);
+}
+
+async function resolveRewardItemFromInventory(slug?: string): Promise<EarnedItemData | null> {
+  if (!slug) return null;
+  const inventory = await adventureService.listInventory();
+  const item = inventory.find((entry) => entry.item.slug === slug)?.item;
+  if (!item) return null;
+  return {
+    slug: item.slug,
+    emoji: item.emoji,
+    name: item.name,
+    lore: item.lore,
+    rarity: item.rarity,
+    action: item.action,
+    source_character_name: item.source_character_name,
+    source_phase_number: item.source_phase_number,
+  };
+}
+
 export function useAdventureSectionRunner({
   section,
   sectionNumber,
@@ -71,6 +121,7 @@ export function useAdventureSectionRunner({
   sourceLangCode,
   firstName,
   onComplete,
+  onSectionResult,
 }: {
   section: PhaseSection;
   sectionNumber: number;
@@ -78,6 +129,7 @@ export function useAdventureSectionRunner({
   sourceLangCode: string;
   firstName?: string;
   onComplete: (mistakes: number) => void;
+  onSectionResult?: (mistakes: number, sectionNumber: number, sectionType: string) => Promise<HeroReward | null>;
 }) {
   const steps = useMemo(() => normalizeSection(section), [section]);
   const sectionWords = useMemo(() => {
@@ -86,6 +138,7 @@ export function useAdventureSectionRunner({
   }, [steps]);
 
   const playerLabel = (firstName?.trim()?.charAt(0) || sourceLangCode.charAt(0) || "?").toUpperCase();
+  const personalize = useCallback((text: string) => personalizePlayerText(text, firstName), [firstName]);
   const [entries, setEntries] = useState<AdventureChatEntry[]>([]);
   const [cursor, setCursor] = useState(0);
   const [phase, setPhase] = useState<AdventureRunnerPhase>("tap");
@@ -97,7 +150,9 @@ export function useAdventureSectionRunner({
   const [skillLevels, setSkillLevels] = useState<Record<string, number> | null>(null);
   const [wordRewards, setWordRewards] = useState<SectionSummary["wordRewards"]>([]);
   const [earnedItems, setEarnedItems] = useState<SectionSummary["earnedItems"]>([]);
+  const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
   const [newCharacters, setNewCharacters] = useState<SectionSummary["newCharacters"]>([]);
+  const [postChoiceStep, setPostChoiceStep] = useState<PostChoiceStep | null>(null);
 
   const addEntry = useCallback((entry: AdventureChatEntry) => {
     setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, entry]);
@@ -114,7 +169,9 @@ export function useAdventureSectionRunner({
     setMistakes(0);
     setWordRewards([]);
     setEarnedItems([]);
+    setHeroReward(null);
     setNewCharacters([]);
+    setPostChoiceStep(null);
   }, [section]);
 
   useEffect(() => {
@@ -182,7 +239,7 @@ export function useAdventureSectionRunner({
       return;
     }
     if (step.kind === "player_react") {
-      addEntry({ id, kind: "player", text: step.text, label: playerLabel });
+      addEntry({ id, kind: "player", text: personalize(step.text), label: playerLabel });
       setPhase("tap");
       return;
     }
@@ -257,7 +314,10 @@ export function useAdventureSectionRunner({
       if (step.npc) {
         addEntry({ id: `${id}-question`, kind: "situation", context: step.npc, prompt: step.question });
       }
-      setActiveChoice({ question: step.npc ? "" : step.question, options: step.options });
+      setActiveChoice({
+        question: step.npc ? "" : step.question,
+        options: step.options.map((option) => ({ ...option, text: personalize(option.text) })),
+      });
       setPhase("choosing");
       return;
     }
@@ -275,10 +335,31 @@ export function useAdventureSectionRunner({
       setActiveInput({ kind: "write_word", prompt: step.prompt, answer: step.answer, hint: step.hint, word_id: step.word_id, target: step.target ?? step.answer, native: step.native ?? step.prompt });
       setPhase("input");
     }
-  }, [addEntry, cursor, firstName, langCode, playerLabel, sectionNumber, skillLevels, sourceLangCode, steps]);
+  }, [addEntry, cursor, firstName, langCode, personalize, playerLabel, sectionNumber, skillLevels, sourceLangCode, steps]);
 
-  const continueStep = useCallback(() => {
+  const continueStep = useCallback(async () => {
+    if (phase === "tap" && postChoiceStep) {
+      if (postChoiceStep.reaction && !postChoiceStep.reactionShown) {
+        addEntry({
+          id: postChoiceStep.reaction.id,
+          kind: "npc",
+          npc: postChoiceStep.reaction.npc,
+          line: postChoiceStep.reaction.line,
+          audio_url: postChoiceStep.reaction.audio_url,
+        });
+        setPostChoiceStep({ ...postChoiceStep, reactionShown: true });
+        return;
+      }
+      setPostChoiceStep(null);
+      setCursor((current) => current + 1);
+      return;
+    }
+
     if (phase === "readyComplete") {
+      setPhase("loading");
+      const sectionHeroReward = await (onSectionResult?.(mistakes, sectionNumber, section.type) ?? Promise.resolve(null));
+      const finalHeroReward = mergeHeroReward(heroReward, sectionHeroReward);
+      if (sectionHeroReward) setHeroReward(finalHeroReward);
       const nextSummary = {
         correct,
         mistakes,
@@ -286,6 +367,7 @@ export function useAdventureSectionRunner({
         words: sectionWords,
         wordRewards,
         earnedItems,
+        heroReward: finalHeroReward,
         newCharacters,
       };
       setSummary(nextSummary);
@@ -294,7 +376,7 @@ export function useAdventureSectionRunner({
     }
     if (phase !== "tap") return;
     setCursor((current) => current + 1);
-  }, [correct, earnedItems, mistakes, newCharacters, phase, sectionWords, wordRewards]);
+  }, [addEntry, correct, earnedItems, heroReward, mistakes, newCharacters, onSectionResult, phase, postChoiceStep, section.type, sectionNumber, sectionWords, wordRewards]);
 
   const choose = useCallback(async (choiceId: string) => {
     const step = steps[cursor];
@@ -347,8 +429,8 @@ export function useAdventureSectionRunner({
 
     if (step?.kind !== "multiple_choice") return;
     const isCorrect = choiceId === step.correct;
-    const chosenText = step.options.find((option) => option.id === choiceId)?.text ?? choiceId;
-    const correctText = step.options.find((option) => option.id === step.correct)?.text ?? step.correct;
+    const chosenText = personalize(step.options.find((option) => option.id === choiceId)?.text ?? choiceId);
+    const correctText = personalize(step.options.find((option) => option.id === step.correct)?.text ?? step.correct);
     const rewards: AdventureRewardBadge[] = [];
     if (isCorrect) setCorrect((value) => value + 1);
     else setMistakes((value) => value + 1);
@@ -370,10 +452,20 @@ export function useAdventureSectionRunner({
           reward_item_slug: step.reward_item_slug,
         });
         if (isCorrect) {
-          rewards.push({ id: `${id}-word`, text: STRINGS.adventure.wordReward(result.tier) });
+          if (result.hero_reward) setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+          rewards.push({
+            id: `${id}-word`,
+            text: STRINGS.adventure.wordReward(result.tier),
+            tier: result.tier,
+            promoted: result.promoted,
+            created: result.created,
+          });
           setWordRewards((current) => appendUniqueBy(current, result, (word) => word.word_id));
         }
-        const earnedItem = result.earned_item;
+        let earnedItem: EarnedItemData | null = result.earned_item;
+        if (isCorrect && !earnedItem && step.reward_item_slug) {
+          earnedItem = await resolveRewardItemFromInventory(step.reward_item_slug);
+        }
         if (earnedItem) {
           rewards.push({
             id: `${id}-item`,
@@ -390,13 +482,15 @@ export function useAdventureSectionRunner({
     }
     addEntry({ id: `${id}-answer`, kind: "answer", text: chosenText, label: playerLabel, correct: isCorrect, correctText, rewards });
     if (!isCorrect) addEntry({ id: `${id}-hint`, kind: "wrong_hint", correctText });
-    if (step.npc_reaction) {
-      addEntry({ id: `${id}-reaction`, kind: "npc", npc: step.npc ?? "", line: step.npc_reaction, audio_url: step.npc_reaction_audio_url });
-    }
     setActiveChoice(null);
+    setPostChoiceStep({
+      reaction: step.npc_reaction
+        ? { id: `${id}-reaction`, npc: step.npc ?? "", line: step.npc_reaction, audio_url: step.npc_reaction_audio_url }
+        : undefined,
+      reactionShown: false,
+    });
     setPhase("tap");
-    setCursor((current) => current + 1);
-  }, [addEntry, cursor, langCode, playerLabel, sectionNumber, steps]);
+  }, [addEntry, cursor, langCode, personalize, playerLabel, sectionNumber, steps]);
 
   const submitInput = useCallback(async (value: string) => {
     if (!activeInput) return;
@@ -413,7 +507,14 @@ export function useAdventureSectionRunner({
           lang_code: langCode.toLowerCase(),
         });
         if (isCorrect) {
-          rewards.push({ id: `${id}-input-word`, text: STRINGS.adventure.wordReward(result.tier) });
+          if (result.hero_reward) setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+          rewards.push({
+            id: `${id}-input-word`,
+            text: STRINGS.adventure.wordReward(result.tier),
+            tier: result.tier,
+            promoted: result.promoted,
+            created: result.created,
+          });
           setWordRewards((current) => appendUniqueBy(current, result, (word) => word.word_id));
         }
         const earnedItem = result.earned_item;

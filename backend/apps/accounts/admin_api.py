@@ -19,7 +19,7 @@ from apps.adventure.models import (
 )
 from apps.goals.models import Goal
 from apps.learning.models import Language, Lesson, Phrase, Scenario, StudyDay, StudyModule
-from apps.progress.models import DailyStreak, Favorite, StudyDayCompletion, UserProgress, WordMastery
+from apps.progress.models import DailyStreak, Favorite, StudyDayCompletion, UserProgress, VocabularyWord, WordMastery
 
 
 User = get_user_model()
@@ -44,6 +44,7 @@ class AdminDashboardViewSet(viewsets.GenericViewSet):
                 "completions": StudyDayCompletion.objects.count(),
                 "favorites": Favorite.objects.count(),
                 "progress_entries": UserProgress.objects.count(),
+                "vocabulary_words": VocabularyWord.objects.count(),
             }
         )
 
@@ -282,7 +283,7 @@ class AdminDashboardViewSet(viewsets.GenericViewSet):
         completions = StudyDayCompletion.objects.select_related("user", "study_day", "study_day__lesson", "goal").order_by("-completed_at")[:200]
         progress_entries = UserProgress.objects.select_related("user", "phrase").order_by("-updated_at")[:250]
         favorites = Favorite.objects.select_related("user", "phrase").order_by("-created_at")[:200]
-        word_mastery = WordMastery.objects.select_related("user").order_by("-last_seen_at")[:250]
+        word_mastery = WordMastery.objects.select_related("user", "vocabulary_word").order_by("-last_seen_at")[:250]
         streaks = DailyStreak.objects.select_related("user").order_by("-longest_streak")[:100]
 
         return Response(

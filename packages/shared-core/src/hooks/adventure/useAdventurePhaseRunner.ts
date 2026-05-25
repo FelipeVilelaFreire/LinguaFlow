@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
-import type { ApiAdventurePhase, ApiUserChest, EarnedItemData } from "../../types/adventure";
+import type { ApiAdventurePhase, ApiUserChest, EarnedItemData, HeroReward } from "../../types/adventure";
 import type { PhaseSection } from "../../types/sections";
 
 export type PhaseCompletionStage = null | "trophy" | "words" | "chest" | "item";
@@ -39,6 +39,8 @@ export function useAdventurePhaseRunner({
   const [earnedItemIndex, setEarnedItemIndex] = useState(0);
   const [earnedChest, setEarnedChest] = useState<ApiUserChest | null>(null);
   const [earnedChests, setEarnedChests] = useState<ApiUserChest[]>([]);
+  const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
+  const [recordedSections, setRecordedSections] = useState<number[]>([]);
   const [serverWords, setServerWords] = useState<string[]>([]);
 
   useEffect(() => {
@@ -51,6 +53,8 @@ export function useAdventurePhaseRunner({
     setEarnedItemIndex(0);
     setEarnedChest(null);
     setEarnedChests([]);
+    setHeroReward(null);
+    setRecordedSections([]);
     setServerWords([]);
 
     adventureService.getSections(phaseId)
@@ -62,10 +66,25 @@ export function useAdventurePhaseRunner({
       .finally(() => setLoading(false));
   }, [phaseId, startSectionIndex]);
 
+  const recordSectionResult = useCallback(async (mistakes: number, sectionNumber: number, sectionType: string) => {
+    const nextCount = Math.max(sectionIndex + 1, sectionNumber);
+    if (recordedSections.includes(sectionNumber)) return null;
+    const result = await adventureService.updateSectionProgress(phaseId, nextCount, {
+      mistakes,
+      section_number: sectionNumber,
+      section_type: sectionType,
+    }).catch(() => null);
+    setRecordedSections((current) => current.includes(sectionNumber) ? current : [...current, sectionNumber]);
+    return result?.hero_reward ?? null;
+  }, [phaseId, recordedSections, sectionIndex]);
+
   const completeSection = useCallback(async (mistakes: number) => {
     setTotalMistakes((current) => current + mistakes);
     const nextCount = sectionIndex + 1;
-    await adventureService.updateSectionProgress(phaseId, nextCount).catch(() => null);
+    if (!recordedSections.includes(nextCount)) {
+      await adventureService.updateSectionProgress(phaseId, nextCount).catch(() => null);
+      setRecordedSections((current) => current.includes(nextCount) ? current : [...current, nextCount]);
+    }
 
     if (sectionIndex < sections.length - 1) {
       if (exitAfterSection) {
@@ -86,11 +105,12 @@ export function useAdventurePhaseRunner({
       setEarnedItemIndex(0);
       setEarnedChests(directChests);
       setEarnedChest(directChests[0] ?? null);
+      setHeroReward(result.hero_reward ?? null);
     } catch {
       // Keep the local completion flow available even if the reward call fails.
     }
     setStage("trophy");
-  }, [exitAfterSection, onExit, phaseId, sectionIndex, sections.length, totalMistakes]);
+  }, [exitAfterSection, onExit, phaseId, recordedSections, sectionIndex, sections.length, totalMistakes]);
 
   const wordsToShow = serverWords.length > 0 ? serverWords : keyWords;
 
@@ -136,8 +156,10 @@ export function useAdventurePhaseRunner({
     earnedItemIndex,
     earnedChest,
     earnedChests,
+    heroReward,
     wordsToShow,
     completeSection,
+    recordSectionResult,
     nextStage,
   };
 }

@@ -11,6 +11,7 @@
 
 .userCard,
 .courseCard,
+.heroCard,
 .weekCard,
 .listCard,
 .planCard {
@@ -89,9 +90,121 @@
 }
 
 .courseCard,
+.heroCard,
 .weekCard,
 .planCard {
   padding: 20px;
+}
+
+.heroCard {
+  align-items: center;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--area-primary, var(--color-primary)) 12%, var(--color-white)), var(--color-white) 62%),
+    var(--color-white);
+  border-color: color-mix(in srgb, var(--area-primary, var(--color-primary)) 20%, var(--color-gray200));
+  display: grid;
+  gap: 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.heroBadge {
+  align-items: center;
+  background: linear-gradient(135deg, var(--area-primary, var(--color-primary)), var(--area-accent, var(--color-warning)));
+  border-radius: var(--radius-full);
+  box-shadow: 0 16px 34px color-mix(in srgb, var(--area-primary, var(--color-primary)) 22%, transparent);
+  color: var(--color-white);
+  display: flex;
+  height: 74px;
+  justify-content: center;
+  position: relative;
+  width: 74px;
+}
+
+.heroBadge span {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.heroBadge strong {
+  align-items: center;
+  background: var(--color-white);
+  border: 2px solid color-mix(in srgb, var(--area-primary, var(--color-primary)) 14%, var(--color-white));
+  border-radius: var(--radius-full);
+  bottom: -2px;
+  color: var(--area-primary, var(--color-primary));
+  display: flex;
+  font-size: var(--font-size-xs);
+  height: 26px;
+  justify-content: center;
+  position: absolute;
+  right: -2px;
+  width: 26px;
+}
+
+.heroBody {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.heroTopline {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.heroTopline p {
+  color: var(--color-gray900);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  margin: 0;
+}
+
+.heroTopline strong {
+  background: var(--area-primary-soft, var(--color-primary-light));
+  border-radius: var(--radius-full);
+  color: var(--area-primary, var(--color-primary));
+  font-size: var(--font-size-xs);
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.heroBars {
+  display: grid;
+  gap: 10px;
+}
+
+.heroBar {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: 1fr auto;
+}
+
+.heroBar span,
+.heroBar small {
+  color: var(--color-gray500);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.heroBar i {
+  background: var(--color-gray100);
+  border-radius: var(--radius-full);
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+}
+
+.heroBar b {
+  background: linear-gradient(90deg, var(--area-primary, var(--color-primary)), var(--area-accent, var(--color-warning)));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.hpBar b {
+  background: linear-gradient(90deg, #ef4444, #fb7185);
 }
 
 .courseHeader {

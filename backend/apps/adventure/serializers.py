@@ -18,6 +18,8 @@ from .models import (
     UserChest,
     UserInventoryItem,
     UserSkillMastery,
+    HeroProfile,
+    HeroXPEvent,
 )
 from .text_utils import repair_mojibake
 
@@ -156,7 +158,7 @@ class AdventureItemSerializer(serializers.ModelSerializer):
         fields = [
             "id", "slug", "emoji", "name", "lore", "rarity", "action", "order",
             "source_phase_number", "source_character_name",
-            "word_id", "item_tag", "skill", "is_degraded",
+            "word_id", "item_tag", "hp_effect", "skill", "is_degraded",
         ]
 
 
@@ -174,6 +176,18 @@ class UserSkillMasterySerializer(serializers.ModelSerializer):
     class Meta:
         model = UserSkillMastery
         fields = ["id", "skill", "xp", "level", "uses_count", "last_used_at"]
+
+
+class HeroProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HeroProfile
+        fields = ["xp_total", "level", "current_hp", "max_hp", "updated_at"]
+
+
+class HeroXPEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HeroXPEvent
+        fields = ["id", "amount", "reason", "source_key", "created_at"]
 
 
 class UserChestSerializer(serializers.ModelSerializer):

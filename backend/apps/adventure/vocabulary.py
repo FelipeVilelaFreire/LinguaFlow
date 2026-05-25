@@ -3,9 +3,10 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.progress.models import WordMastery
+from apps.progress.models import VocabularyWord, WordMastery
 
 from .models import AdventureItem, UserInventoryItem
+from .hero import award_word_hero_xp
 from .rewards import award_inventory_item, award_skill_xp, item_available_for_word_reward
 from .text_utils import repair_mojibake
 
@@ -74,7 +75,12 @@ def build_srs_exercise(word: WordMastery, pool: list) -> dict:
 
 def build_srs_session(user, lang_code: str) -> dict:
     now = timezone.now()
-    all_words = list(WordMastery.objects.filter(user=user, lang_code=lang_code))
+    all_words = list(
+        WordMastery.objects.select_related("vocabulary_word").filter(
+            user=user,
+            vocabulary_word__lang_code=lang_code,
+        )
+    )
     total = len(all_words)
     due = [
         word for word in all_words
@@ -96,6 +102,49 @@ def build_srs_session(user, lang_code: str) -> dict:
     }
 
 
+def get_or_create_vocabulary_word(
+    word_id: str,
+    *,
+    target: str = "",
+    native: str = "",
+    lang_code: str = "",
+) -> tuple[VocabularyWord, bool]:
+    if not lang_code and "_" in word_id:
+        lang_code = word_id.split("_", 1)[0].lower()
+
+    word, created = VocabularyWord.objects.get_or_create(
+        word_id=word_id,
+        defaults={
+            "target": target or word_id,
+            "native": native or "",
+            "lang_code": lang_code,
+        },
+    )
+
+    updated_fields = []
+    repaired_target = repair_mojibake(word.target)
+    repaired_native = repair_mojibake(word.native)
+    if repaired_target != word.target:
+        word.target = repaired_target
+        updated_fields.append("target")
+    if repaired_native != word.native:
+        word.native = repaired_native
+        updated_fields.append("native")
+    if target and word.target != target:
+        word.target = target
+        updated_fields.append("target")
+    if native and word.native != native:
+        word.native = native
+        updated_fields.append("native")
+    if lang_code and not word.lang_code:
+        word.lang_code = lang_code
+        updated_fields.append("lang_code")
+    if updated_fields:
+        word.save(update_fields=sorted(set(updated_fields + ["updated_at"])))
+
+    return word, created
+
+
 def record_word_answer(user, payload) -> dict:
     word_id = payload.get("word_id")
     if not word_id:
@@ -107,36 +156,37 @@ def record_word_answer(user, payload) -> dict:
     lang_code = payload.get("lang_code", "").lower()
     reward_item_slug = payload.get("reward_item_slug", "")
 
-    mastery, created = WordMastery.objects.get_or_create(
-        user=user,
-        word_id=word_id,
-        defaults={"target": target, "native": native, "lang_code": lang_code},
+    word, _ = get_or_create_vocabulary_word(
+        word_id,
+        target=target,
+        native=native,
+        lang_code=lang_code,
     )
-
-    updated_fields = []
-    repaired_target = repair_mojibake(mastery.target)
-    repaired_native = repair_mojibake(mastery.native)
-    if repaired_target != mastery.target:
-        mastery.target = repaired_target
-        updated_fields.append("target")
-    if repaired_native != mastery.native:
-        mastery.native = repaired_native
-        updated_fields.append("native")
-    if not mastery.target and target:
-        mastery.target = target
-        updated_fields.append("target")
-    if not mastery.native and native:
-        mastery.native = native
-        updated_fields.append("native")
-    if not mastery.lang_code and lang_code:
-        mastery.lang_code = lang_code
-        updated_fields.append("lang_code")
-    if updated_fields and not created:
-        mastery.save(update_fields=updated_fields)
+    mastery, created = WordMastery.objects.get_or_create(user=user, vocabulary_word=word)
 
     promoted = mastery.record_answer(correct)
+    hero_xp_event = None
+    hero_reward = None
+    if correct:
+        _, hero_xp_event, hero_reward = award_word_hero_xp(
+            user,
+            word_id=mastery.word_id,
+            tier=mastery.tier,
+            created=created,
+            promoted=promoted,
+        )
     earned_item_data = None
     degraded_item_data = None
+
+    def item_payload(item):
+        return {
+            "slug": item.slug,
+            "emoji": item.emoji,
+            "name": item.name,
+            "lore": item.lore,
+            "rarity": item.rarity,
+            "action": item.action,
+        }
 
     if correct:
         item_qs = AdventureItem.objects.select_related("chapter", "source_phase").filter(
@@ -156,16 +206,13 @@ def record_word_answer(user, payload) -> dict:
         )
         if item:
             _, item_created, item_reactivated = award_inventory_item(user, item)
+            # Explicit section rewards are narrative promises. Return the item
+            # even when it was already owned so clients can confirm the backpack
+            # state instead of silently showing only the word reward.
+            if reward_item_slug or item_created or item_reactivated:
+                earned_item_data = item_payload(item)
             if item_created or item_reactivated:
                 award_skill_xp(user, item, bonus=5)
-                earned_item_data = {
-                    "slug": item.slug,
-                    "emoji": item.emoji,
-                    "name": item.name,
-                    "lore": item.lore,
-                    "rarity": item.rarity,
-                    "action": item.action,
-                }
         degraded = AdventureItem.objects.filter(word_id=word_id, is_degraded=True).first()
         if degraded:
             UserInventoryItem.objects.filter(user=user, item=degraded).delete()
@@ -193,6 +240,8 @@ def record_word_answer(user, payload) -> dict:
         "error_count": mastery.error_count,
         "promoted": promoted,
         "created": created,
+        "hero_xp_awarded": hero_xp_event.amount if hero_xp_event else 0,
+        "hero_reward": hero_reward,
         "earned_item": earned_item_data,
         "degraded_item": degraded_item_data,
     }

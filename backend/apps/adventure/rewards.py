@@ -24,7 +24,7 @@ def award_skill_xp(user, item: AdventureItem, *, used: bool = False, bonus: int 
     mastery, _ = UserSkillMastery.objects.get_or_create(user=user, skill=item.skill)
     word_tier = None
     if item.word_id:
-        word = WordMastery.objects.filter(user=user, word_id=item.word_id).first()
+        word = WordMastery.objects.filter(user=user, vocabulary_word__word_id=item.word_id).first()
         word_tier = word.tier if word else None
     amount = item.skill.base_power + bonus + SKILL_XP_BY_WORD_TIER.get(word_tier, 0)
     mastery.add_xp(amount, used=used)
@@ -53,7 +53,7 @@ def item_available_for_word_reward(user, item: AdventureItem) -> bool:
 def user_has_mastered_word(user, word_id: str) -> bool:
     if not word_id:
         return True
-    return WordMastery.objects.filter(user=user, word_id=word_id, ever_correct=True).exists()
+    return WordMastery.objects.filter(user=user, vocabulary_word__word_id=word_id, ever_correct=True).exists()
 
 
 def serialize_earned_item(item: AdventureItem) -> dict:

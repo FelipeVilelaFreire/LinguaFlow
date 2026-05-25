@@ -56,6 +56,27 @@ class Favorite(models.Model):
 # Cross-mode: tier de uma palavra é o mesmo no Modo Aventura e no Modo Estudo.
 # word_id format: {lang_code}_{word_base}  e.g. "it_ciao", "es_hola"
 
+class VocabularyWord(models.Model):
+    """Canonical vocabulary catalog entry shared by adventure and study flows."""
+
+    word_id = models.CharField(max_length=80, unique=True)
+    lang_code = models.CharField(max_length=5, db_index=True)
+    target = models.CharField(max_length=120)
+    native = models.CharField(max_length=120)
+    level = models.CharField(max_length=12, default="A1", blank=True)
+    introduced_phase = models.PositiveSmallIntegerField(null=True, blank=True)
+    introduced_section = models.PositiveSmallIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["lang_code", "word_id"]
+
+    def __str__(self):
+        return f"{self.word_id} ({self.target})"
+
+
 class WordMastery(models.Model):
     TIER_BRONZE    = "bronze"
     TIER_PRATA     = "prata"
@@ -81,10 +102,7 @@ class WordMastery(models.Model):
     }
 
     user         = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="word_mastery", on_delete=models.CASCADE)
-    word_id      = models.CharField(max_length=80)
-    target       = models.CharField(max_length=120, blank=True)
-    native       = models.CharField(max_length=120, blank=True)
-    lang_code    = models.CharField(max_length=5, blank=True)
+    vocabulary_word = models.ForeignKey(VocabularyWord, related_name="masteries", on_delete=models.CASCADE)
     tier         = models.CharField(max_length=12, choices=TIER_CHOICES, default=TIER_BRONZE)
     streak       = models.PositiveSmallIntegerField(default=0)
     error_count  = models.PositiveIntegerField(default=0)
@@ -92,13 +110,33 @@ class WordMastery(models.Model):
     last_seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = ("user", "word_id")
+        unique_together = ("user", "vocabulary_word")
         ordering = ["-last_seen_at"]
 
     def __str__(self):
         return f"{self.user} — {self.word_id} ({self.tier}, streak={self.streak})"
 
     # Erros acumulados sem nunca acertar → libera item degradado
+    @property
+    def word(self) -> VocabularyWord:
+        return self.vocabulary_word
+
+    @property
+    def word_id(self) -> str:
+        return self.vocabulary_word.word_id
+
+    @property
+    def target(self) -> str:
+        return self.vocabulary_word.target
+
+    @property
+    def native(self) -> str:
+        return self.vocabulary_word.native
+
+    @property
+    def lang_code(self) -> str:
+        return self.vocabulary_word.lang_code
+
     ERRORS_TO_DEGRADE = 5
 
     def record_answer(self, correct: bool) -> bool:

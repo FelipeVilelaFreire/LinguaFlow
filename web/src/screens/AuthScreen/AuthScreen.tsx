@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faCheckCircle, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
-import { ROUTES, STRINGS, authService, contentService } from "@linguaflow/shared-core";
+import { ROUTES, STRINGS, authService, contentService, notifyActiveGoalChanged } from "@linguaflow/shared-core";
 import type { Strings } from "@linguaflow/shared-core";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -21,6 +21,7 @@ export function AuthScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [transitioning, setTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -65,9 +66,15 @@ export function AuthScreen() {
       else await authService.register(username, email, password);
 
       try {
-        await contentService.getCurrentGoal();
+        setTransitioning(true);
+        const [currentGoal] = await Promise.all([
+          contentService.getCurrentGoal(),
+          new Promise((resolve) => window.setTimeout(resolve, 640)),
+        ]);
+        notifyActiveGoalChanged(currentGoal);
         router.replace(ROUTES.home);
       } catch {
+        notifyActiveGoalChanged(null);
         router.replace(ROUTES.onboarding);
       }
     } catch (err) {
@@ -85,6 +92,13 @@ export function AuthScreen() {
   return (
     <main className={styles.page}>
       <div aria-hidden className={styles.glow} />
+      {transitioning ? (
+        <section aria-label={STRINGS.app.loading} className={styles.brandTransition}>
+          <span className={styles.brandTransitionMark}>
+            <img src="/lang-plus.svg" alt={STRINGS.app.name} />
+          </span>
+        </section>
+      ) : null}
 
       <section className={styles.shell}>
         <header className={`${styles.header} ${mounted ? styles.visible : ""}`}>

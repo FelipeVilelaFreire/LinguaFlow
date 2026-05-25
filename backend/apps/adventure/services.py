@@ -7,7 +7,9 @@ from apps.progress.models import DailyStreak
 
 from .chests import CHEST_OPENING_SLOTS, CHEST_UNLOCK_MINUTES, roll_chest_item, sync_phase_chests
 from .flags import set_adventure_flag
+from .hero import award_hero_xp
 from .models import AdventureItem, AdventurePhase, AdventurePhaseCompletion, AdventureProgress, UserChest
+from .models import HeroXPEvent
 from .rewards import award_inventory_item, award_skill_xp, serialize_earned_item, user_has_mastered_word
 
 
@@ -26,14 +28,39 @@ def validated_phase_score(payload) -> int:
         return 0
 
 
+def merge_hero_reward(current: dict | None, next_reward: dict | None) -> dict | None:
+    if not next_reward:
+        return current
+    if not current:
+        return next_reward
+    return {
+        **next_reward,
+        "xp_awarded": current.get("xp_awarded", 0) + next_reward.get("xp_awarded", 0),
+        "hp_delta": current.get("hp_delta", 0) + next_reward.get("hp_delta", 0),
+        "level_up": bool(current.get("level_up")) or bool(next_reward.get("level_up")),
+    }
+
+
 def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
     score = validated_phase_score(payload)
 
-    AdventurePhaseCompletion.objects.update_or_create(
+    _, completion_created = AdventurePhaseCompletion.objects.update_or_create(
         user=user,
         phase=phase,
         defaults={"score": score},
     )
+    hero_xp_events = []
+    hero_reward = None
+    if completion_created:
+        _, xp_event, xp_reward = award_hero_xp(
+            user,
+            amount=200 if phase.is_boss else 80,
+            reason=HeroXPEvent.REASON_BOSS_COMPLETE if phase.is_boss else HeroXPEvent.REASON_PHASE_COMPLETE,
+            source_key=f"phase:{phase.id}",
+        )
+        if xp_event:
+            hero_xp_events.append(xp_event)
+            hero_reward = merge_hero_reward(hero_reward, xp_reward)
 
     progress, _ = AdventureProgress.objects.get_or_create(user=user, chapter=phase.chapter)
     next_phase = phase.chapter.phases.filter(number__gt=phase.number).order_by("number").first()
@@ -53,6 +80,15 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
         _, created, reactivated = award_inventory_item(user, item)
         if created or reactivated:
             award_skill_xp(user, item, bonus=10)
+            _, xp_event, xp_reward = award_hero_xp(
+                user,
+                amount=15,
+                reason=HeroXPEvent.REASON_ITEM_EARNED,
+                source_key=f"item:{item.id}",
+            )
+            if xp_event:
+                hero_xp_events.append(xp_event)
+                hero_reward = merge_hero_reward(hero_reward, xp_reward)
             earned_items.append(serialize_earned_item(item))
 
     earned_chests = sync_phase_chests(user, phase, score)
@@ -75,6 +111,8 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
         "earned_items": earned_items,
         "earned_chest": earned_chests[0] if earned_chests else None,
         "earned_chests": earned_chests,
+        "hero_xp_awarded": sum(event.amount for event in hero_xp_events),
+        "hero_reward": hero_reward,
         "streak": streak_obj.record_activity(),
     }
 
@@ -110,6 +148,12 @@ def claim_user_chest(user, chest: UserChest) -> UserChest:
             _, item_created, item_reactivated = award_inventory_item(user, item)
             if item_created or item_reactivated:
                 award_skill_xp(user, item, bonus=20)
+                award_hero_xp(
+                    user,
+                    amount=25,
+                    reason=HeroXPEvent.REASON_CHEST_CLAIMED,
+                    source_key=f"chest:{chest.id}",
+                )
             chest.earned_item = item
             chest.rolled_rarity = rolled_rarity
 

@@ -2,6 +2,7 @@ from django.db.models import Avg, Sum
 
 from apps.progress.models import DailyStreak, WordMastery
 
+from .hero import get_hero_profile, xp_bounds_for_level
 from .models import AdventurePhaseCompletion, AdventureSectionProgress, UserSkillMastery
 from .serializers import UserSkillMasterySerializer
 
@@ -34,23 +35,10 @@ def build_hero_stats(user) -> dict:
         "esmeralda": words_qs.filter(tier=WordMastery.TIER_ESMERALDA).count(),
     }
 
-    xp = (
-        phases_completed * 50
-        + section_total * 10
-        + current_streak * 15
-        + words_by_tier["bronze"] * 5
-        + words_by_tier["prata"] * 15
-        + words_by_tier["ouro"] * 30
-        + words_by_tier["diamante"] * 50
-        + words_by_tier["esmeralda"] * 100
-    )
-
-    level = 1
-    for i, threshold in enumerate(LEVEL_THRESHOLDS):
-        if xp >= threshold:
-            level = i + 1
-        else:
-            break
+    hero_profile = get_hero_profile(user)
+    xp = hero_profile.xp_total
+    level = hero_profile.level
+    xp_current_level, xp_next_level = xp_bounds_for_level(level)
 
     prata_plus = words_by_tier["prata"] + words_by_tier["ouro"] + words_by_tier["diamante"] + words_by_tier["esmeralda"]
     ouro_plus = words_by_tier["ouro"] + words_by_tier["diamante"] + words_by_tier["esmeralda"]
@@ -71,8 +59,10 @@ def build_hero_stats(user) -> dict:
         "phases_completed": phases_completed,
         "xp": xp,
         "level": level,
-        "xp_current_level": LEVEL_THRESHOLDS[level - 1],
-        "xp_next_level": LEVEL_THRESHOLDS[level] if level < len(LEVEL_THRESHOLDS) else None,
+        "xp_current_level": xp_current_level,
+        "xp_next_level": xp_next_level,
+        "hp_current": hero_profile.current_hp,
+        "hp_max": hero_profile.max_hp,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
         "total_words": total_words,

@@ -104,6 +104,7 @@ export interface ApiAdventureItem {
   source_character_name: string | null;
   word_id?: string;
   item_tag?: ItemTag;
+  hp_effect?: number;
   skill?: ApiAdventureSkill | null;
   is_degraded?: boolean;
 }
@@ -165,6 +166,8 @@ export interface HeroStats {
   level: number;
   xp_current_level: number;
   xp_next_level: number | null;
+  hp_current: number;
+  hp_max: number;
   current_streak: number;
   longest_streak: number;
   total_words: number;
@@ -181,6 +184,18 @@ export interface HeroStats {
     label: string;
     desc: string;
   }>;
+}
+
+export interface HeroReward {
+  xp_awarded: number;
+  hp_delta: number;
+  level: number;
+  level_up: boolean;
+  xp_total: number;
+  xp_current_level: number;
+  xp_next_level: number | null;
+  hp_current: number;
+  hp_max: number;
 }
 
 export interface ApiWordMastery {

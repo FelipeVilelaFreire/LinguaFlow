@@ -5,9 +5,23 @@
   transition: background-color 500ms ease, color 500ms ease;
 }
 
+.shellLoading {
+  align-items: center;
+  background: var(--color-white);
+  display: grid;
+  justify-items: center;
+  min-height: 100dvh;
+}
+
+.shellLoading img {
+  animation: fadeIn 280ms ease-out both;
+  height: 56px;
+  width: auto;
+}
+
 .mobileHeader {
-  background: color-mix(in srgb, var(--color-white) 94%, var(--area-primary-soft));
-  border-bottom: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
+  background: rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid var(--color-gray200);
   display: block;
   position: sticky;
   top: 0;
@@ -235,10 +249,8 @@
 }
 
 .sidebar {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--area-primary-soft) 48%, var(--color-white)), var(--color-white) 34%),
-    var(--color-white);
-  border-right: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
+  background: var(--color-white);
+  border-right: 1px solid var(--color-gray200);
   bottom: 0;
   display: none;
   flex-direction: column;
@@ -260,7 +272,7 @@
 }
 
 .sidebarTop p {
-  color: color-mix(in srgb, var(--area-primary-dark) 48%, var(--color-gray400));
+  color: var(--color-gray400);
   font-size: 10px;
   font-weight: 600;
   margin: 4px 0 0;
@@ -304,8 +316,8 @@
 }
 
 .navItem:hover {
-  background: color-mix(in srgb, var(--area-primary-soft) 64%, var(--color-white));
-  color: var(--area-primary-dark);
+  background: var(--color-gray100);
+  color: var(--color-gray600);
 }
 
 .activeNavItem {
@@ -320,7 +332,7 @@
 }
 
 .sidebarFooter {
-  border-top: 1px solid color-mix(in srgb, var(--area-primary) 10%, var(--color-gray100));
+  border-top: 1px solid var(--color-gray100);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -356,7 +368,7 @@
 }
 
 .areaButton strong {
-  color: var(--color-gray800);
+  color: var(--color-gray700);
   font-size: 12px;
   font-weight: 600;
 }
@@ -473,8 +485,8 @@
 }
 
 .bottomNav {
-  background: color-mix(in srgb, var(--color-white) 94%, var(--area-primary-soft));
-  border-top: 1px solid color-mix(in srgb, var(--area-primary) 14%, var(--color-gray200));
+  background: var(--color-white);
+  border-top: 1px solid var(--color-gray200);
   bottom: 0;
   box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.12);
   display: grid;

@@ -10,6 +10,7 @@ import type {
   ApiUserSkillMastery,
   AvailableLanguage,
   EarnedItemData,
+  HeroReward,
   HeroStats,
   StreakData,
 } from "../types/adventure";
@@ -52,7 +53,10 @@ export const adventureService = {
     api().request<ApiUserInventoryItem[]>("/adventure/inventory/"),
 
   useInventoryItem: (itemId: number) =>
-    api().request<ApiUserInventoryItem>(`/adventure/inventory/${itemId}/use/`, { method: "POST" }),
+    api().request<{ inventory_item: ApiUserInventoryItem; hero_reward: HeroReward | null }>(
+      `/adventure/inventory/${itemId}/use/`,
+      { method: "POST" },
+    ),
 
   getPhrasesForPhase: (phaseId: number) =>
     api().request<Phrase[]>(`/adventure/phases/${phaseId}/phrases/`),
@@ -84,7 +88,9 @@ export const adventureService = {
       streak: number;
       promoted: boolean;
       created: boolean;
-      earned_item: { slug: string; emoji: string; name: string; lore: string; rarity: string; action: string } | null;
+      hero_xp_awarded: number;
+      hero_reward: HeroReward | null;
+      earned_item: EarnedItemData | null;
     }>("/adventure/vocabulary/record/", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -125,10 +131,10 @@ export const adventureService = {
       "/adventure/dev/voice-options/",
     ),
 
-  updateSectionProgress: (phaseId: number, completedSections: number) =>
-    api().request<{ phase_id: number; completed_sections: number }>(
+  updateSectionProgress: (phaseId: number, completedSections: number, stats?: { mistakes?: number; section_number?: number; section_type?: string }) =>
+    api().request<{ phase_id: number; completed_sections: number; hero_reward: HeroReward | null }>(
       `/adventure/phases/${phaseId}/section-progress/`,
-      { method: "POST", body: JSON.stringify({ completed_sections: completedSections }) },
+      { method: "POST", body: JSON.stringify({ completed_sections: completedSections, ...stats }) },
     ),
 
   getHeroStats: () =>
@@ -146,6 +152,8 @@ export const adventureService = {
       earned_items: EarnedItemData[];
       earned_chest: ApiUserChest | null;
       earned_chests: ApiUserChest[];
+      hero_xp_awarded: number;
+      hero_reward: HeroReward | null;
       key_words: string[];
       streak: StreakData;
     }>(`/adventure/phases/${phaseId}/complete/`, {

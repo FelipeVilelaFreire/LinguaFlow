@@ -21,7 +21,7 @@ export function AdventureCollectionDetailModal({
   onClose: () => void;
   onRefresh: () => Promise<void>;
 }) {
-  const { busy, error, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
 
   const isInventory = detail.type === "inventory";
   const isChest = detail.type === "chest";
@@ -55,6 +55,7 @@ export function AdventureCollectionDetailModal({
         {isInventory ? (
           <>
             <Fact label={STRINGS.adventure.itemAction} value={detail.item.item.action} />
+            {detail.item.item.hp_effect ? <Fact label={STRINGS.adventure.heroHp} value={STRINGS.adventure.itemHealsHp(detail.item.item.hp_effect)} /> : null}
             <Fact label={STRINGS.adventure.itemSource} value={detail.item.item.source_character_name ?? STRINGS.adventure.phaseLabel(detail.item.item.source_phase_number ?? 0)} />
           </>
         ) : null}
@@ -71,6 +72,9 @@ export function AdventureCollectionDetailModal({
           </>
         ) : null}
       </dl>
+      {heroReward ? (
+        <p className={styles.success}>{STRINGS.adventure.heroHpRecovered}: +{heroReward.hp_delta} {STRINGS.adventure.heroHp}</p>
+      ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       {actionTarget ? (
         <button

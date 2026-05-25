@@ -365,7 +365,7 @@ function InventoryItemCard({ entry, index, onPress }: { entry: ApiUserInventoryI
       <span className={styles.itemGlow} />
       <span className={styles.itemIcon}>{entry.item.emoji}</span>
       <span className={styles.itemName}>{entry.item.name}</span>
-      {entry.item.skill ? <span className={styles.itemSkill}>{entry.item.skill.emoji} {entry.item.skill.name}</span> : null}
+      {entry.item.hp_effect ? <span className={styles.itemSkill}>{STRINGS.adventure.itemHealsHp(entry.item.hp_effect)}</span> : entry.item.skill ? <span className={styles.itemSkill}>{entry.item.skill.emoji} {entry.item.skill.name}</span> : null}
       <span className={styles.itemRarity}>{entry.is_used ? STRINGS.adventure.itemUsed : STRINGS.adventure.itemRarity[entry.item.rarity]}</span>
     </button>
   );
@@ -467,6 +467,7 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
   const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
   const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
+  const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
   const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
 
   return (
@@ -479,7 +480,7 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
         <div className={styles.heroStatsRow}>
           <Metric label={STRINGS.adventure.heroPhases} value={String(hero.phases_completed)} />
           <Metric label={STRINGS.adventure.heroXp} value={String(hero.xp)} />
-          <Metric label={STRINGS.adventure.heroStreak} value={String(hero.current_streak)} />
+          <Metric label={STRINGS.adventure.heroHp} value={`${hero.hp_current}/${hero.hp_max}`} />
         </div>
         <div className={styles.heroXpTrack}>
           <div>
@@ -487,6 +488,13 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
             <span>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</span>
           </div>
           <i><b style={{ width: `${xpPct}%` }} /></i>
+        </div>
+        <div className={styles.heroHpTrack}>
+          <div>
+            <strong>{STRINGS.adventure.heroHp}</strong>
+            <span>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</span>
+          </div>
+          <i><b style={{ width: `${hpPct}%` }} /></i>
         </div>
       </article>
 

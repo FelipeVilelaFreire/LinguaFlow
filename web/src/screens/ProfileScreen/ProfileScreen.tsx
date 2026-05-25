@@ -1,7 +1,7 @@
 "use client";
 
 import { ROUTES, STRINGS, adventureService, authService, contentService, getStudyAreaTheme, getStudyAreaThemeVars, notifyActiveGoalChanged } from "@linguaflow/shared-core";
-import type { AvailableLanguage, Goal, HistoryMonth, User } from "@linguaflow/shared-core";
+import type { AvailableLanguage, Goal, HeroStats, HistoryMonth, User } from "@linguaflow/shared-core";
 import { ArrowLeft, ChevronRight, Clock, History, Key, Languages, LogOut, Mail, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ export function ProfileScreen() {
   const [user, setUser] = useState<User | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [history, setHistory] = useState<HistoryMonth | null>(null);
+  const [hero, setHero] = useState<HeroStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"add" | "routine" | "delete" | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
@@ -32,11 +33,13 @@ export function ProfileScreen() {
       authService.me(),
       contentService.listGoals(),
       contentService.getHistory(today.getFullYear(), today.getMonth() + 1).catch(() => null),
+      adventureService.getHeroStats().catch(() => null),
     ])
-      .then(([nextUser, nextGoals, nextHistory]) => {
+      .then(([nextUser, nextGoals, nextHistory, nextHero]) => {
         setUser(nextUser);
         setGoals(nextGoals);
         setHistory(nextHistory);
+        setHero(nextHero);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -117,6 +120,8 @@ export function ProfileScreen() {
         <ActiveGoalCard goal={activeGoal} onEdit={() => { setSelectedGoal(activeGoal); setModal("routine"); }} />
       ) : null}
 
+      {hero ? <HeroProfileCard hero={hero} user={user} /> : null}
+
       <WeekPreview activeGoal={activeGoal ?? null} history={history} />
 
       {inactiveGoals.length > 0 ? (
@@ -181,6 +186,40 @@ export function ProfileScreen() {
       )}
       {switchingGoal ? <AreaSwitchTransition goal={switchingGoal} /> : null}
     </main>
+  );
+}
+
+function HeroProfileCard({ hero, user }: { hero: HeroStats; user: User }) {
+  const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
+  const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
+  const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
+  const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
+
+  return (
+    <section className={styles.heroCard}>
+      <div className={styles.heroBadge}>
+        <span>{user.username.charAt(0).toUpperCase()}</span>
+        <strong>{hero.level}</strong>
+      </div>
+      <div className={styles.heroBody}>
+        <div className={styles.heroTopline}>
+          <p>{STRINGS.adventure.hero}</p>
+          <strong>{STRINGS.adventure.heroSkillLevel(hero.level)}</strong>
+        </div>
+        <div className={styles.heroBars}>
+          <div className={styles.heroBar}>
+            <span>{STRINGS.adventure.heroXp}</span>
+            <small>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</small>
+            <i><b style={{ width: `${xpPct}%` }} /></i>
+          </div>
+          <div className={`${styles.heroBar} ${styles.hpBar}`}>
+            <span>{STRINGS.adventure.heroHp}</span>
+            <small>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</small>
+            <i><b style={{ width: `${hpPct}%` }} /></i>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -500,5 +539,9 @@ function formatMinutes(minutes: number) {
   if (minutes === 60) return STRINGS.onboarding.hourShort;
   if (minutes === 90) return STRINGS.onboarding.hourAndHalfShort;
   return STRINGS.onboarding.minutesShort(minutes);
+}
+
+function clampPercent(value: number) {
+  return Math.min(100, Math.max(0, Math.round(value)));
 }
 

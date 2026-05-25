@@ -19,7 +19,7 @@ type DetailModalProps = {
 };
 
 export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: DetailModalProps) {
-  const { busy, error, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
 
   if (!detail) {
     return null;
@@ -57,6 +57,7 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
         {isInventory ? (
           <>
             <Fact label={STRINGS.adventure.itemAction} value={detail.item.item.action} />
+            {detail.item.item.hp_effect ? <Fact label={STRINGS.adventure.heroHp} value={STRINGS.adventure.itemHealsHp(detail.item.item.hp_effect)} /> : null}
             <Fact label={STRINGS.adventure.itemSource} value={detail.item.item.source_character_name ?? STRINGS.adventure.phaseLabel(detail.item.item.source_phase_number ?? 0)} />
           </>
         ) : null}
@@ -73,6 +74,7 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
           </>
         ) : null}
       </View>
+      {heroReward ? <Text style={styles.modalSuccess}>{STRINGS.adventure.heroHpRecovered}: +{heroReward.hp_delta} {STRINGS.adventure.heroHp}</Text> : null}
       {error ? <Text style={styles.modalError}>{error}</Text> : null}
       {actionTarget ? (
         <Pressable disabled={actionState.disabled} style={[styles.actionButton, actionState.disabled ? styles.disabledAction : null]} onPress={() => run(actionTarget)}>

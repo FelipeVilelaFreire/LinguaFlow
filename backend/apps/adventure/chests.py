@@ -103,7 +103,7 @@ def roll_chest_item(user, chest: UserChest):
     rates = CHEST_DROP_RATES.get(chest.chest_tier, CHEST_DROP_RATES["comum"])
     rolled_rarity = random.choices(list(rates.keys()), weights=list(rates.values()), k=1)[0]
     mastered_word_ids = set(
-        WordMastery.objects.filter(user=user, ever_correct=True).values_list("word_id", flat=True)
+        WordMastery.objects.filter(user=user, ever_correct=True).values_list("vocabulary_word__word_id", flat=True)
     )
     owned_item_ids = set(UserInventoryItem.objects.filter(user=user).values_list("item_id", flat=True))
 

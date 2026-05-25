@@ -4,7 +4,7 @@
     linear-gradient(180deg, var(--adventure-bg-from), var(--adventure-bg-mid) 48%, var(--adventure-bg-to));
   color: var(--adventure-parchment);
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 320px minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
@@ -120,6 +120,10 @@
   gap: 4px;
   margin-top: 24px;
   padding: 0 12px;
+}
+
+.runnerMode .nav {
+  display: none;
 }
 
 .item,
@@ -403,11 +407,14 @@
   }
 
   .hideMobileChrome .mobileHeader,
-  .hideMobileChrome .mobileBottomNav {
+  .hideMobileChrome .mobileBottomNav,
+  .runnerMode .mobileHeader,
+  .runnerMode .mobileBottomNav {
     display: none;
   }
 
-  .hideMobileChrome .content {
+  .hideMobileChrome .content,
+  .runnerMode .content {
     padding-bottom: 0;
   }
 }

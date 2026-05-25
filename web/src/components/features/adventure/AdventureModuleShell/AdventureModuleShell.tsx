@@ -34,6 +34,7 @@ export function AdventureModuleShell({
   hideMobileChrome,
   langCode,
   onDevJump,
+  runnerActive,
   visibleTabs,
 }: {
   activeTab: AdventureModuleTab;
@@ -42,6 +43,7 @@ export function AdventureModuleShell({
   hideMobileChrome?: boolean;
   langCode: string;
   onDevJump?: (chapterSlug: string, phaseNumber: number, sectionNumber: number) => Promise<void>;
+  runnerActive?: boolean;
   visibleTabs?: AdventureModuleTab[];
 }) {
   const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
@@ -57,7 +59,7 @@ export function AdventureModuleShell({
   const tabs = visibleTabs ? TABS.filter((tab) => visibleTabs.includes(tab.id)) : TABS;
 
   return (
-    <main className={`${styles.page} ${hideMobileChrome ? styles.hideMobileChrome : ""}`} style={themeStyle}>
+    <main className={`${styles.page} ${hideMobileChrome ? styles.hideMobileChrome : ""} ${runnerActive ? styles.runnerMode : ""}`} style={themeStyle}>
       <aside className={styles.rail}>
         <div className={styles.exitBlock}>
           <Link className={styles.exitButton} href={ROUTES.adventure}>

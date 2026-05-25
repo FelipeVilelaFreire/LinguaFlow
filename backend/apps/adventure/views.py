@@ -15,6 +15,7 @@ from apps.learning.serializers import PhraseSerializer
 from .audio import audio_file_path, audio_identity, audio_url_for, content_with_audio_urls, synthesize_with_piper
 from .chests import sync_phase_chests
 from .flags import filter_steps_by_flags, user_adventure_flags
+from .hero import apply_item_heal, apply_section_hp_loss, item_hp_effect
 from .models import (
     AdventureCharacter,
     AdventureChapter,
@@ -46,7 +47,7 @@ from .serializers import (
 )
 from .services import claim_user_chest, complete_adventure_phase, start_user_chest
 from .stats import build_hero_stats
-from .vocabulary import build_srs_session, record_word_answer
+from .vocabulary import build_srs_session, get_or_create_vocabulary_word, record_word_answer
 from .voice_config import character_voice_for, piper_model_for
 
 
@@ -135,6 +136,8 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             "earned_items":      result["earned_items"],
             "earned_chest":      UserChestSerializer(result["earned_chest"]).data if result["earned_chest"] else None,
             "earned_chests":     UserChestSerializer(result["earned_chests"], many=True).data,
+            "hero_xp_awarded":   result["hero_xp_awarded"],
+            "hero_reward":       result["hero_reward"],
             "key_words":         phase.key_words,
             "streak":            result["streak"],
         })
@@ -211,11 +214,23 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             })
 
         count = max(0, min(6, int(request.data.get("completed_sections", 0))))
+        mistakes = max(0, int(request.data.get("mistakes", 0) or 0))
+        section_number = max(1, int(request.data.get("section_number", count) or count or 1))
+        section_type = request.data.get("section_type", "")
+        _, _, hero_reward = apply_section_hp_loss(
+            request.user,
+            phase,
+            section_number=section_number,
+            section_type=section_type,
+            mistakes=mistakes,
+        )
         sp, _ = AdventureSectionProgress.objects.update_or_create(
             user=request.user, phase=phase,
             defaults={"completed_sections": count},
         )
-        return Response(SectionProgressSerializer(sp).data)
+        data = SectionProgressSerializer(sp).data
+        data["hero_reward"] = hero_reward
+        return Response(data)
 
     def _get_source_code(self, request):
         if request.user.is_authenticated:
@@ -286,10 +301,10 @@ class VocabularyViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        qs = WordMastery.objects.filter(user=self.request.user)
+        qs = WordMastery.objects.select_related("vocabulary_word").filter(user=self.request.user)
         lang = self.request.query_params.get("lang")
         if lang:
-            qs = qs.filter(lang_code=lang.lower())
+            qs = qs.filter(vocabulary_word__lang_code=lang.lower())
         return qs
 
     @action(detail=False, methods=["get"], url_path="study-session")
@@ -444,7 +459,7 @@ class AdventureDevViewSet(viewsets.GenericViewSet):
         AdventureSectionProgress.objects.filter(user=user, phase__chapter=chapter).delete()
         UserCharacterMet.objects.filter(user=user, character__chapter=chapter).delete()
         UserInventoryItem.objects.filter(user=user, item__chapter=chapter).delete()
-        WordMastery.objects.filter(user=user, lang_code=lang_code).delete()
+        WordMastery.objects.filter(user=user, vocabulary_word__lang_code=lang_code).delete()
 
         # Clear flags scoped to this chapter (phase_*_X / chapter_<slug>_*)
         phase_ids = list(chapter.phases.values_list("id", flat=True))
@@ -524,14 +539,18 @@ class AdventureDevViewSet(viewsets.GenericViewSet):
                         if derived_wid not in seen:
                             seen[derived_wid] = {"target": target, "native": item.get("native", "")}
 
-        WordMastery.objects.bulk_create([
-            WordMastery(
-                user=user, word_id=wid,
-                target=meta["target"], native=meta["native"],
-                lang_code=lang_code, tier=WordMastery.TIER_BRONZE,
+        masteries = []
+        for wid, meta in seen.items():
+            word, _ = get_or_create_vocabulary_word(
+                wid,
+                target=meta["target"],
+                native=meta["native"],
+                lang_code=lang_code,
             )
-            for wid, meta in seen.items()
-        ])
+            masteries.append(
+                WordMastery(user=user, vocabulary_word=word, tier=WordMastery.TIER_BRONZE)
+            )
+        WordMastery.objects.bulk_create(masteries)
 
         return Response({
             "chapter":          chapter.slug,
@@ -618,11 +637,17 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         inv = self.get_object()
         if inv.is_used:
             return Response({"detail": "Item already used."}, status=status.HTTP_400_BAD_REQUEST)
+        _, _, hero_reward = apply_item_heal(request.user, inv)
+        if item_hp_effect(inv.item) > 0 and not hero_reward:
+            return Response({"detail": "Hero HP is already full."}, status=status.HTTP_400_BAD_REQUEST)
         inv.is_used = True
         inv.used_at = timezone.now()
         inv.save(update_fields=["is_used", "used_at"])
         award_skill_xp(request.user, inv.item, used=True, bonus=12)
-        return Response(UserInventoryItemSerializer(inv).data)
+        return Response({
+            "inventory_item": UserInventoryItemSerializer(inv).data,
+            "hero_reward": hero_reward,
+        })
 
     @action(detail=False, methods=["get"], url_path="locked")
     def locked(self, request):
@@ -637,7 +662,7 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         seen_word_ids = set(
             WordMastery.objects.filter(user=request.user)
-            .values_list("word_id", flat=True)
+            .values_list("vocabulary_word__word_id", flat=True)
         )
         owned_item_ids = set(
             UserInventoryItem.objects.filter(user=request.user)

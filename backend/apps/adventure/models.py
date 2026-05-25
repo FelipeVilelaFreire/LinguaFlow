@@ -243,6 +243,7 @@ class AdventureItem(models.Model):
     action       = models.CharField(max_length=10, choices=ACTION_CHOICES, default=ACTION_EXAMINAR)
     word_id      = models.CharField(max_length=60, blank=True, default="")
     item_tag     = models.CharField(max_length=20, blank=True, default="")
+    hp_effect    = models.PositiveSmallIntegerField(default=0)
     skill        = models.ForeignKey(AdventureSkill, related_name="items", on_delete=models.SET_NULL, null=True, blank=True)
     is_degraded  = models.BooleanField(default=False)
     degrades_to  = models.ForeignKey(
@@ -318,6 +319,93 @@ class UserSkillMastery(models.Model):
             self.uses_count += 1
             self.last_used_at = timezone.now()
         self.save(update_fields=["xp", "level", "uses_count", "last_used_at"])
+
+
+class HeroProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, related_name="hero_profile", on_delete=models.CASCADE)
+    xp_total = models.PositiveIntegerField(default=0)
+    level = models.PositiveSmallIntegerField(default=1)
+    max_hp = models.PositiveSmallIntegerField(default=100)
+    current_hp = models.PositiveSmallIntegerField(default=100)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-xp_total"]
+
+    def __str__(self):
+        return f"{self.user} - hero lv {self.level}"
+
+    @staticmethod
+    def level_for_xp(xp: int) -> int:
+        thresholds = [0, 100, 260, 520, 900, 1400, 2100, 3000, 4200, 5600]
+        level = 1
+        for index, threshold in enumerate(thresholds):
+            if xp >= threshold:
+                level = index + 1
+            else:
+                break
+        return level
+
+    def add_xp(self, amount: int):
+        self.xp_total += max(0, amount)
+        self.level = self.level_for_xp(self.xp_total)
+        self.max_hp = 100 + (self.level - 1) * 8
+        self.current_hp = min(self.max_hp, self.current_hp)
+        self.save(update_fields=["xp_total", "level", "max_hp", "current_hp", "updated_at"])
+
+
+class HeroXPEvent(models.Model):
+    REASON_WORD_BRONZE = "word_bronze"
+    REASON_WORD_PROMOTION = "word_promotion"
+    REASON_PHASE_COMPLETE = "phase_complete"
+    REASON_BOSS_COMPLETE = "boss_complete"
+    REASON_ITEM_EARNED = "item_earned"
+    REASON_CHEST_CLAIMED = "chest_claimed"
+    REASON_CHOICES = [
+        (REASON_WORD_BRONZE, "Word bronze"),
+        (REASON_WORD_PROMOTION, "Word promotion"),
+        (REASON_PHASE_COMPLETE, "Phase complete"),
+        (REASON_BOSS_COMPLETE, "Boss complete"),
+        (REASON_ITEM_EARNED, "Item earned"),
+        (REASON_CHEST_CLAIMED, "Chest claimed"),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="hero_xp_events", on_delete=models.CASCADE)
+    profile = models.ForeignKey(HeroProfile, related_name="xp_events", on_delete=models.CASCADE)
+    amount = models.PositiveIntegerField()
+    reason = models.CharField(max_length=24, choices=REASON_CHOICES)
+    source_key = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        unique_together = ("user", "reason", "source_key")
+
+    def __str__(self):
+        return f"{self.user} +{self.amount} XP ({self.reason})"
+
+
+class HeroHPEvent(models.Model):
+    REASON_SECTION_MISTAKES = "section_mistakes"
+    REASON_ITEM_HEAL = "item_heal"
+    REASON_CHOICES = [
+        (REASON_SECTION_MISTAKES, "Section mistakes"),
+        (REASON_ITEM_HEAL, "Item heal"),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="hero_hp_events", on_delete=models.CASCADE)
+    profile = models.ForeignKey(HeroProfile, related_name="hp_events", on_delete=models.CASCADE)
+    delta = models.SmallIntegerField()
+    reason = models.CharField(max_length=24, choices=REASON_CHOICES)
+    source_key = models.CharField(max_length=120)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        unique_together = ("user", "reason", "source_key")
+
+    def __str__(self):
+        return f"{self.user} {self.delta:+d} HP ({self.reason})"
 
 
 class UserChest(models.Model):

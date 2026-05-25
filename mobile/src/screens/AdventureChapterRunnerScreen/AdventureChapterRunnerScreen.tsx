@@ -2,7 +2,7 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, type DimensionValue } from "react-native";
 import {
   getAdventurePhaseStartSectionIndex,
   useAdventureChapters,
@@ -10,7 +10,7 @@ import {
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
-import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal, type ApiAdventureCharacter, type PhaseSection } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal, type ApiAdventureCharacter, type HeroReward, type PhaseSection } from "@linguaflow/shared-core";
 import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
 import { createStyles } from "./AdventureChapterRunnerScreen.styles";
@@ -68,6 +68,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
         earnedItemIndex={runner.earnedItemIndex}
         earnedChest={runner.earnedChest}
         earnedChestsCount={runner.earnedChests.length}
+        heroReward={runner.heroReward}
         onNext={runner.nextStage}
         styles={styles}
       />
@@ -85,6 +86,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
       firstName={firstName}
       onBack={() => router.replace("/adventure/map" as Href)}
       onComplete={runner.completeSection}
+      onSectionResult={runner.recordSectionResult}
       styles={styles}
     />
   );
@@ -99,6 +101,7 @@ function SectionRunner({
   firstName,
   onBack,
   onComplete,
+  onSectionResult,
   styles,
 }: {
   section: PhaseSection;
@@ -109,13 +112,14 @@ function SectionRunner({
   firstName: string;
   onBack: () => void;
   onComplete: (mistakes: number) => void;
+  onSectionResult: (mistakes: number, sectionNumber: number, sectionType: string) => Promise<HeroReward | null>;
   styles: ReturnType<typeof createStyles>;
 }) {
   const [input, setInput] = useState("");
   const [recapOpen, setRecapOpen] = useState(false);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
-  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, onComplete });
+  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, onComplete, onSectionResult });
   const latestEntry = runner.entries[runner.entries.length - 1];
   const sceneEntry = runner.phase === "tap" && latestEntry?.kind === "scene" ? latestEntry : null;
 
@@ -157,6 +161,8 @@ function SectionRunner({
               <Text style={styles.completeTitle}>{STRINGS.adventure.sectionCompleteShort}</Text>
               <Text style={styles.meta}>{STRINGS.adventure.correctCount(runner.summary.correct)}{TEXT_SEPARATOR}{STRINGS.adventure.mistakesCount(runner.summary.mistakes)}{TEXT_SEPARATOR}{runner.summary.xp} XP</Text>
             </View>
+
+            {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} styles={styles} /> : null}
 
             {runner.summary.newCharacters.length > 0 ? (
               <SummaryRewardBlock title={STRINGS.adventure.charactersFoundLabel} styles={styles}>
@@ -332,6 +338,57 @@ function SummaryRewardBlock({
     <View style={styles.summaryBlock}>
       <Text style={styles.summaryBlockTitle}>{title}</Text>
       {children}
+    </View>
+  );
+}
+
+function HeroRewardCard({
+  reward,
+  styles,
+}: {
+  reward: HeroReward;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const xpCurrent = Math.max(0, reward.xp_total - reward.xp_current_level);
+  const xpTotal = reward.xp_next_level ? Math.max(1, reward.xp_next_level - reward.xp_current_level) : Math.max(1, reward.xp_total);
+  const xpPct: DimensionValue = `${Math.min(100, Math.max(0, Math.round((xpCurrent / xpTotal) * 100)))}%`;
+  const hpPct: DimensionValue = `${Math.min(100, Math.max(0, Math.round((reward.hp_current / Math.max(1, reward.hp_max)) * 100)))}%`;
+  const rewardTitle = reward.level_up
+    ? STRINGS.adventure.heroLevelUp
+    : reward.hp_delta < 0
+      ? STRINGS.adventure.heroHpLost
+      : reward.hp_delta > 0
+        ? STRINGS.adventure.heroHpRecovered
+        : STRINGS.adventure.heroStrengthened;
+  const rewardValue = reward.hp_delta !== 0
+    ? `${reward.hp_delta > 0 ? "+" : ""}${reward.hp_delta} ${STRINGS.adventure.heroHp}`
+    : `+${reward.xp_awarded} ${STRINGS.adventure.heroXp}`;
+
+  return (
+    <View style={[styles.heroRewardCard, reward.level_up ? styles.heroRewardLevelUp : null]}>
+      <View style={styles.heroRewardBadge}><Feather name="award" size={22} style={styles.heroRewardBadgeIcon} /></View>
+      <View style={styles.heroRewardBody}>
+        <View style={styles.heroRewardTopline}>
+          <Text style={styles.heroRewardTitle}>{rewardTitle}</Text>
+          <Text style={styles.heroRewardXp}>{rewardValue}</Text>
+        </View>
+        <View style={styles.heroRewardBars}>
+          <View>
+            <View style={styles.heroRewardBarMeta}>
+              <Text style={styles.heroRewardBarLabel}>{STRINGS.adventure.heroSkillLevel(reward.level)}</Text>
+              <Text style={styles.heroRewardBarValue}>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</Text>
+            </View>
+            <View style={styles.heroRewardTrack}><View style={[styles.heroRewardFill, { width: xpPct }]} /></View>
+          </View>
+          <View>
+            <View style={styles.heroRewardBarMeta}>
+              <Text style={styles.heroRewardBarLabel}>{STRINGS.adventure.heroHp}</Text>
+              <Text style={styles.heroRewardBarValue}>{STRINGS.adventure.heroXpProgress(reward.hp_current, reward.hp_max)}</Text>
+            </View>
+            <View style={styles.heroRewardTrack}><View style={[styles.heroRewardFillHp, { width: hpPct }]} /></View>
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -533,6 +590,7 @@ function CompletionStage({
   earnedItemIndex,
   earnedChest,
   earnedChestsCount,
+  heroReward,
   onNext,
   styles,
 }: {
@@ -544,6 +602,7 @@ function CompletionStage({
   earnedItemIndex: number;
   earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
   earnedChestsCount: number;
+  heroReward: HeroReward | null;
   onNext: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
@@ -562,6 +621,7 @@ function CompletionStage({
             </View>
           ) : null}
           <View style={styles.starRow}>{[1, 2, 3].map((star) => <Feather key={star} name="star" size={26} style={styles.starIcon} />)}</View>
+          {heroReward ? <HeroRewardCard reward={heroReward} styles={styles} /> : null}
         </>
       ) : null}
       {stage === "words" ? (

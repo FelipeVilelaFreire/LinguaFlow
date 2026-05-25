@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
-import type { ApiUserChest, ApiUserInventoryItem } from "../../types/adventure";
+import type { ApiUserChest, ApiUserInventoryItem, HeroReward } from "../../types/adventure";
 
 export type AdventureCollectionActionTarget =
   | { type: "inventory"; item: ApiUserInventoryItem }
@@ -13,9 +13,12 @@ export function getAdventureCollectionActionState(target: AdventureCollectionAct
   }
 
   if (target.type === "inventory") {
+    const hpEffect = target.item.item.hp_effect ?? 0;
     return {
       disabled: busy || target.item.is_used,
-      label: target.item.is_used ? STRINGS.adventure.itemAlreadyUsed : STRINGS.adventure.useItem,
+      label: target.item.is_used
+        ? STRINGS.adventure.itemAlreadyUsed
+        : hpEffect > 0 ? STRINGS.adventure.itemHealsHp(hpEffect) : STRINGS.adventure.useItem,
       errorLabel: STRINGS.adventure.actionError,
     };
   }
@@ -43,13 +46,19 @@ export function useAdventureCollectionAction({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
 
   const run = useCallback(async (target: AdventureCollectionActionTarget) => {
     setBusy(true);
     setError(null);
+    setHeroReward(null);
     try {
       if (target.type === "inventory") {
-        await adventureService.useInventoryItem(target.item.id);
+        const result = await adventureService.useInventoryItem(target.item.id);
+        setHeroReward(result.hero_reward ?? null);
+        await onRefresh();
+        if (!result.hero_reward) onDone();
+        return;
       } else if (target.chest.is_ready) {
         await adventureService.claimChest(target.chest.id);
       } else {
@@ -64,5 +73,5 @@ export function useAdventureCollectionAction({
     }
   }, [onDone, onRefresh]);
 
-  return { busy, error, run };
+  return { busy, error, heroReward, run };
 }

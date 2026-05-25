@@ -1,13 +1,13 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
+import { authService, getAdventureColors, getAdventureThemeVars, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureChapter, ApiAdventurePhase } from "@linguaflow/shared-core";
 import { getAdventurePhaseStartSectionIndex, useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { BookOpen, CheckCircle2, Lock, Skull, Star, Swords } from "lucide-react";
-import Link from "next/link";
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdventureModuleShell } from "@/src/components/features/adventure";
+import { AdventureChapterRunnerExperience } from "@/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen";
 import styles from "./AdventureMapScreen.module.css";
 
 const WINDING: Array<{ x: number; y: number }> = [
@@ -33,15 +33,53 @@ const SEASON_HEIGHT = 2120;
 export function AdventureMapScreen() {
   const { goal, isLoading: goalLoading } = useActiveGoal();
   const langCode = goal?.target_language?.code ?? "ES";
-  const { chapters, isLoading, error, jumpToPhase } = useAdventureChapters(langCode);
+  const sourceLangCode = goal?.source_language?.code ?? "PT";
+  const { chapters, isLoading, error, jumpToPhase, refresh } = useAdventureChapters(langCode);
   const colors = getAdventureColors(langCode, "dark");
   const themeStyle = getAdventureThemeVars(colors) as CSSProperties;
   const [entry, setEntry] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; rect: DOMRect | null } | null>(null);
+  const [runnerEntry, setRunnerEntry] = useState<{ chapter: ApiAdventureChapter; phase: ApiAdventurePhase; startSectionIndex: number } | null>(null);
+  const [firstName, setFirstName] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    authService.me()
+      .then((user) => {
+        if (!cancelled) setFirstName((user.first_name || user.username || "").trim().split(/\s+/)[0] ?? "");
+      })
+      .catch(() => {
+        if (!cancelled) setFirstName("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (goalLoading && !goal) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (isLoading) return <State message={STRINGS.adventure.loading} style={themeStyle} />;
   if (error) return <State message={error} style={themeStyle} />;
   if (chapters.length === 0) return <State message={STRINGS.adventure.empty} style={themeStyle} />;
+
+  if (runnerEntry) {
+    return (
+      <AdventureModuleShell activeTab="map" chapters={chapters} langCode={langCode} onDevJump={jumpToPhase} runnerActive>
+        <AdventureChapterRunnerExperience
+          phaseId={runnerEntry.phase.id}
+          phaseNumber={runnerEntry.phase.number}
+          keyWords={runnerEntry.phase.key_words}
+          startSectionIndex={runnerEntry.startSectionIndex}
+          langCode={langCode}
+          sourceLangCode={sourceLangCode}
+          firstName={firstName}
+          onBack={() => setRunnerEntry(null)}
+          onExit={() => {
+            setRunnerEntry(null);
+            void refresh();
+          }}
+        />
+      </AdventureModuleShell>
+    );
+  }
 
   return (
     <AdventureModuleShell activeTab="map" chapters={chapters} langCode={langCode} onDevJump={jumpToPhase}>
@@ -59,7 +97,17 @@ export function AdventureMapScreen() {
             </div>
           ))}
         </section>
-        {entry ? <PhaseEntryCard phase={entry.phase} rect={entry.rect} onClose={() => setEntry(null)} /> : null}
+        {entry ? (
+          <PhaseEntryCard
+            phase={entry.phase}
+            rect={entry.rect}
+            onClose={() => setEntry(null)}
+            onStart={(startSectionIndex) => {
+              setRunnerEntry({ chapter: entry.chapter, phase: entry.phase, startSectionIndex });
+              setEntry(null);
+            }}
+          />
+        ) : null}
       </section>
     </AdventureModuleShell>
   );
@@ -181,15 +229,16 @@ function PhaseNode({
 
 function PhaseEntryCard({
   onClose,
+  onStart,
   phase,
   rect,
 }: {
   onClose: () => void;
+  onStart: (startSectionIndex: number) => void;
   phase: ApiAdventurePhase;
   rect: DOMRect | null;
 }) {
   const sectionIndex = getAdventurePhaseStartSectionIndex(phase);
-  const href = createPhaseHref(phase.id, sectionIndex);
   const cardWidth = Math.min(272, typeof window === "undefined" ? 272 : window.innerWidth - 32);
   const centerX = rect ? rect.left + rect.width / 2 : (typeof window === "undefined" ? 160 : window.innerWidth / 2);
   const left = Math.max(16, Math.min(centerX - cardWidth / 2, (typeof window === "undefined" ? 320 : window.innerWidth) - cardWidth - 16));
@@ -197,28 +246,24 @@ function PhaseEntryCard({
   const nodeSize = isBoss ? 64 : 54;
   const top = rect ? rect.top + nodeSize + 12 : 120;
   const arrowLeft = Math.max(16, Math.min(centerX - left, cardWidth - 16));
+  const sectionLabel = STRINGS.adventure.sectionLabel((phase.completed_sections ?? 0) + 1, phase.section_count ?? 6);
 
   return (
     <div className={styles.entryOverlay} onClick={onClose}>
       <article className={styles.entryCard} onClick={(event) => event.stopPropagation()} style={{ left, top, width: cardWidth }}>
         <span className={styles.entryArrow} style={{ left: arrowLeft }} />
         <div className={styles.entryTop}>
-          <p>{isBoss ? STRINGS.adventure.bossLabel : phase.phase_type === "review" ? STRINGS.adventure.reviewLabel : getStatusLabel("current", phase)}</p>
+          <p>{isBoss ? STRINGS.adventure.bossLabel : phase.phase_type === "review" ? STRINGS.adventure.reviewLabel : sectionLabel}</p>
           {!isBoss ? <span>{STRINGS.adventure.dayShort} {phase.number}</span> : null}
         </div>
         <h2>{phase.title}</h2>
-        <Link className={styles.entryStart} href={href}>
+        <button className={styles.entryStart} onClick={() => onStart(sectionIndex)} type="button">
           {isBoss ? <Skull size={15} /> : <Swords size={15} />}
           {isBoss ? STRINGS.adventure.phaseStartBoss : phase.phase_type === "review" ? STRINGS.adventure.phaseStartReview : STRINGS.adventure.phaseStart}
-        </Link>
+        </button>
       </article>
     </div>
   );
-}
-
-function createPhaseHref(phaseId: number, sectionIndex: number) {
-  const baseHref = ROUTES.adventureChapter(phaseId);
-  return sectionIndex > 0 ? `${baseHref}?section=${sectionIndex}` : baseHref;
 }
 
 function ProgressRing({ completed, total, size }: { completed: number; total: number; size: number }) {

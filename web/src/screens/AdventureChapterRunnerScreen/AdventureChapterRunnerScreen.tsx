@@ -6,10 +6,10 @@ import {
   useAdventurePhaseRunner,
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
-import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
+import type { AdventureChatEntry, AdventureRewardBadge } from "@linguaflow/shared-core/hooks/adventure";
 import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
-import type { ApiAdventureCharacter } from "@linguaflow/shared-core";
-import { Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy, Volume2, VolumeX } from "lucide-react";
+import type { ApiAdventureCharacter, HeroReward } from "@linguaflow/shared-core";
+import { ArrowRight, Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -32,6 +32,27 @@ function splitSceneText(text: string) {
   };
 }
 
+function formatSceneContext(text: string) {
+  const scene = splitSceneText(text);
+  return [scene.episode, scene.time].filter(Boolean).join(" · ") || scene.time || scene.episode || scene.location;
+}
+
+function wordTierClass(tier?: string) {
+  const normalized = (tier ?? "").toLowerCase();
+  if (normalized === "prata") return styles.wordTierSilver;
+  if (normalized === "ouro") return styles.wordTierGold;
+  if (normalized === "diamante") return styles.wordTierDiamond;
+  if (normalized === "esmeralda") return styles.wordTierEmerald;
+  return styles.wordTierBronze;
+}
+
+function wordRewardStatus(word: { tier?: string; promoted?: boolean; created?: boolean }) {
+  if (!word.tier) return "";
+  if (word.promoted) return `${STRINGS.adventure.wordPromotedLabel}${TEXT_SEPARATOR}${word.tier}`;
+  if (word.created) return `${STRINGS.adventure.wordNewLabel}${TEXT_SEPARATOR}${word.tier}`;
+  return STRINGS.adventure.wordReward(word.tier);
+}
+
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const router = useRouter();
   const search = useSearchParams();
@@ -50,17 +71,55 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
   const queryWords = (search.get("words") ?? "").split(",").map((word) => word.trim()).filter(Boolean);
   const keyWords = queryWords.length > 0 ? queryWords : phaseMeta?.key_words ?? [];
 
+  if (goalLoading && !goal && !search.get("lang")) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
+
+  return (
+    <AdventureChapterRunnerExperience
+      phaseId={phaseId}
+      phaseNumber={phaseNumber}
+      keyWords={keyWords}
+      startSectionIndex={startSectionIndex}
+      langCode={langCode}
+      sourceLangCode={sourceLangCode}
+      firstName={firstName}
+      onBack={() => router.push(APP_ROUTES.adventureMap)}
+      onExit={() => router.push(APP_ROUTES.adventureMap)}
+    />
+  );
+}
+
+export function AdventureChapterRunnerExperience({
+  firstName,
+  keyWords,
+  langCode,
+  onBack,
+  onExit,
+  phaseId,
+  phaseNumber,
+  sourceLangCode,
+  startSectionIndex,
+}: {
+  phaseId: number;
+  phaseNumber: number;
+  keyWords?: string[];
+  startSectionIndex: number;
+  langCode: string;
+  sourceLangCode: string;
+  firstName: string;
+  onBack: () => void;
+  onExit: () => void;
+}) {
+  const themeStyle = getAdventureThemeVars(getAdventureColors(langCode, "dark")) as CSSProperties;
   const runner = useAdventurePhaseRunner({
     phaseId,
     phaseNumber,
     keyWords,
     startSectionIndex,
     exitAfterSection: true,
-    onExit: () => router.push(APP_ROUTES.adventureMap),
+    onExit,
   });
 
   const body = (() => {
-    if (goalLoading && !goal && !search.get("lang")) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
     if (runner.loading) return <State message={STRINGS.adventure.phaseLoading} style={themeStyle} />;
     if (runner.error) return <State message={runner.error} style={themeStyle} />;
     if (runner.stage) {
@@ -74,6 +133,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
           earnedItemIndex={runner.earnedItemIndex}
           earnedChest={runner.earnedChest}
           earnedChestsCount={runner.earnedChests.length}
+          heroReward={runner.heroReward}
           onNext={runner.nextStage}
           style={themeStyle}
         />
@@ -89,8 +149,9 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
         langCode={langCode}
         sourceLangCode={sourceLangCode}
         firstName={firstName}
-        onBack={() => router.push(APP_ROUTES.adventureMap)}
+        onBack={onBack}
         onComplete={runner.completeSection}
+        onSectionResult={runner.recordSectionResult}
         style={themeStyle}
       />
     );
@@ -108,6 +169,7 @@ function SectionRunner(props: {
   firstName: string;
   onBack: () => void;
   onComplete: (mistakes: number) => void;
+  onSectionResult: Parameters<typeof useAdventureSectionRunner>[0]["onSectionResult"];
   style: CSSProperties;
 }) {
   const [input, setInput] = useState("");
@@ -116,10 +178,16 @@ function SectionRunner(props: {
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
   const [ttsSpeed, setTtsSpeed] = useState(() => audioService.speedMultiplier);
+  const [rewardReveal, setRewardReveal] = useState<AdventureRewardBadge[] | null>(null);
   const runner = useAdventureSectionRunner(props);
   const latestEntry = runner.entries[runner.entries.length - 1];
   const playedEntryIds = useRef<Set<string>>(new Set());
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const sceneEntry = runner.phase === "tap" && latestEntry?.kind === "scene" ? latestEntry : null;
+  const currentSceneContext = (() => {
+    const scene = [...runner.entries].reverse().find((entry) => entry.kind === "scene");
+    return scene?.kind === "scene" ? formatSceneContext(scene.text) : null;
+  })();
 
   function submitInput() {
     runner.submitInput(input);
@@ -159,9 +227,17 @@ function SectionRunner(props: {
 
   useEffect(() => {
     playedEntryIds.current.clear();
+    setRewardReveal(null);
     audioService.stop();
     return () => audioService.stop();
   }, [props.section]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [runner.entries.length, runner.phase, runner.activeChoice, runner.activeInput]);
 
   useEffect(() => {
     if (!latestEntry || playedEntryIds.current.has(latestEntry.id)) return;
@@ -183,11 +259,17 @@ function SectionRunner(props: {
     }
   }, [latestEntry, props.langCode]);
 
+  useEffect(() => {
+    if (latestEntry?.kind !== "answer" || !latestEntry.correct || !latestEntry.rewards?.length) return;
+    setRewardReveal(latestEntry.rewards);
+    const timer = window.setTimeout(() => setRewardReveal(null), 1050);
+    return () => window.clearTimeout(timer);
+  }, [latestEntry]);
+
   if (runner.phase === "summary" && runner.summary) {
     const summaryWords = runner.summary.wordRewards.length > 0
       ? runner.summary.wordRewards
       : runner.summary.words.map((word) => ({ ...word, word_id: word.target, tier: "", promoted: false, created: true }));
-
     return (
       <main className={styles.page} style={props.style}>
         <section className={styles.summaryOverlay}>
@@ -202,6 +284,8 @@ function SectionRunner(props: {
                 <span>{runner.summary.xp} XP</span>
               </div>
             </div>
+
+            {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} /> : null}
 
             {runner.summary.newCharacters.length > 0 ? (
               <SummaryBlock title={STRINGS.adventure.charactersFoundLabel}>
@@ -223,13 +307,17 @@ function SectionRunner(props: {
               <SummaryBlock title={STRINGS.adventure.wordsUnlockedLabel}>
                 <div className={styles.summaryWordGrid}>
                   {summaryWords.map((word) => (
-                    <article className={styles.summaryWordCard} key={word.word_id}>
+                    <article className={`${styles.summaryWordCard} ${wordTierClass(word.tier)} ${word.promoted ? styles.summaryWordPromoted : ""}`} key={word.word_id}>
                       <span>+1</span>
                       <div>
                         <strong>{word.target}</strong>
                         <small>{word.native}</small>
                       </div>
-                      {word.tier ? <em>{word.promoted ? STRINGS.adventure.wordPromotedLabel : word.created ? STRINGS.adventure.wordNewLabel : STRINGS.adventure.wordReward(word.tier)}{TEXT_SEPARATOR}{word.tier}</em> : null}
+                      {word.tier ? (
+                        <em>
+                          {wordRewardStatus(word)}
+                        </em>
+                      ) : null}
                     </article>
                   ))}
                 </div>
@@ -266,7 +354,7 @@ function SectionRunner(props: {
         <button aria-label={STRINGS.actions.back} onClick={props.onBack} type="button">
           <ChevronLeft size={16} />
         </button>
-        <span>{STRINGS.adventure.sectionLabel(props.sectionNumber, props.totalSections)}</span>
+        {currentSceneContext ? <span>{currentSceneContext}</span> : <span />}
         <div className={styles.headerActions}>
           <button
             className={styles.audioButton}
@@ -278,6 +366,7 @@ function SectionRunner(props: {
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
+          <strong className={styles.sectionCounter}>S{props.sectionNumber}/{props.totalSections}</strong>
           {props.section.recap ? (
             <button className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
               <History size={12} />
@@ -298,6 +387,7 @@ function SectionRunner(props: {
             onCycleSpeed={cycleSpeed}
           />
         ))}
+        <div ref={chatEndRef} />
       </section>
 
       {runner.phase === "choosing" && runner.activeChoice && (
@@ -324,13 +414,27 @@ function SectionRunner(props: {
 
       {(!sceneEntry && runner.phase !== "choosing" && runner.phase !== "input" && runner.phase !== "summary") && (
         <section className={styles.footer}>
-          <button
-            onClick={(runner.phase === "tap" || runner.phase === "readyComplete") ? continueStep : undefined}
-            disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
-            type="button"
-          >
-            {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
-          </button>
+          {rewardReveal ? (
+            <div className={styles.rewardReveal}>
+              {rewardReveal.map((reward) => (
+                <span className={reward.isItem ? styles.rewardRevealItem : `${styles.rewardRevealWord} ${wordTierClass(reward.tier)} ${reward.promoted ? styles.rewardRevealPromoted : ""}`} key={reward.id}>
+                  {reward.emoji ? <b>{reward.emoji}</b> : <b>+1</b>}
+                  <span>
+                    <strong>{reward.title ?? reward.text}</strong>
+                    {reward.title ? <small>{reward.text}</small> : reward.tier ? <small>{wordRewardStatus(reward)}</small> : null}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <button
+              onClick={(runner.phase === "tap" || runner.phase === "readyComplete") ? continueStep : undefined}
+              disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
+              type="button"
+            >
+              {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
+            </button>
+          )}
         </section>
       )}
 
@@ -352,8 +456,8 @@ function SectionRunner(props: {
       )}
       {sceneEntry ? <SceneOverlay text={sceneEntry.text} onContinue={continueStep} /> : null}
       {recapOpen && props.section.recap ? (
-        <section className={styles.recapOverlay}>
-          <div>
+        <section aria-modal="true" className={styles.recapOverlay} role="dialog">
+          <div className={styles.recapScroll}>
             <p className={styles.recapEyebrow}>{STRINGS.adventure.recapTitle}</p>
             <div className={styles.recapStory}>
               {props.section.recap.story.split("\n\n").map((paragraph) => (
@@ -375,7 +479,9 @@ function SectionRunner(props: {
               </div>
             ) : null}
           </div>
-          <button onClick={() => setRecapOpen(false)} type="button">{STRINGS.adventure.recapClose}</button>
+          <div className={styles.recapFooter}>
+            <button className={styles.recapCloseButton} onClick={() => setRecapOpen(false)} type="button">{STRINGS.adventure.recapClose}</button>
+          </div>
         </section>
       ) : null}
       {selectedCharacter ? (
@@ -405,14 +511,56 @@ function formatItemRarity(rarity: string) {
 
 function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => void }) {
   const scene = splitSceneText(text);
+  const context = formatSceneContext(text);
 
   return (
     <button className={styles.sceneOverlay} onClick={onContinue} type="button">
-      {scene.episode ? <span>{scene.episode}</span> : null}
-      <strong>{scene.location}</strong>
-      {scene.time ? <small>{scene.time}</small> : null}
+      <strong>{context}</strong>
       <em>{STRINGS.adventure.tapToContinue} {CONTINUE_MARK}</em>
     </button>
+  );
+}
+
+function HeroRewardCard({ reward }: { reward: HeroReward }) {
+  const xpCurrent = Math.max(0, reward.xp_total - reward.xp_current_level);
+  const xpTotal = reward.xp_next_level ? Math.max(1, reward.xp_next_level - reward.xp_current_level) : Math.max(1, reward.xp_total);
+  const xpPct = Math.min(100, Math.max(0, Math.round((xpCurrent / xpTotal) * 100)));
+  const hpPct = Math.min(100, Math.max(0, Math.round((reward.hp_current / Math.max(1, reward.hp_max)) * 100)));
+  const rewardTitle = reward.level_up
+    ? STRINGS.adventure.heroLevelUp
+    : reward.hp_delta < 0
+      ? STRINGS.adventure.heroHpLost
+      : reward.hp_delta > 0
+        ? STRINGS.adventure.heroHpRecovered
+        : STRINGS.adventure.heroStrengthened;
+  const rewardValue = reward.hp_delta !== 0
+    ? `${reward.hp_delta > 0 ? "+" : ""}${reward.hp_delta} ${STRINGS.adventure.heroHp}`
+    : `+${reward.xp_awarded} ${STRINGS.adventure.heroXp}`;
+
+  return (
+    <article className={`${styles.heroRewardCard} ${reward.level_up ? styles.heroRewardLevelUp : ""}`}>
+      <div className={styles.heroRewardBadge}>
+        <Trophy size={22} />
+      </div>
+      <div className={styles.heroRewardBody}>
+        <div className={styles.heroRewardTopline}>
+          <span>{rewardTitle}</span>
+          <strong>{rewardValue}</strong>
+        </div>
+        <div className={styles.heroRewardBars}>
+          <div>
+            <span>{STRINGS.adventure.heroSkillLevel(reward.level)}</span>
+            <small>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</small>
+            <i><b style={{ width: `${xpPct}%` }} /></i>
+          </div>
+          <div className={styles.heroRewardHp}>
+            <span>{STRINGS.adventure.heroHp}</span>
+            <small>{STRINGS.adventure.heroXpProgress(reward.hp_current, reward.hp_max)}</small>
+            <i><b style={{ width: `${hpPct}%` }} /></i>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -433,7 +581,7 @@ function ChatEntryView({
   ttsSpeed?: number;
   onCycleSpeed?: () => void;
 }) {
-  if (entry.kind === "scene") return <article className={styles.scene}>{entry.text}</article>;
+  if (entry.kind === "scene") return null;
 
   if (entry.kind === "narrative") {
     return (
@@ -521,11 +669,11 @@ function ChatEntryView({
         {rewards && rewards.length > 0 && (
           <div className={styles.rewardStack}>
             {rewards.map((reward) => (
-              <span className={reward.isItem ? styles.itemReward : styles.rewardBadge} key={reward.id}>
+              <span className={reward.isItem ? styles.itemReward : `${styles.rewardBadge} ${wordTierClass(reward.tier)}`} key={reward.id}>
                 {reward.emoji ? <b>{reward.emoji}</b> : null}
                 <span className={styles.rewardTextContainer}>
                   {reward.text}
-                  {reward.title ? <small>{reward.title}</small> : null}
+                  {reward.title ? <small>{reward.title}</small> : reward.tier ? <small>{wordRewardStatus(reward)}</small> : null}
                 </span>
               </span>
             ))}
@@ -558,16 +706,18 @@ function ChatEntryView({
   if (entry.kind === "pattern") {
     return (
       <article className={styles.pattern}>
-        <p className={styles.patternLabel}>{STRINGS.adventure.grammarLabel}</p>
-        <div className={styles.patternParts}>
-          {entry.parts.map((part, i) => (
-            <span
-              key={i}
-              className={part.isKey ? styles.patternKey : styles.patternPartText}
-            >
-              {part.text}
-            </span>
-          ))}
+        <div className={styles.patternHeader}>
+          <p className={styles.patternLabel}>{STRINGS.adventure.grammarLabel}</p>
+          <div className={styles.patternParts}>
+            {entry.parts.map((part, i) => (
+              <span
+                key={i}
+                className={part.isKey ? styles.patternKey : styles.patternPartText}
+              >
+                {part.text}
+              </span>
+            ))}
+          </div>
         </div>
         <div className={styles.patternExampleBlock}>
           <p className={styles.patternExample}>{entry.example}</p>
@@ -584,15 +734,25 @@ function ChatEntryView({
   if (entry.kind === "reveal") {
     return (
       <article className={styles.reveal}>
-        <strong>{entry.phrase}</strong>
-        <button
-          type="button"
-          onClick={() => audioService.speak(entry.phrase, langCode)}
-          className={styles.revealAudioButton}
-        >
-          <Volume2 size={14} />
-        </button>
-        <span className={styles.revealMeaning}>{entry.meaning}</span>
+        <div className={styles.revealHeader}>
+          <div>
+            <strong className={styles.revealPhrase}>{entry.phrase}</strong>
+            <span className={styles.revealMeaning}>{entry.meaning}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => audioService.speak(entry.phrase, langCode)}
+            className={styles.revealAudioButton}
+          >
+            <Volume2 size={14} />
+          </button>
+        </div>
+        {entry.note ? (
+          <div className={styles.revealNotePanel}>
+            <Lightbulb size={14} />
+            <span>{entry.note}</span>
+          </div>
+        ) : null}
         {entry.note && <span className={styles.revealNote}>💡 {entry.note}</span>}
       </article>
     );
@@ -601,6 +761,9 @@ function ChatEntryView({
   if (entry.kind === "vocab_list") {
     return (
       <div className={styles.vocab}>
+        <div className={styles.vocabHeader}>
+          <span>{STRINGS.adventure.importantWordsTitle}</span>
+        </div>
         {entry.items.map(({ target, native }) => (
           <div key={target} className={styles.vocabItem}>
             <button
@@ -611,6 +774,7 @@ function ChatEntryView({
               <Volume2 size={12} />
             </button>
             <span className={styles.vocabTarget}>{target}</span>
+            <ArrowRight className={styles.vocabArrow} size={15} />
             <span className={styles.vocabNative}>{native}</span>
           </div>
         ))}
@@ -649,6 +813,7 @@ function CompletionStage({
   earnedItemIndex,
   earnedChest,
   earnedChestsCount,
+  heroReward,
   onNext,
   style,
 }: {
@@ -660,6 +825,7 @@ function CompletionStage({
   earnedItemIndex: number;
   earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
   earnedChestsCount: number;
+  heroReward: HeroReward | null;
   onNext: () => void;
   style: CSSProperties;
 }) {
@@ -684,6 +850,7 @@ function CompletionStage({
           <div className={styles.stars}>
             {[1, 2, 3].map((star) => <Star fill="currentColor" key={star} size={30} />)}
           </div>
+          {heroReward ? <HeroRewardCard reward={heroReward} /> : null}
         </>
       )}
       {stage === "words" && (

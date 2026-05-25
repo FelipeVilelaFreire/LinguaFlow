@@ -14,6 +14,9 @@ from .models import (
     UserChest,
     UserInventoryItem,
     UserSkillMastery,
+    HeroProfile,
+    HeroHPEvent,
+    HeroXPEvent,
 )
 
 
@@ -38,7 +41,7 @@ class AdventureCharacterInline(admin.TabularInline):
 class AdventureItemInline(admin.TabularInline):
     model  = AdventureItem
     extra  = 0
-    fields = ["slug", "name", "emoji", "rarity", "action", "item_tag", "skill", "source_phase", "source_character", "order"]
+    fields = ["slug", "name", "emoji", "rarity", "action", "item_tag", "hp_effect", "skill", "source_phase", "source_character", "order"]
 
 
 @admin.register(AdventureChapter)
@@ -70,7 +73,7 @@ class AdventureCharacterAdmin(admin.ModelAdmin):
 
 @admin.register(AdventureItem)
 class AdventureItemAdmin(admin.ModelAdmin):
-    list_display = ["name", "chapter", "rarity", "action", "item_tag", "skill", "source_phase", "source_character", "order"]
+    list_display = ["name", "chapter", "rarity", "action", "item_tag", "hp_effect", "skill", "source_phase", "source_character", "order"]
     list_filter  = ["chapter", "rarity", "item_tag", "skill"]
 
 
@@ -84,6 +87,29 @@ class AdventureSkillAdmin(admin.ModelAdmin):
 class UserSkillMasteryAdmin(admin.ModelAdmin):
     list_display = ["user", "skill", "level", "xp", "uses_count", "last_used_at"]
     list_filter = ["skill__chapter", "skill"]
+
+
+@admin.register(HeroProfile)
+class HeroProfileAdmin(admin.ModelAdmin):
+    list_display = ["user", "level", "xp_total", "current_hp", "max_hp", "updated_at"]
+    search_fields = ["user__username", "user__email"]
+    ordering = ["-xp_total"]
+
+
+@admin.register(HeroXPEvent)
+class HeroXPEventAdmin(admin.ModelAdmin):
+    list_display = ["user", "amount", "reason", "source_key", "created_at"]
+    list_filter = ["reason", "created_at"]
+    search_fields = ["user__username", "user__email", "source_key"]
+    ordering = ["-created_at"]
+
+
+@admin.register(HeroHPEvent)
+class HeroHPEventAdmin(admin.ModelAdmin):
+    list_display = ["user", "delta", "reason", "source_key", "created_at"]
+    list_filter = ["reason", "created_at"]
+    search_fields = ["user__username", "user__email", "source_key"]
+    ordering = ["-created_at"]
 
 
 @admin.register(UserChest)

@@ -831,6 +831,121 @@ Still outside shared-core:
 
 ## Latest Checkpoint
 
+- Adventure word mastery architecture checkpoint: 2026-05-25.
+- New product/domain contract added:
+  `docs/architecture/adventure-word-mastery.md`.
+- Decision: current `WordMastery` promotion by consecutive answers is usable
+  but too simple for a 25-phase season. Future implementation should use
+  combined evidence: total correct answers, streak, due reviews, distinct
+  contexts, typed recall, review days and season caps.
+- Seed audit covered `backend/apps/adventure/seeds/es/phases/f01.py` through
+  `f25.py`: 646 word answer events, 179 unique words and three explicit item
+  rewards in f01.
+- Seed architecture updated to point vocabulary/tier changes to the new mastery
+  document before changing backend or seed rules.
+- Remaining gaps: no runtime rule was changed in this checkpoint; backend
+  migrations/services, shared-core response types and web/mobile progress UI
+  still need implementation after the product rules are accepted.
+- Backend word catalog foundation: 2026-05-25.
+- Backend path updated: `backend/apps/progress/models.py`,
+  `backend/apps/progress/migrations/0009_vocabularyword_wordmastery_word.py`,
+  `backend/apps/adventure/vocabulary.py`, `backend/apps/adventure/views.py`,
+  `backend/apps/adventure/rewards.py`, `backend/apps/adventure/chests.py`,
+  `backend/apps/accounts/admin_api.py`, and `backend/apps/progress/admin.py`.
+- Change: `VocabularyWord` is now the canonical word table, while
+  `WordMastery` stores per-user progress through `vocabulary_word`; public
+  response fields remain compatible as `word_id`, `target`, `native` and
+  `lang_code`.
+- Validation: `backend .venv manage.py check`, `makemigrations --check
+  --dry-run`, and `migrate progress` passed.
+- Remaining gaps: richer mastery evidence fields, seed curriculum metadata,
+  XP awards and tier requirement changes are still pending.
+- Hero XP/HP foundation: 2026-05-25.
+- Backend path updated: `backend/apps/adventure/models.py`,
+  `backend/apps/adventure/hero.py`,
+  `backend/apps/adventure/migrations/0014_heroprofile_heroxpevent.py`,
+  `backend/apps/adventure/migrations/0015_backfill_hero_xp.py`,
+  `backend/apps/adventure/vocabulary.py`, `backend/apps/adventure/services.py`,
+  `backend/apps/adventure/stats.py`, `backend/apps/adventure/views.py`.
+- Shared/web paths updated:
+  `packages/shared-core/src/types/adventure/index.ts`,
+  `packages/shared-core/src/services/adventureService.ts`,
+  `packages/shared-core/src/constants/strings/**`,
+  `web/src/screens/ProfileScreen/**`, and
+  `web/src/screens/AdventureCollectionScreen/**`.
+- Change: hero progress is now persisted in `HeroProfile` and deduplicated
+  through `HeroXPEvent`; word bronze/promotion, phase completion, boss
+  completion, item earning and chest claiming can award backend-owned hero XP.
+  Hero stats now include `hp_current` and `hp_max`; web profile and adventure
+  hero render XP and HP bars.
+- Validation: backend `manage.py check`, backend `makemigrations --check
+  --dry-run`, backend `migrate adventure`, shared-core `npm.cmd run
+  typecheck`, shared-core `npm.cmd run build`, web `npm.cmd run typecheck`,
+  web `npm.cmd run build`, and mobile `npm.cmd run typecheck` passed.
+- Remaining gaps: HP loss/recovery gameplay is not active yet; mobile has the
+  shared response type but still needs a visual HP pass matching the web hero
+  card.
+- Hero conclusion reward pass: 2026-05-25.
+- Backend paths updated: `backend/apps/adventure/hero.py`,
+  `backend/apps/adventure/vocabulary.py`, `backend/apps/adventure/services.py`,
+  and `backend/apps/adventure/views.py`.
+- Shared/web/mobile paths updated:
+  `packages/shared-core/src/types/adventure/index.ts`,
+  `packages/shared-core/src/services/adventureService.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`,
+  `packages/shared-core/src/constants/strings/**`,
+  `web/src/screens/AdventureChapterRunnerScreen/**`, and
+  `mobile/src/screens/AdventureChapterRunnerScreen/**`.
+- Change: word answers and final phase completion now return a backend-owned
+  `hero_reward` payload. Shared-core aggregates same-section word XP, and
+  web/mobile render hero XP, level, HP and level-up feedback inside the
+  existing section/phase conclusion surfaces instead of creating another
+  conclusion screen.
+- Validation: backend `manage.py check`, backend `makemigrations --check
+  --dry-run`, shared-core `npm.cmd run typecheck`, shared-core `npm.cmd run
+  build`, web `npm.cmd run typecheck`, web `npm.cmd run build`, and mobile
+  `npm.cmd run typecheck` passed.
+- Remaining gaps: manual browser/device QA should confirm the level-up motion
+  against real seeded accounts and later HP-loss gameplay.
+- Hero HP gameplay pass: 2026-05-25.
+- Backend paths updated: `backend/apps/adventure/models.py`,
+  `backend/apps/adventure/hero.py`,
+  `backend/apps/adventure/migrations/0016_adventureitem_hp_effect_herohpevent.py`,
+  `backend/apps/adventure/views.py`, `backend/apps/adventure/serializers.py`,
+  `backend/apps/adventure/admin.py`, and
+  `backend/apps/adventure/seeds/skills.py`.
+- Shared/web/mobile paths updated:
+  `packages/shared-core/src/types/adventure/index.ts`,
+  `packages/shared-core/src/services/adventureService.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts`,
+  `packages/shared-core/src/constants/strings/**`,
+  `web/src/screens/AdventureChapterRunnerScreen/**`,
+  `web/src/screens/AdventureCollectionScreen/**`,
+  `web/src/components/modals/AdventureCollectionDetailModal.tsx`,
+  `mobile/src/screens/AdventureChapterRunnerScreen/**`,
+  `mobile/src/screens/AdventureCollectionScreen/**`, and
+  `mobile/src/components/modals/AdventureCollectionModals.tsx`.
+- Change: section completion now applies backend-owned HP loss from mistakes
+  with dynamic caps: normal sections lose less, obstacle/boss sections lose
+  more, low-HP users lose less, each section is capped, and each phase is
+  capped. Inventory items now carry `hp_effect`; using food/drink/remedy from
+  the mochila heals the hero and consumes the item only when HP is actually
+  recovered. Web/mobile render HP loss in the existing conclusion and HP
+  recovery in inventory details.
+- Validation: backend `manage.py check`, backend `makemigrations --check
+  --dry-run`, backend `migrate adventure`, shared-core `npm.cmd run
+  typecheck`, shared-core `npm.cmd run build`, web `npm.cmd run typecheck`,
+  web `npm.cmd run build`, and mobile `npm.cmd run typecheck` passed.
+- Remaining gaps: boss-entry gating by minimum HP and dedicated review-to-heal
+  flows are intentionally not active yet.
+- Documentation: the section runner, conclusion reward, hero HP loss and item
+  healing loop is now documented in
+  `docs/architecture/adventure-section-runner-and-hero-loop.md`, with a link
+  from `docs/architecture/adventure-seeds.md`.
+
 - Adventure runner visual parity polish continued against
   `frontend-web/src/features/adventure/screens/adventure/abas/mapa/components/AdventurePhaseRunner/AdventurePhaseRunner.tsx`
   and

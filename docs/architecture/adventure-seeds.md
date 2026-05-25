@@ -250,6 +250,16 @@ Use stable word ids:
 "word_id": "es_pan"
 ```
 
+Vocabulary mastery and season caps are specified in
+[`docs/architecture/adventure-word-mastery.md`](adventure-word-mastery.md).
+Read that document before changing broad word progression, tier requirements,
+XP rewards, SRS scheduling or season-level mastery caps.
+
+Section completion, hero XP/HP feedback and item healing are specified in
+[`docs/architecture/adventure-section-runner-and-hero-loop.md`](adventure-section-runner-and-hero-loop.md).
+Read that document before changing section runner rewards, HP loss, item
+healing, `hp_effect` balance or conclusion feedback.
+
 If a story moment should award a specific item when the word is answered
 correctly, reference the item by slug:
 

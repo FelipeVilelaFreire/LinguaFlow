@@ -88,6 +88,17 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     fontWeight: "700",
   },
+  modalSuccess: {
+    backgroundColor: "rgba(34,197,94,0.12)",
+    borderColor: "rgba(34,197,94,0.28)",
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    color: "#bbf7d0",
+    fontSize: FONT_SIZE.sm,
+    fontWeight: "700",
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
   actionButton: {
     alignItems: "center",
     backgroundColor: adventureTheme.goldAccent,

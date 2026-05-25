@@ -322,16 +322,23 @@
 .entryStart {
   align-items: center;
   background: linear-gradient(135deg, var(--adventure-cta-bg), var(--adventure-node-active));
+  border: 0;
   border-radius: var(--radius-md);
   color: var(--adventure-cta-text);
+  cursor: pointer;
   display: flex;
+  font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   gap: 8px;
   justify-content: center;
+  justify-self: center;
   margin-top: 14px;
+  max-width: 210px;
   min-height: 42px;
+  padding: 0 18px;
   text-decoration: none;
+  width: 100%;
 }
 
 .progressRing {
