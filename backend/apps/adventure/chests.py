@@ -105,15 +105,13 @@ def roll_chest_item(user, chest: UserChest):
     mastered_word_ids = set(
         WordMastery.objects.filter(user=user, ever_correct=True).values_list("vocabulary_word__word_id", flat=True)
     )
-    owned_item_ids = set(UserInventoryItem.objects.filter(user=user).values_list("item_id", flat=True))
-
     def eligible_items(rarity):
         qs = AdventureItem.objects.filter(
             chapter=chest.chapter,
             rarity=rarity,
             is_degraded=False,
             source_phase__isnull=True,
-        ).exclude(id__in=owned_item_ids).select_related("skill")
+        ).select_related("skill")
         items = []
         for item in qs:
             if rarity in WORD_GATED_RARITIES and item.word_id and item.word_id not in mastered_word_ids:

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Talkly",
-    "slug": "talkly",
-    "scheme": "talkly",
+    "name": "Lang+",
+    "slug": "lang-plus",
+    "scheme": "langplus",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

@@ -12,7 +12,7 @@ import {
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
 import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
-import { STRINGS, adventureService, getCharacterAvatar, useActiveGoal, type ApiAdventureCharacter, type HeroReward, type PhaseSection } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, getCharacterAvatar, getMissionGradeTheme, useActiveGoal, type AdventureSectionResult, type ApiAdventureCharacter, type HeroReward, type MissionGradeKey, type PhaseSection } from "@linguaflow/shared-core";
 import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
 import { createStyles } from "./AdventureChapterRunnerScreen.styles";
@@ -28,6 +28,11 @@ function splitSceneText(text: string) {
     time: parts[1],
     episode: parts[2],
   };
+}
+
+function formatSceneContext(text: string) {
+  const scene = splitSceneText(text);
+  return [scene.episode, scene.time].filter(Boolean).join(" · ") || scene.time || scene.episode || scene.location;
 }
 
 function formatRecoveryLabel(value?: string | null) {
@@ -76,6 +81,7 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
         earnedChest={runner.earnedChest}
         earnedChestsCount={runner.earnedChests.length}
         heroReward={runner.heroReward}
+        phaseGrade={runner.phaseGrade}
         onNext={runner.nextStage}
         styles={styles}
       />
@@ -132,9 +138,13 @@ function SectionRunner({
   const [recapOpen, setRecapOpen] = useState(false);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
-  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, onComplete, onHeroReward, onSectionResult });
+  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, heroStatus, onComplete, onHeroReward, onSectionResult });
   const latestEntry = runner.entries[runner.entries.length - 1];
   const sceneEntry = runner.phase === "tap" && latestEntry?.kind === "scene" ? latestEntry : null;
+  const currentSceneContext = (() => {
+    const scene = [...runner.entries].reverse().find((entry) => entry.kind === "scene");
+    return scene?.kind === "scene" ? formatSceneContext(scene.text) : null;
+  })();
 
   function submitInput() {
     runner.submitInput(input);
@@ -161,6 +171,7 @@ function SectionRunner({
 
   if (runner.phase === "summary" && runner.summary) {
     const isExhausted = Boolean(runner.summary.heroReward?.is_exhausted || (runner.summary.heroReward?.hp_current ?? 1) <= 0);
+    const retryRequired = Boolean(runner.summary.sectionResult?.retry_required);
     const recoveryLabel = formatRecoveryLabel(runner.summary.heroReward?.next_passive_recovery_at);
     const summaryWords = runner.summary.wordRewards.length > 0
       ? runner.summary.wordRewards
@@ -173,9 +184,12 @@ function SectionRunner({
             <View style={styles.summaryHero}>
               <View style={styles.summaryCheck}><Feather name="check" size={34} style={styles.summaryCheckText} /></View>
               <Text style={styles.meta}>{STRINGS.adventure.sectionLabel(sectionNumber, totalSections)}</Text>
-              <Text style={styles.completeTitle}>{STRINGS.adventure.sectionCompleteShort}</Text>
+              <Text style={styles.completeTitle}>{retryRequired ? STRINGS.adventure.sectionRetryShort : STRINGS.adventure.sectionCompleteShort}</Text>
+              {retryRequired ? <Text style={styles.summaryRetryDetail}>{STRINGS.adventure.sectionRetryDetail}</Text> : null}
               <Text style={styles.meta}>{STRINGS.adventure.correctCount(runner.summary.correct)}{TEXT_SEPARATOR}{STRINGS.adventure.mistakesCount(runner.summary.mistakes)}{TEXT_SEPARATOR}{runner.summary.xp} XP</Text>
             </View>
+
+            {runner.summary.sectionResult ? <GradeCard result={runner.summary.sectionResult} styles={styles} /> : null}
 
             {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} styles={styles} /> : null}
 
@@ -237,7 +251,7 @@ function SectionRunner({
                 <Pressable style={styles.secondaryButton} onPress={onBack}><Text style={styles.secondaryText}>{STRINGS.adventure.heroExitSection}</Text></Pressable>
               </>
             ) : (
-              <Pressable style={styles.primaryButton} onPress={runner.completeSummary}><Text style={styles.primaryText}>{STRINGS.actions.continue}</Text></Pressable>
+              <Pressable style={styles.primaryButton} onPress={runner.completeSummary}><Text style={styles.primaryText}>{retryRequired ? STRINGS.actions.retry : STRINGS.actions.continue}</Text></Pressable>
             )}
           </View>
         </View>
@@ -250,13 +264,13 @@ function SectionRunner({
       <View style={styles.topbar}>
         <Pressable accessibilityLabel={STRINGS.actions.back} style={styles.backButton} onPress={onBack}><Feather name="chevron-left" size={18} style={styles.backText} /></Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.sectionLabel}>{STRINGS.adventure.sectionLabel(sectionNumber, totalSections)}</Text>
+          {currentSceneContext ? <Text style={styles.sectionLabel}>{currentSceneContext}</Text> : null}
           {heroStatus ? <HeroStatusHud preview={runner.hpPreview} status={heroStatus} styles={styles} /> : null}
         </View>
         <View style={styles.headerActions}>
           {section.recap ? (
-            <Pressable style={styles.recapButton} onPress={() => setRecapOpen(true)}>
-              <Text style={styles.recapButtonText}>{STRINGS.adventure.recapButton}</Text>
+            <Pressable accessibilityLabel={STRINGS.adventure.recapButton} style={styles.recapButton} onPress={() => setRecapOpen(true)}>
+              <Feather name="clock" size={15} style={styles.recapButtonIcon} />
             </Pressable>
           ) : null}
         </View>
@@ -403,10 +417,9 @@ function HeroStatusHud({
   const hpPct: DimensionValue = `${Math.min(100, Math.max(0, Math.round((hpCurrent / Math.max(1, status.hp_max)) * 100)))}%`;
   return (
     <View style={[styles.heroHud, preview?.isProjectedExhausted ? styles.heroHudDanger : null]}>
-      <Text style={styles.heroHudLevel}>{STRINGS.adventure.heroSkillLevel(status.level)}</Text>
-      <Text style={styles.heroHudValue}>{STRINGS.adventure.heroXpProgress(hpCurrent, status.hp_max)}</Text>
+      <Text style={styles.heroHudValue}>{STRINGS.adventure.heroXpProgress(hpCurrent, status.hp_max)} HP</Text>
       <View style={styles.heroHudTrack}><View style={[styles.heroHudFill, { width: hpPct }]} /></View>
-      {preview && preview.pendingLoss > 0 ? <Text style={styles.heroHudLoss}>-{preview.pendingLoss} {STRINGS.adventure.heroHp}</Text> : null}
+      {preview && preview.pendingLoss > 0 ? <Text style={styles.heroHudLoss}>-{preview.pendingLoss} HP</Text> : null}
     </View>
   );
 }
@@ -458,6 +471,48 @@ function HeroRewardCard({
           </View>
         </View>
       </View>
+    </View>
+  );
+}
+
+function GradeCard({
+  result,
+  styles,
+}: {
+  result: AdventureSectionResult;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const theme = getMissionGradeTheme(result.grade);
+  return (
+    <View style={styles.gradeCard}>
+      <View style={[styles.gradeBadge, { backgroundColor: theme.accent }]}>
+        <Text style={styles.gradeBadgeText}>{result.grade}</Text>
+      </View>
+      <View style={styles.gradeBody}>
+        <Text style={styles.gradeLabel}>{STRINGS.adventure.sectionGradeLabel}</Text>
+        <Text style={styles.gradeScore}>{STRINGS.adventure.scoreLabel(result.score)}</Text>
+        <Text style={styles.gradeMeta}>
+          {STRINGS.adventure.questionCountLabel(result.question_count)}
+          {TEXT_SEPARATOR}
+          {STRINGS.adventure.maxMistakeStreakLabel(result.max_consecutive_mistakes)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function PhaseGradeCard({
+  grade,
+  styles,
+}: {
+  grade: MissionGradeKey;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const theme = getMissionGradeTheme(grade);
+  return (
+    <View style={[styles.phaseGradeCard, { backgroundColor: theme.bg, borderColor: theme.border, shadowColor: theme.accent }]}>
+      <Text style={[styles.phaseGradeLabel, { color: theme.text }]}>{STRINGS.adventure.phaseGradeLabel}</Text>
+      <Text style={[styles.phaseGradeValue, { backgroundColor: theme.accent }]}>{grade}</Text>
     </View>
   );
 }
@@ -542,6 +597,8 @@ function ChatEntryView({
     const correct = isAnswer ? entry.correct : undefined;
     const rewards = isAnswer ? entry.rewards : [];
     const correctText = isAnswer ? entry.correctText : undefined;
+    const hpLoss = isAnswer ? entry.hpLoss ?? 0 : 0;
+    const hasFeedbackBadges = Boolean((rewards && rewards.length > 0) || hpLoss > 0);
 
     let bubbleStyle = styles.playerBubble;
     if (isAnswer) {
@@ -550,19 +607,6 @@ function ChatEntryView({
 
     return (
       <View style={styles.playerWrapper}>
-        {rewards && rewards.length > 0 ? (
-          <View style={styles.rewardStack}>
-            {rewards.map((reward) => (
-              <View style={reward.isItem ? styles.itemReward : styles.rewardBadge} key={reward.id}>
-                {reward.emoji ? <Text style={styles.rewardEmoji}>{reward.emoji}</Text> : null}
-                <View>
-                  <Text style={reward.isItem ? styles.itemRewardText : styles.rewardText}>{reward.text}</Text>
-                  {reward.title ? <Text style={styles.itemRewardTitle}>{reward.title}</Text> : null}
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : null}
         <View style={bubbleStyle}>
           <Text style={styles.playerText}>{entry.text}</Text>
           {!correct && correctText ? (
@@ -571,8 +615,34 @@ function ChatEntryView({
             </View>
           ) : null}
         </View>
-        <View style={styles.playerLetterBadge}>
-          <Text style={styles.playerLetterBadgeText}>{entry.label}</Text>
+        <View style={styles.playerMeta}>
+          {hasFeedbackBadges ? (
+            <View style={styles.rewardStack}>
+              {rewards?.map((reward) => (
+                <View style={reward.isItem ? styles.itemReward : styles.rewardBadge} key={reward.id}>
+                  {reward.emoji ? <Text style={styles.rewardEmoji}>{reward.emoji}</Text> : null}
+                  <View>
+                    {reward.isItem && reward.title ? (
+                      <>
+                        <Text style={styles.itemRewardLabel}>{reward.text}</Text>
+                        <Text style={styles.itemRewardText}>{reward.title}</Text>
+                      </>
+                    ) : (
+                      <Text style={styles.rewardText}>{reward.text}</Text>
+                    )}
+                  </View>
+                </View>
+              ))}
+              {hpLoss > 0 ? (
+                <View style={styles.hpLossBadge}>
+                  <Text style={styles.hpLossText}>-{hpLoss} HP</Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          <View style={styles.playerLetterBadge}>
+            <Text style={styles.playerLetterBadgeText}>{entry.label}</Text>
+          </View>
         </View>
       </View>
     );
@@ -660,6 +730,7 @@ function CompletionStage({
   earnedChest,
   earnedChestsCount,
   heroReward,
+  phaseGrade,
   onNext,
   styles,
 }: {
@@ -672,6 +743,7 @@ function CompletionStage({
   earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
   earnedChestsCount: number;
   heroReward: HeroReward | null;
+  phaseGrade: MissionGradeKey | null;
   onNext: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
@@ -682,6 +754,7 @@ function CompletionStage({
           <View style={styles.trophyBadge}><Feather name="award" size={46} style={styles.trophyIcon} /></View>
           <Text style={styles.meta}>{STRINGS.adventure.phaseCompleted}</Text>
           <Text style={styles.completeTitle}>{STRINGS.adventure.phaseLabel(phaseNumber)}</Text>
+          {phaseGrade ? <PhaseGradeCard grade={phaseGrade} styles={styles} /> : null}
           {earnedChest ? (
             <View style={styles.completionSummaryGrid}>
               <Text style={styles.completionSummaryChip}>{earnedChest.phase_score}%</Text>

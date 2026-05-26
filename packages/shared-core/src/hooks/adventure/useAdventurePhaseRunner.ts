@@ -118,7 +118,9 @@ export function useAdventurePhaseRunner({
       section_number: sectionNumber,
       section_type: sectionType,
     }).catch(() => null);
-    setRecordedSections((current) => current.includes(sectionNumber) ? current : [...current, sectionNumber]);
+    if (!result?.section_result?.retry_required) {
+      setRecordedSections((current) => current.includes(sectionNumber) ? current : [...current, sectionNumber]);
+    }
     applyHeroReward(result?.hero_reward ?? null);
     return result ? { heroReward: result.hero_reward ?? null, sectionResult: result.section_result ?? null } : null;
   }, [applyHeroReward, phaseId, recordedSections, sectionIndex]);

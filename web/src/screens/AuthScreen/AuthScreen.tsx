@@ -21,7 +21,6 @@ export function AuthScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [transitioning, setTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -66,16 +65,14 @@ export function AuthScreen() {
       else await authService.register(username, email, password);
 
       try {
-        setTransitioning(true);
-        const [currentGoal] = await Promise.all([
-          contentService.getCurrentGoal(),
-          new Promise((resolve) => window.setTimeout(resolve, 640)),
-        ]);
+        const currentGoal = await contentService.getCurrentGoal();
         notifyActiveGoalChanged(currentGoal);
         router.replace(ROUTES.home);
+        router.refresh();
       } catch {
         notifyActiveGoalChanged(null);
         router.replace(ROUTES.onboarding);
+        router.refresh();
       }
     } catch (err) {
       fail(getAuthErrorMessage(err, mode, STRINGS));
@@ -92,13 +89,6 @@ export function AuthScreen() {
   return (
     <main className={styles.page}>
       <div aria-hidden className={styles.glow} />
-      {transitioning ? (
-        <section aria-label={STRINGS.app.loading} className={styles.brandTransition}>
-          <span className={styles.brandTransitionMark}>
-            <img src="/lang-plus.svg" alt={STRINGS.app.name} />
-          </span>
-        </section>
-      ) : null}
 
       <section className={styles.shell}>
         <header className={`${styles.header} ${mounted ? styles.visible : ""}`}>

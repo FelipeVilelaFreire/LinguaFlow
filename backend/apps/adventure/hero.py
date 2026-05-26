@@ -216,7 +216,7 @@ def apply_item_heal(user, inventory_item: UserInventoryItem) -> tuple[HeroProfil
     event, created = HeroHPEvent.objects.get_or_create(
         user=user,
         reason=HeroHPEvent.REASON_ITEM_HEAL,
-        source_key=f"inventory:{inventory_item.id}",
+        source_key=f"inventory:{inventory_item.id}:use:{inventory_item.used_count + 1}",
         defaults={"profile": profile, "delta": 0},
     )
     if not created:

@@ -280,6 +280,23 @@
   width: 64px;
 }
 
+.itemQuantity {
+  align-items: center;
+  background: var(--adventure-gold);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: var(--radius-full);
+  bottom: -7px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+  color: #23170b;
+  display: flex;
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  min-width: 28px;
+  padding: 3px 7px;
+  position: absolute;
+  right: -9px;
+}
+
 .itemName {
   color: var(--adventure-parchment);
   font-size: var(--font-size-sm);
@@ -713,17 +730,29 @@
 .heroIdentity,
 .heroSection {
   animation: collectionCardIn 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  background: var(--adventure-surface);
-  border: 1px solid var(--adventure-border-faint);
   border-radius: var(--radius-sm);
   padding: var(--spacing-lg);
+}
+
+.heroSection {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
 }
 
 .heroIdentity {
   align-items: center;
   display: grid;
   gap: var(--spacing-lg);
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
+  padding-top: 0;
+}
+
+.heroIntroLine {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  min-width: 0;
 }
 
 .heroAvatar {
@@ -737,6 +766,34 @@
   justify-content: center;
   position: relative;
   width: 104px;
+}
+
+.heroIntroText {
+  align-items: center;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.heroIntroText span {
+  color: var(--adventure-parchment);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  text-transform: none;
+}
+
+.heroIntroText small {
+  background: var(--adventure-gold-soft);
+  border: 1px solid color-mix(in srgb, var(--adventure-gold) 28%, var(--adventure-border-faint));
+  border-radius: var(--radius-full);
+  color: var(--adventure-gold);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  padding: 5px 9px;
 }
 
 .heroAvatar span {
@@ -762,59 +819,55 @@
   width: 32px;
 }
 
-.heroStatsRow {
+.heroOverviewGrid {
   display: grid;
   gap: var(--spacing-md);
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(220px, 1.2fr) minmax(0, 0.9fr);
   width: 100%;
 }
 
-.heroXpTrack,
-.heroHpTrack {
-  grid-column: 2;
+.heroOverviewCard,
+.heroRankTrack {
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--adventure-gold) 14%, transparent), transparent 12rem),
+    var(--adventure-surface-mid);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--spacing-md);
 }
 
-.heroXpTrack div,
-.heroHpTrack div,
-.attributeRow {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-}
-
-.heroXpTrack strong,
-.heroHpTrack strong,
+.heroOverviewCard span,
+.heroRankTrack span,
 .heroSection h2 {
   color: var(--adventure-gold);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
   margin: 0;
   text-transform: uppercase;
 }
 
-.heroXpTrack span,
-.heroHpTrack span,
-.attributeRow strong,
-.heroEmptyText,
-.skillCard small,
-.achievementCard small {
-  color: var(--adventure-text-faint);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+.heroOverviewCard strong {
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-black);
 }
 
-.heroXpTrack i,
-.heroHpTrack i,
+.heroOverviewCard i,
+.heroRankTrack i,
 .attributeRow i {
-  background: var(--adventure-surface-mid);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-full);
   display: block;
   height: 8px;
-  margin-top: var(--spacing-sm);
   overflow: hidden;
 }
 
-.heroXpTrack b,
-.heroHpTrack b,
+.heroOverviewCard b,
+.heroRankTrack b,
 .attributeRow b {
   background: linear-gradient(90deg, var(--adventure-node-active), var(--adventure-gold));
   border-radius: inherit;
@@ -823,18 +876,58 @@
   transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.heroHpTrack b {
+.heroHpCard b {
   background: linear-gradient(90deg, #ef4444, #fb7185);
 }
 
-.heroHpTrack em {
+.heroHpCard em {
   color: #fecaca;
   display: block;
   font-size: var(--font-size-xs);
   font-style: normal;
   font-weight: var(--font-weight-bold);
-  margin-top: 6px;
-  text-align: right;
+}
+
+.heroRankTrack {
+  background:
+    radial-gradient(circle at top left, var(--rank-soft), transparent 18rem),
+    linear-gradient(135deg, color-mix(in srgb, var(--rank-accent) 20%, var(--adventure-surface)), var(--adventure-surface-mid));
+  border: 1px solid color-mix(in srgb, var(--rank-accent) 46%, var(--adventure-border-faint));
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), 0 0 34px var(--rank-soft);
+  color: var(--adventure-parchment);
+  justify-items: center;
+  padding: var(--spacing-md);
+  text-align: center;
+}
+
+.heroRankTrack span {
+  color: var(--adventure-gold);
+}
+
+.heroRankTrack strong {
+  color: var(--adventure-parchment);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  font-weight: var(--font-weight-black);
+}
+
+.heroRankTrack small {
+  color: var(--adventure-text-faint);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.heroRankTrack em {
+  display: block;
+  font-style: normal;
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-black);
+}
+
+.heroRankTrack b {
+  background: linear-gradient(90deg, var(--rank-accent), var(--adventure-gold));
+  box-shadow: 0 0 16px var(--rank-soft);
 }
 
 .attributeList,
@@ -1147,7 +1240,13 @@
 
 @media (max-width: 760px) {
   .slotGrid {
-    grid-template-columns: 1fr;
+    gap: var(--spacing-sm);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .emptyChestSlot {
+    min-height: 150px;
+    padding: var(--spacing-sm);
   }
 }
 
@@ -1210,7 +1309,7 @@
 
 @media (max-width: 640px) {
   .page {
-    padding: var(--spacing-lg);
+    padding: var(--spacing-md);
   }
 
   .header {
@@ -1223,14 +1322,109 @@
     display: none;
   }
 
-  .wordRow {
-    grid-template-columns: 1fr;
-    padding: var(--spacing-md);
+  .wordCards {
+    gap: var(--spacing-sm);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wordCard {
+    min-height: 132px;
+    padding: var(--spacing-sm);
+  }
+
+  .wordCard strong {
+    font-size: var(--font-size-lg);
+    margin-top: var(--spacing-sm);
+  }
+
+  .wordCard p,
+  .wordCard small,
+  .wordCard em {
+    font-size: 10px;
+  }
+
+  .wordCard em {
+    padding: 4px 6px;
   }
 
   .heroIdentity {
+    gap: var(--spacing-md);
     grid-template-columns: 1fr;
-    justify-items: center;
+    padding: 0 0 var(--spacing-sm);
+  }
+
+  .heroIntroLine {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+    padding: 2px 0 var(--spacing-sm);
+    width: 100%;
+  }
+
+  .heroAvatar {
+    animation: none;
+    flex: 0 0 82px;
+    height: 82px;
+    width: 82px;
+  }
+
+  .heroAvatar span {
+    font-size: 2.35rem;
+  }
+
+  .heroAvatar strong {
+    border-width: 1px;
+    bottom: -3px;
+    font-size: 11px;
+    height: 26px;
+    right: -3px;
+    width: 26px;
+  }
+
+  .heroIntroText span {
+    font-size: 1.65rem;
+    max-width: min(100%, 320px);
+    overflow-wrap: anywhere;
+  }
+
+  .heroOverviewGrid {
+    display: grid;
+    gap: var(--spacing-sm);
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .heroRankTrack {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .heroOverviewCard,
+  .heroRankTrack {
+    box-shadow: none;
+    gap: 7px;
+    padding: var(--spacing-sm);
+  }
+
+  .heroRankTrack strong {
+    font-size: 1.35rem;
+  }
+
+  .heroRankTrack small {
+    font-size: 11px;
+  }
+
+  .heroOverviewCard strong {
+    font-size: var(--font-size-sm);
+  }
+
+  .heroHpCard em {
+    font-size: 10px;
   }
 
   .heroStatsRow,
@@ -1263,7 +1457,17 @@
 
 @media (max-width: 560px) {
   .characterGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .characterCard {
+    min-height: 150px;
+    padding: 12px 8px;
+  }
+
+  .characterPortrait {
+    height: 58px;
+    width: 58px;
   }
 }
 

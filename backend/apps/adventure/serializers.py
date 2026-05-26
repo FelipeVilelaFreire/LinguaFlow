@@ -166,7 +166,7 @@ class UserInventoryItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = UserInventoryItem
-        fields = ["id", "item", "earned_at", "is_used", "used_at"]
+        fields = ["id", "item", "quantity", "used_count", "earned_at", "is_used", "used_at"]
 
 
 class UserSkillMasterySerializer(serializers.ModelSerializer):

@@ -2,9 +2,9 @@ import type { Strings } from "./types";
 
 export const EN: Strings = {
   app: {
-    name: "Talkly",
+    name: "Lang+",
     subtitle: "Learn languages by living the story",
-    loading: "Loading Talkly...",
+    loading: "Loading Lang+...",
   },
   actions: {
     back: "Back",
@@ -400,6 +400,13 @@ export const EN: Strings = {
     correctFormLabel: "Correct form",
     completeSection: "Section complete",
     sectionCompleteShort: "Complete",
+    sectionRetryShort: "Section failed",
+    sectionRetryDetail: "You were below the minimum. Try again to advance.",
+    sectionGradeLabel: "Section grade",
+    phaseGradeLabel: "Phase grade",
+    scoreLabel: (score) => `${score}% performance`,
+    questionCountLabel: (count) => `${count} questions`,
+    maxMistakeStreakLabel: (count) => `Longest mistake streak: ${count}`,
     charactersFoundLabel: "Characters found",
     wordsUnlockedLabel: "Words earned",
     wordPromotedLabel: "Leveled up",

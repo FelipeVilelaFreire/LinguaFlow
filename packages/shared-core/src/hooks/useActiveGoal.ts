@@ -7,6 +7,13 @@ let cachedGoal: Goal | null = null;
 let hasCachedGoal = false;
 let currentGoalRequest: Promise<Goal | null> | null = null;
 
+function withActiveGoalTimeout(request: Promise<Goal | null>) {
+  return Promise.race([
+    request,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+  ]);
+}
+
 export function notifyActiveGoalChanged(goal: Goal | null) {
   cachedGoal = goal;
   hasCachedGoal = true;
@@ -23,7 +30,7 @@ export function useActiveGoal() {
     listeners.add(listener);
     setIsLoading(!hasCachedGoal);
 
-    const request = currentGoalRequest ?? contentService.getCurrentGoal()
+    const request = currentGoalRequest ?? withActiveGoalTimeout(contentService.getCurrentGoal())
       .then((nextGoal) => {
         cachedGoal = nextGoal;
         hasCachedGoal = true;

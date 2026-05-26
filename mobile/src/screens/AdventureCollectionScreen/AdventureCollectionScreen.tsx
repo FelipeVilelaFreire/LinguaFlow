@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Href } from "expo-router";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { STRINGS, adventureService, getAdventureColors, getCharacterAvatar, useActiveGoal } from "@linguaflow/shared-core";
+import { STRINGS, adventureService, authService, getAdventureColors, getCharacterAvatar, getHeroRankTheme, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
   ApiAdventureItem,
@@ -11,6 +11,7 @@ import type {
   ApiUserInventoryItem,
   HeroStats,
   ItemRarity,
+  User,
 } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import {
@@ -80,12 +81,6 @@ const TITLES: Record<CollectionKind, { eyebrow: string; title: string; subtitle:
   characters: { eyebrow: STRINGS.adventure.charactersEyebrow, title: STRINGS.adventure.characters, subtitle: STRINGS.adventure.charactersSubtitle },
 };
 
-const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string }> = [
-  { key: "vocabulario", label: STRINGS.adventure.heroVocabulary },
-  { key: "gramatica", label: STRINGS.adventure.heroGrammar },
-  { key: "fluencia", label: STRINGS.adventure.heroFluency },
-];
-
 const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
@@ -99,9 +94,25 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const [error, setError] = useState<string | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<AdventureCollectionDetail | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wordQuery, setWordQuery] = useState("");
   const chapterSlug = chapters[0]?.slug;
+  const heroDisplayName = user?.first_name?.trim() || user?.username?.trim() || STRINGS.adventure.hero;
+
+  useEffect(() => {
+    let cancelled = false;
+    authService.me()
+      .then((nextUser) => {
+        if (!cancelled) setUser(nextUser);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,20 +178,20 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
         ))}
       </ScrollView>
 
-      <View style={styles.header}>
+      {kind !== "hero" ? <View style={styles.header}>
         <View style={styles.headerText}>
           {kind === "characters" ? <Text style={styles.eyebrow}>{title.eyebrow}</Text> : null}
           <Text style={styles.title}>{title.title}</Text>
           <Text style={styles.subtitle}>{kind === "characters" ? count : title.subtitle}</Text>
         </View>
         {kind !== "characters" ? <Text style={styles.count}>{count}</Text> : null}
-      </View>
+      </View> : null}
 
       {loading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {error ? <StateMessage message={error} /> : null}
       {chaptersLoading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {chaptersError ? <StateMessage message={chaptersError} /> : null}
-      {!loading && !error && !chaptersLoading && !chaptersError ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, now, langCode, wordQuery, setWordQuery) : null}
+      {!loading && !error && !chaptersLoading && !chaptersError ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, now, langCode, wordQuery, setWordQuery, heroDisplayName) : null}
       <AdventureCharacterModal character={selectedCharacter} langCode={langCode} onClose={() => setSelectedCharacter(null)} />
       <AdventureCollectionDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} onRefresh={refreshCollection} />
     </ScrollView>
@@ -205,6 +216,7 @@ function renderCollection(
   langCode: string,
   wordQuery: string,
   setWordQuery: (query: string) => void,
+  heroDisplayName: string,
 ) {
   if (kind === "inventory") {
     return <InventoryBoard inventory={data.inventory} lockedItems={lockedItems} onDetailSelect={onDetailSelect} />;
@@ -221,7 +233,7 @@ function renderCollection(
 
   if (kind === "hero") {
     if (!data.hero) return <StateMessage message={STRINGS.adventure.heroEmpty} />;
-    return <HeroPanel hero={data.hero} />;
+    return <HeroPanel displayName={heroDisplayName} hero={data.hero} />;
   }
 
   const metCharacters = data.characters.filter((character) => character.is_met);
@@ -361,7 +373,10 @@ function InventoryItemCard({ entry, onPress }: { entry: ApiUserInventoryItem; on
         pressed ? styles.pressedCard : null,
       ]}
     >
-      <Text style={[styles.inventoryIcon, { borderColor: rarity.border }]}>{entry.item.emoji}</Text>
+      <View style={styles.inventoryIconWrap}>
+        <Text style={[styles.inventoryIcon, { borderColor: rarity.border }]}>{entry.item.emoji}</Text>
+        {entry.quantity > 1 ? <Text style={styles.inventoryQuantity}>x{entry.quantity}</Text> : null}
+      </View>
       <Text style={styles.inventoryName} numberOfLines={1}>{entry.item.name}</Text>
       {entry.item.hp_effect ? <Text style={styles.inventorySkill} numberOfLines={1}>{STRINGS.adventure.itemHealsHp(entry.item.hp_effect)}</Text> : entry.item.skill ? <Text style={styles.inventorySkill} numberOfLines={1}>{entry.item.skill.emoji} {entry.item.skill.name}</Text> : null}
       <Text style={[styles.inventoryRarity, { borderColor: rarity.border, color: rarity.color }]}>
@@ -450,61 +465,63 @@ function getWordTier(tier: string): WordTier {
   return tier in WORD_TIER_CONFIG ? (tier as WordTier) : "bronze";
 }
 
-function HeroPanel({ hero }: { hero: HeroStats }) {
+function HeroPanel({ displayName, hero }: { displayName: string; hero: HeroStats }) {
   const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
   const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
   const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
+  const rankName = STRINGS.adventure.heroRankNames[hero.rank.key];
+  const rankLabel = STRINGS.adventure.heroRankDisplay(rankName, hero.rank.division);
+  const nextRankName = hero.rank.next_key ? STRINGS.adventure.heroRankNames[hero.rank.next_key] : null;
+  const rankTotal = hero.rank.progress_next ?? STRINGS.adventure.completedLabel;
+  const rankTheme = getHeroRankTheme(hero.rank.key);
   const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
   const recoveryLabel = hero.next_passive_recovery_at
     ? new Date(hero.next_passive_recovery_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "";
+  const xpProgressLabel = `${STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)} ${STRINGS.adventure.heroXp}`;
+  const hpProgressLabel = `${STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)} HP`;
 
   return (
     <View style={styles.heroPanel}>
       <View style={styles.heroIdentity}>
-        <View style={styles.heroAvatar}>
-          <Text style={styles.heroAvatarLetter}>{STRINGS.adventure.hero.charAt(0)}</Text>
-          <Text style={styles.heroAvatarLevel}>{hero.level}</Text>
+        <View style={styles.heroIntroLine}>
+          <View style={styles.heroAvatar}>
+            <Text style={styles.heroAvatarLetter}>{displayName.charAt(0).toUpperCase()}</Text>
+            <Text style={styles.heroAvatarLevel}>{hero.level}</Text>
+          </View>
+          <View style={styles.heroIntroText}>
+            <Text style={styles.heroIntroName}>{displayName}</Text>
+            <Text style={styles.heroIntroLevel}>{STRINGS.adventure.heroSkillLevel(hero.level)}</Text>
+          </View>
         </View>
         <View style={styles.heroStatsRow}>
-          <Metric label={STRINGS.adventure.heroPhases} value={String(hero.phases_completed)} />
-          <Metric label={STRINGS.adventure.heroXp} value={String(hero.xp)} />
-          <Metric label={STRINGS.adventure.heroHp} value={`${hero.hp_current}/${hero.hp_max}`} />
-        </View>
-        <View style={styles.heroXpTrack}>
-          <View style={styles.heroXpHeader}>
-            <Text style={styles.heroSectionTitle}>{STRINGS.adventure.heroSkillLevel(hero.level)}</Text>
-            <Text style={styles.heroMuted}>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</Text>
+          <View style={styles.heroOverviewCard}>
+            <Text style={styles.heroOverviewLabel}>{STRINGS.adventure.heroXp}</Text>
+            <Text style={styles.heroOverviewValue}>{xpProgressLabel}</Text>
+            <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${xpPct}%` }]} /></View>
           </View>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${xpPct}%` }]} /></View>
-        </View>
-        <View style={styles.heroXpTrack}>
-          <View style={styles.heroXpHeader}>
-            <Text style={styles.heroSectionTitle}>{STRINGS.adventure.heroHp}</Text>
-            <Text style={styles.heroMuted}>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</Text>
+
+          <View style={[styles.heroRankTrack, { borderColor: rankTheme.accent, shadowColor: rankTheme.accent }]}>
+            <View style={styles.heroRankText}>
+              <Text style={styles.heroRankLabel}>{STRINGS.adventure.heroRank}</Text>
+              <Text style={styles.heroRankValue}>{rankLabel}</Text>
+              {nextRankName ? <Text style={styles.heroRankHint}>{STRINGS.adventure.heroNextRank(nextRankName)}</Text> : null}
+            </View>
+            <Text style={styles.heroRankProgress}>{STRINGS.adventure.heroRankProgress(hero.rank.progress_current, rankTotal)}</Text>
+            <View style={styles.progressTrack}><View style={[styles.progressFill, { backgroundColor: rankTheme.accent, width: `${hero.rank.progress_pct}%` }]} /></View>
           </View>
-          <View style={styles.progressTrack}><View style={[styles.progressFillHp, { width: `${hpPct}%` }]} /></View>
-          {hero.hp_current < hero.hp_max && recoveryLabel ? (
-            <Text style={styles.heroRecoveryText}>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</Text>
-          ) : null}
+
+          <View style={styles.heroOverviewCard}>
+            <Text style={styles.heroOverviewLabel}>{STRINGS.adventure.heroHp}</Text>
+            <Text style={styles.heroOverviewValue}>{hpProgressLabel}</Text>
+            <View style={styles.progressTrack}><View style={[styles.progressFillHp, { width: `${hpPct}%` }]} /></View>
+            {hero.hp_current < hero.hp_max && recoveryLabel ? (
+              <Text style={styles.heroRecoveryText}>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</Text>
+            ) : null}
+          </View>
         </View>
       </View>
-
-      <HeroSection title={STRINGS.adventure.heroAttributesTitle}>
-        {HERO_ATTRIBUTES.map((attribute) => {
-          const pct = clampPercent(hero.attributes[attribute.key]);
-          return (
-            <View style={styles.attributeRow} key={attribute.key}>
-              <View style={styles.attributeHeader}>
-                <Text style={styles.attributeLabel}>{attribute.label}</Text>
-                <Text style={styles.heroMuted}>{pct}%</Text>
-              </View>
-              <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${pct}%` }]} /></View>
-            </View>
-          );
-        })}
-      </HeroSection>
 
       <HeroSection title={STRINGS.adventure.heroPowersTitle}>
         {hero.skills?.length ? hero.skills.map((mastery) => (

@@ -271,6 +271,8 @@ class AdventureItem(models.Model):
 class UserInventoryItem(models.Model):
     user      = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="inventory", on_delete=models.CASCADE)
     item      = models.ForeignKey(AdventureItem, related_name="owned_by", on_delete=models.CASCADE)
+    quantity  = models.PositiveIntegerField(default=1)
+    used_count = models.PositiveIntegerField(default=0)
     earned_at = models.DateTimeField(auto_now_add=True)
     is_used   = models.BooleanField(default=False)
     used_at   = models.DateTimeField(null=True, blank=True)

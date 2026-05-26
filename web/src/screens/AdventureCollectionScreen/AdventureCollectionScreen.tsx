@@ -1,6 +1,6 @@
 "use client";
 
-import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, STRINGS, adventureService, useActiveGoal } from "@linguaflow/shared-core";
+import { getAdventureColors, getAdventureThemeVars, getCharacterAvatar, getHeroRankTheme, STRINGS, adventureService, authService, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
   ApiAdventureItem,
@@ -8,6 +8,7 @@ import type {
   ApiUserInventoryItem,
   HeroStats,
   ItemRarity,
+  User,
 } from "@linguaflow/shared-core";
 import { useAdventureChapters } from "@linguaflow/shared-core/hooks/adventure";
 import { Backpack, BookOpen, CheckCircle2, Gift, Lock, Search, Timer, Unlock, Users, X } from "lucide-react";
@@ -89,12 +90,6 @@ const TITLES: Record<CollectionKind, { eyebrow: string; title: string; subtitle:
   },
 };
 
-const HERO_ATTRIBUTES: Array<{ key: keyof HeroStats["attributes"]; label: string }> = [
-  { key: "vocabulario", label: STRINGS.adventure.heroVocabulary },
-  { key: "gramatica", label: STRINGS.adventure.heroGrammar },
-  { key: "fluencia", label: STRINGS.adventure.heroFluency },
-];
-
 const JOURNEY_ITEMS = ["T1", "T2", "T3", "T4", "T5"];
 
 export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
@@ -108,9 +103,25 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   const [error, setError] = useState<string | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<AdventureCollectionDetail | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wordQuery, setWordQuery] = useState("");
   const chapterSlug = chapters[0]?.slug;
+  const heroDisplayName = user?.first_name?.trim() || user?.username?.trim() || STRINGS.adventure.hero;
+
+  useEffect(() => {
+    let cancelled = false;
+    authService.me()
+      .then((nextUser) => {
+        if (!cancelled) setUser(nextUser);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,18 +184,18 @@ export function AdventureCollectionScreen({ kind }: { kind: CollectionKind }) {
   return (
     <AdventureModuleShell activeTab={kind} chapters={chapters} langCode={langCode}>
       <main className={styles.page}>
-      <header className={styles.header}>
+      {kind !== "hero" ? <header className={styles.header}>
         <div>
           {kind === "characters" ? <p>{title.eyebrow}</p> : null}
           <h1>{title.title}</h1>
           <span>{title.subtitle}</span>
         </div>
         <strong className={kind === "characters" ? styles.countBadge : undefined}>{count}</strong>
-      </header>
+      </header> : null}
 
       {loading ? <StateMessage message={STRINGS.adventure.loading} /> : null}
       {error ? <StateMessage message={error} /> : null}
-      {!loading && !error ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, langCode, now, wordQuery, setWordQuery) : null}
+      {!loading && !error ? renderCollection(kind, data, lockedItems, setSelectedCharacter, setSelectedDetail, langCode, now, wordQuery, setWordQuery, heroDisplayName) : null}
       {selectedCharacter ? <AdventureCharacterModal character={selectedCharacter} langCode={langCode} onClose={() => setSelectedCharacter(null)} /> : null}
       {selectedDetail ? (
         <AdventureCollectionDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} onRefresh={refreshCollection} />
@@ -212,6 +223,7 @@ function renderCollection(
   now: number,
   wordQuery: string,
   setWordQuery: (query: string) => void,
+  heroDisplayName: string,
 ) {
   if (kind === "inventory") {
     return <InventoryBoard inventory={data.inventory} lockedItems={lockedItems} onDetailSelect={onDetailSelect} />;
@@ -228,7 +240,7 @@ function renderCollection(
 
   if (kind === "hero") {
     if (!data.hero) return <StateMessage message={STRINGS.adventure.heroEmpty} />;
-    return <HeroPanel hero={data.hero} />;
+    return <HeroPanel displayName={heroDisplayName} hero={data.hero} />;
   }
 
   const metCharacters = data.characters.filter((character) => character.is_met);
@@ -363,7 +375,10 @@ function InventoryItemCard({ entry, index, onPress }: { entry: ApiUserInventoryI
     >
       <span className={styles.itemShine} />
       <span className={styles.itemGlow} />
-      <span className={styles.itemIcon}>{entry.item.emoji}</span>
+      <span className={styles.itemIcon}>
+        {entry.item.emoji}
+        {entry.quantity > 1 ? <strong className={styles.itemQuantity}>x{entry.quantity}</strong> : null}
+      </span>
       <span className={styles.itemName}>{entry.item.name}</span>
       {entry.item.hp_effect ? <span className={styles.itemSkill}>{STRINGS.adventure.itemHealsHp(entry.item.hp_effect)}</span> : entry.item.skill ? <span className={styles.itemSkill}>{entry.item.skill.emoji} {entry.item.skill.name}</span> : null}
       <span className={styles.itemRarity}>{entry.is_used ? STRINGS.adventure.itemUsed : STRINGS.adventure.itemRarity[entry.item.rarity]}</span>
@@ -463,60 +478,59 @@ function getWordTier(tier: string): WordTier {
   return tier in WORD_TIER_CONFIG ? (tier as WordTier) : "bronze";
 }
 
-function HeroPanel({ hero }: { hero: HeroStats }) {
+function HeroPanel({ displayName, hero }: { displayName: string; hero: HeroStats }) {
   const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
   const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
   const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
+  const rankName = STRINGS.adventure.heroRankNames[hero.rank.key];
+  const rankLabel = STRINGS.adventure.heroRankDisplay(rankName, hero.rank.division);
+  const nextRankName = hero.rank.next_key ? STRINGS.adventure.heroRankNames[hero.rank.next_key] : null;
+  const rankTotal = hero.rank.progress_next ?? STRINGS.adventure.completedLabel;
+  const rankTheme = getHeroRankTheme(hero.rank.key);
   const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
   const recoveryLabel = hero.next_passive_recovery_at
     ? new Date(hero.next_passive_recovery_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "";
+  const xpProgressLabel = `${STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)} ${STRINGS.adventure.heroXp}`;
+  const hpProgressLabel = `${STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)} HP`;
 
   return (
     <section className={styles.heroPanel}>
       <article className={styles.heroIdentity}>
-        <div className={styles.heroAvatar}>
-          <span>{STRINGS.adventure.hero.charAt(0)}</span>
-          <strong>{hero.level}</strong>
-        </div>
-        <div className={styles.heroStatsRow}>
-          <Metric label={STRINGS.adventure.heroPhases} value={String(hero.phases_completed)} />
-          <Metric label={STRINGS.adventure.heroXp} value={String(hero.xp)} />
-          <Metric label={STRINGS.adventure.heroHp} value={`${hero.hp_current}/${hero.hp_max}`} />
-        </div>
-        <div className={styles.heroXpTrack}>
-          <div>
-            <strong>{STRINGS.adventure.heroSkillLevel(hero.level)}</strong>
-            <span>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</span>
+        <div className={styles.heroIntroLine}>
+          <div className={styles.heroAvatar}>
+            <span>{displayName.charAt(0).toUpperCase()}</span>
+            <strong>{hero.level}</strong>
           </div>
-          <i><b style={{ width: `${xpPct}%` }} /></i>
-        </div>
-        <div className={styles.heroHpTrack}>
-          <div>
-            <strong>{STRINGS.adventure.heroHp}</strong>
-            <span>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</span>
+          <div className={styles.heroIntroText}>
+            <span>{displayName}</span>
+            <small>{STRINGS.adventure.heroSkillLevel(hero.level)}</small>
           </div>
-          <i><b style={{ width: `${hpPct}%` }} /></i>
-          {hero.hp_current < hero.hp_max && recoveryLabel ? (
-            <em>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</em>
-          ) : null}
         </div>
-      </article>
+        <div className={styles.heroOverviewGrid}>
+          <div className={styles.heroOverviewCard}>
+            <span>{STRINGS.adventure.heroXp}</span>
+            <strong>{xpProgressLabel}</strong>
+            <i><b style={{ width: `${xpPct}%` }} /></i>
+          </div>
 
-      <article className={styles.heroSection}>
-        <h2>{STRINGS.adventure.heroAttributesTitle}</h2>
-        <div className={styles.attributeList}>
-          {HERO_ATTRIBUTES.map((attribute) => {
-            const pct = clampPercent(hero.attributes[attribute.key]);
-            return (
-              <div className={styles.attributeRow} key={attribute.key}>
-                <span>{attribute.label}</span>
-                <strong>{pct}%</strong>
-                <i><b style={{ width: `${pct}%` }} /></i>
-              </div>
-            );
-          })}
+          <div className={styles.heroRankTrack} style={{ "--rank-bg": rankTheme.bg, "--rank-border": rankTheme.border, "--rank-text": rankTheme.text, "--rank-accent": rankTheme.accent, "--rank-soft": rankTheme.soft } as CSSProperties}>
+            <span>{STRINGS.adventure.heroRank}</span>
+            <strong>{rankLabel}</strong>
+            {nextRankName ? <small>{STRINGS.adventure.heroNextRank(nextRankName)}</small> : null}
+            <em>{STRINGS.adventure.heroRankProgress(hero.rank.progress_current, rankTotal)}</em>
+            <i><b style={{ width: `${hero.rank.progress_pct}%` }} /></i>
+          </div>
+
+          <div className={`${styles.heroOverviewCard} ${styles.heroHpCard}`}>
+            <span>{STRINGS.adventure.heroHp}</span>
+            <strong>{hpProgressLabel}</strong>
+            <i><b style={{ width: `${hpPct}%` }} /></i>
+            {hero.hp_current < hero.hp_max && recoveryLabel ? (
+              <em>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</em>
+            ) : null}
+          </div>
         </div>
       </article>
 

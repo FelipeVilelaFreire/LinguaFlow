@@ -34,11 +34,20 @@ def award_skill_xp(user, item: AdventureItem, *, used: bool = False, bonus: int 
 def award_inventory_item(user, item: AdventureItem):
     inv, created = UserInventoryItem.objects.get_or_create(user=user, item=item)
     reactivated = False
-    if not created and inv.is_used:
+    if not created:
+        if inv.is_used or inv.quantity <= 0:
+            inv.quantity = 1
+            inv.is_used = False
+            inv.used_at = None
+            reactivated = True
+        else:
+            inv.quantity += 1
+        inv.save(update_fields=["quantity", "is_used", "used_at"])
+    elif inv.quantity <= 0:
+        inv.quantity = 1
         inv.is_used = False
         inv.used_at = None
-        inv.save(update_fields=["is_used", "used_at"])
-        reactivated = True
+        inv.save(update_fields=["quantity", "is_used", "used_at"])
     return inv, created, reactivated
 
 

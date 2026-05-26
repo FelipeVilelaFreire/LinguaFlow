@@ -112,6 +112,8 @@ export interface ApiAdventureItem {
 export interface ApiUserInventoryItem {
   id: number;
   item: ApiAdventureItem;
+  quantity: number;
+  used_count: number;
   earned_at: string;
   is_used: boolean;
   used_at: string | null;
@@ -230,6 +232,8 @@ export interface AdventureSectionResult {
   mistakes: number;
   question_count: number;
   max_consecutive_mistakes: number;
+  retry_required?: boolean;
+  minimum_score?: number;
 }
 
 export interface ApiWordMastery {

@@ -3,11 +3,13 @@
 import {
   STRINGS,
   contentService,
+  getLocale,
   getStudyAreaTheme,
   getStudyAreaThemeVars,
 } from "@linguaflow/shared-core";
 import type { Goal, GoalHistory, HistoryDay, HistoryMonth } from "@linguaflow/shared-core";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useEffect, useMemo, useState } from "react";
 import styles from "./HistoryScreen.module.css";
@@ -18,6 +20,7 @@ const TODAY = new Date().toISOString().split("T")[0];
 type ViewMode = "all" | "areas";
 
 export function HistoryScreen() {
+  const router = useRouter();
   const [cursor, setCursor] = useState(() => {
     const today = new Date();
     return { year: today.getFullYear(), month: today.getMonth() + 1 };
@@ -37,7 +40,7 @@ export function HistoryScreen() {
   }, [cursor]);
 
   const monthLabel = useMemo(() => {
-    return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" })
+    return new Intl.DateTimeFormat(getLocale(), { month: "long", year: "numeric" })
       .format(new Date(cursor.year, cursor.month - 1, 1));
   }, [cursor]);
 
@@ -60,9 +63,13 @@ export function HistoryScreen() {
     <main className={styles.page} style={pageThemeVars}>
       <section className={styles.shell}>
         <header className={styles.header}>
-          <div>
-            <p className={styles.eyebrow}>{STRINGS.history.title}</p>
-            <h1>{STRINGS.history.title}</h1>
+          <div className={styles.titleBlock}>
+            <div className={styles.titleRow}>
+              <button aria-label={STRINGS.actions.back} className={styles.backButton} onClick={() => router.back()} type="button">
+                <ArrowLeft size={18} />
+              </button>
+              <h1>{STRINGS.history.title}</h1>
+            </div>
             <span>{STRINGS.history.subtitle}</span>
           </div>
           <div className={styles.monthNav}>

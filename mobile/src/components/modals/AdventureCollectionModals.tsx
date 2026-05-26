@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import { STRINGS, getCharacterAvatar } from "@linguaflow/shared-core";
 import { getAdventureCollectionActionState, useAdventureCollectionAction } from "@linguaflow/shared-core/hooks/adventure";
@@ -20,6 +21,20 @@ type DetailModalProps = {
 
 export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: DetailModalProps) {
   const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const healedHp = Math.max(heroReward?.hp_delta ?? 0, 0);
+  const hpMax = Math.max(heroReward?.hp_max ?? 100, 1);
+  const hpAfter = Math.min(Math.max(heroReward?.hp_current ?? hpMax, 0), hpMax);
+  const hpBefore = Math.min(Math.max(hpAfter - healedHp, 0), hpMax);
+  const hpBeforePercent = Math.round((hpBefore / hpMax) * 100);
+  const hpAfterPercent = Math.round((hpAfter / hpMax) * 100);
+
+  useEffect(() => {
+    if (!heroReward) {
+      return undefined;
+    }
+    const closeTimer = setTimeout(onClose, 1700);
+    return () => clearTimeout(closeTimer);
+  }, [heroReward, onClose]);
 
   if (!detail) {
     return null;
@@ -74,9 +89,22 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
           </>
         ) : null}
       </View>
-      {heroReward ? <Text style={styles.modalSuccess}>{STRINGS.adventure.heroHpRecovered}: +{heroReward.hp_delta} {STRINGS.adventure.heroHp}</Text> : null}
+      {heroReward ? (
+        <View style={styles.healTransition}>
+          <Text style={styles.healItem}>{icon}</Text>
+          <View style={styles.healBody}>
+            <Text style={styles.healLabel}>{STRINGS.adventure.heroHpRecovered}</Text>
+            <Text style={styles.healAmount}>+{healedHp} {STRINGS.adventure.heroHp}</Text>
+            <View style={styles.healBar}>
+              <View style={[styles.healBarBefore, { width: `${hpBeforePercent}%` }]} />
+              <View style={[styles.healBarAfter, { width: `${hpAfterPercent}%` }]} />
+            </View>
+            <Text style={styles.healMeta}>{hpAfter} / {hpMax} {STRINGS.adventure.heroHp}</Text>
+          </View>
+        </View>
+      ) : null}
       {error ? <Text style={styles.modalError}>{error}</Text> : null}
-      {actionTarget ? (
+      {actionTarget && !heroReward ? (
         <Pressable disabled={actionState.disabled} style={[styles.actionButton, actionState.disabled ? styles.disabledAction : null]} onPress={() => run(actionTarget)}>
           <Text style={styles.actionButtonText}>{actionState.label}</Text>
         </Pressable>

@@ -2,6 +2,19 @@
 
 Progress: functional coverage exists for the main learner surfaces, but visual/product parity is not complete.
 
+Real speech product checkpoint: 2026-05-26
+
+- Decision draft: the adventure should evolve toward "Real Speech AI
+  Adventure", where AI helps transform rough learner intention into natural
+  speech for the target context instead of only presenting textbook
+  translations.
+- Product note recorded in `docs/product/real-speech-ai-adventure.md`.
+- Product overview updated in `docs/architecture/product-system-overview.md`.
+- First proposed target flavor for Spanish real-speech moments: Spain Spanish.
+- Character register is a product pillar: Miguel teaches close-friend casual
+  speech, merchants teach practical street negotiation, guards teach polite or
+  formal speech, and bosses teach tense/dramatic phrasing.
+
 Admin strategy checkpoint: 2026-05-20
 
 - Decision: do not restart LinguaFlow from `_TEMPLATESHARED`.
@@ -56,6 +69,10 @@ Render-only/BFF checkpoint: 2026-05-22
   `docs/architecture/adventure-progression-rank-missions.md`; Django now
   returns backend-owned `section_result` and `phase_grade`, and phase XP is
   weighted by grade to reduce low-quality XP farming.
+- Change: adventure section completion now has a backend-owned 50 percent
+  minimum gate. Sections below the threshold keep HP loss and grade feedback,
+  but do not advance `completed_sections`; web/mobile show a retry action and
+  restart the same section.
 - Change: `docs/architecture/README.md` now separates product contracts from
   platform architecture, and `docs/architecture/product-system-overview.md`
   documents the full learner/product loop for future agents before they edit
@@ -189,7 +206,9 @@ Responsive shell/mobile area menu checkpoint: 2026-05-22
 - Change: web mobile header now opens a study-area switcher modal, activates goals through `contentService.activateGoal`, broadcasts the active goal through `notifyActiveGoalChanged`, shows the legacy-style area-switch transition, and links to profile for adding/managing areas.
 - Change: the same web area switcher is now shared by the desktop sidebar active-area control and the mobile header, matching the legacy `AppLayout` pattern where both entry points open the same sheet/modal before the fullscreen area transition.
 - Change: Expo root tabs now have a shared active-area header/switcher in `mobile/app/(tabs)/_layout.tsx`, so native mobile also opens a global area modal and fullscreen transition instead of requiring the profile screen as the only switching entry point.
+- Change: Expo API fallback now derives the backend host from the Expo runtime host when `EXPO_PUBLIC_API_URL` is not set, avoiding `localhost` failures on physical devices; the mobile Home/Auth surfaces now use the Lang+ logo/branding and active course theme.
 - Change: web shell mode is centralized as `default`, `immersive-mobile`, or `immersive-all`; current adventure internal routes remain `immersive-all`, while top-level learner routes keep the shell.
+- Change: `/historico` now uses `immersive-mobile` on web mobile to match the focused legacy history surface and remove the mobile header/bottom navigation while keeping the desktop sidebar.
 - Change: desktop content widths are now route-aware for home, study, vocabulary, profile and history, keeping the sidebar while reducing cramped desktop layouts.
 - Remaining gaps: exact `immersive-mobile` route mapping for edit-profile, add/edit area, routine edit and history drilldown still needs route-level implementation when those flows become separate routes.
 
@@ -873,6 +892,24 @@ Still outside shared-core:
 - Put modal/sheet components in `*/src/components/modals`; screens should not keep large inline modal implementations.
 
 ## Latest Checkpoint
+
+- Adventure grade feedback pass: 2026-05-26.
+- Web path updated:
+  `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and
+  `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`.
+- Mobile path updated:
+  `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx` and
+  `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`.
+- Shared-core paths updated:
+  `packages/shared-core/src/constants/strings/**`.
+- Shared hook/token used: `useAdventurePhaseRunner`,
+  `useAdventureSectionRunner` and `getMissionGradeTheme`.
+- Change: section summaries now render the backend-owned `section_result`
+  score/grade, question count and max mistake streak; phase trophy completion
+  now renders the backend-owned `phase_grade`. Web/mobile only render the
+  returned grade and shared progression tokens.
+- Remaining gaps: manual browser/device QA against seeded backend, mission
+  system design/implementation, and later rank promotion gates based on quality.
 
 - Adventure word mastery architecture checkpoint: 2026-05-25.
 - New product/domain contract added:

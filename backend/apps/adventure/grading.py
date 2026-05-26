@@ -2,6 +2,7 @@ from .models import PhaseSection
 
 
 MISSION_GRADES = ["F", "E", "D", "C", "B", "A", "S", "S+"]
+MIN_SECTION_PASS_SCORE = 50
 
 PHASE_GRADE_XP = {
     "F": 10,

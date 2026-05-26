@@ -13,7 +13,7 @@ from apps.learning.serializers import PhraseSerializer
 
 from .chests import sync_phase_chests
 from .flags import filter_steps_by_flags, user_adventure_flags
-from .grading import count_section_questions, section_result_payload
+from .grading import MIN_SECTION_PASS_SCORE, count_section_questions, section_result_payload
 from .hero import apply_item_heal, apply_section_hp_loss, item_hp_effect
 from .models import (
     AdventureCharacter,
@@ -207,10 +207,10 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
                 "completed_sections": sp.completed_sections if sp else 0,
             })
 
-        count = max(0, min(6, int(request.data.get("completed_sections", 0))))
+        requested_count = max(0, min(6, int(request.data.get("completed_sections", 0))))
         mistakes = max(0, int(request.data.get("mistakes", 0) or 0))
         max_consecutive_mistakes = max(0, int(request.data.get("max_consecutive_mistakes", 0) or 0))
-        section_number = max(1, int(request.data.get("section_number", count) or count or 1))
+        section_number = max(1, int(request.data.get("section_number", requested_count) or requested_count or 1))
         section_type = request.data.get("section_type", "")
         _, _, hero_reward = apply_section_hp_loss(
             request.user,
@@ -220,9 +220,23 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             mistakes=mistakes,
             max_consecutive_mistakes=max_consecutive_mistakes,
         )
+        current_progress = AdventureSectionProgress.objects.filter(user=request.user, phase=phase).first()
+        current_completed = current_progress.completed_sections if current_progress else 0
+        section = PhaseSection.objects.filter(phase=phase, section_number=section_number).first()
+        section_result = section_result_payload(
+            mistakes=mistakes,
+            question_count=count_section_questions(section),
+            max_consecutive_mistakes=max_consecutive_mistakes,
+            exhausted=bool(hero_reward and hero_reward.get("is_exhausted")),
+        )
+        retry_required = section_result["score"] < MIN_SECTION_PASS_SCORE
+        if retry_required:
+            completed_sections = max(current_completed, min(requested_count, section_number - 1))
+        else:
+            completed_sections = max(current_completed, requested_count)
         sp, _ = AdventureSectionProgress.objects.update_or_create(
             user=request.user, phase=phase,
-            defaults={"completed_sections": count},
+            defaults={"completed_sections": completed_sections},
         )
         activity = record_daily_activity(
             request.user,
@@ -234,13 +248,9 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         data = SectionProgressSerializer(sp).data
         data["hero_reward"] = hero_reward
         data["streak"] = activity["streak"]
-        section = PhaseSection.objects.filter(phase=phase, section_number=section_number).first()
-        data["section_result"] = section_result_payload(
-            mistakes=mistakes,
-            question_count=count_section_questions(section),
-            max_consecutive_mistakes=max_consecutive_mistakes,
-            exhausted=bool(hero_reward and hero_reward.get("is_exhausted")),
-        )
+        section_result["retry_required"] = retry_required
+        section_result["minimum_score"] = MIN_SECTION_PASS_SCORE
+        data["section_result"] = section_result
         return Response(data)
 
     def _get_source_code(self, request):
@@ -639,21 +649,23 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         return UserInventoryItem.objects.filter(user=self.request.user).select_related("item", "item__skill")
 
     def list(self, request, *args, **kwargs):
-        qs = self.get_queryset().filter(is_used=False)
+        qs = self.get_queryset().filter(is_used=False, quantity__gt=0)
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
     def use(self, request, pk=None):
         inv = self.get_object()
-        if inv.is_used:
+        if inv.is_used or inv.quantity <= 0:
             return Response({"detail": "Item already used."}, status=status.HTTP_400_BAD_REQUEST)
         _, _, hero_reward = apply_item_heal(request.user, inv)
         if item_hp_effect(inv.item) > 0 and not hero_reward:
             return Response({"detail": "Hero HP is already full."}, status=status.HTTP_400_BAD_REQUEST)
-        inv.is_used = True
+        inv.quantity = max(0, inv.quantity - 1)
+        inv.used_count += 1
+        inv.is_used = inv.quantity <= 0
         inv.used_at = timezone.now()
-        inv.save(update_fields=["is_used", "used_at"])
+        inv.save(update_fields=["quantity", "used_count", "is_used", "used_at"])
         award_skill_xp(request.user, inv.item, used=True, bonus=12)
         return Response({
             "inventory_item": UserInventoryItemSerializer(inv).data,
@@ -709,7 +721,7 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             return Response({"items": []})
 
         qs = UserInventoryItem.objects.filter(
-            user=request.user, is_used=False, item__item_tag=tag,
+            user=request.user, is_used=False, quantity__gt=0, item__item_tag=tag,
         ).select_related("item").order_by("item__is_degraded", "item__order")
 
         return Response({
@@ -731,7 +743,7 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         inv = (
             UserInventoryItem.objects
-            .filter(user=request.user, is_used=False, item__item_tag=tag)
+            .filter(user=request.user, is_used=False, quantity__gt=0, item__item_tag=tag)
             .select_related("item")
             .order_by("item__is_degraded", "item__order")
             .first()
@@ -747,9 +759,11 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         hero_reward = None
         if is_consumable:
             _, _, hero_reward = apply_item_heal(request.user, inv)
-            inv.is_used = True
+            inv.quantity = max(0, inv.quantity - 1)
+            inv.used_count += 1
+            inv.is_used = inv.quantity <= 0
             inv.used_at = timezone.now()
-            inv.save(update_fields=["is_used", "used_at"])
+            inv.save(update_fields=["quantity", "used_count", "is_used", "used_at"])
             award_skill_xp(request.user, inv.item, used=True, bonus=12)
 
         return Response({

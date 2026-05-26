@@ -1,7 +1,23 @@
 import type { ApiClient, ApiRequestOptions } from "@linguaflow/shared-core";
+import Constants from "expo-constants";
 import { asyncStorageAdapter } from "./storageAdapter";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8001/api";
+type ExpoRuntimeConstants = {
+  expoConfig?: { hostUri?: string };
+  manifest?: { debuggerHost?: string };
+  manifest2?: { extra?: { expoClient?: { hostUri?: string } } };
+};
+
+function getDefaultApiUrl() {
+  const constants = Constants as ExpoRuntimeConstants;
+  const hostUri = constants.expoConfig?.hostUri
+    ?? constants.manifest2?.extra?.expoClient?.hostUri
+    ?? constants.manifest?.debuggerHost;
+  const host = hostUri?.split(":")[0];
+  return host ? `http://${host}:8001/api` : "http://127.0.0.1:8001/api";
+}
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? getDefaultApiUrl();
 const ACCESS_TOKEN_KEY = "fluenci_access_token";
 const REFRESH_TOKEN_KEY = "fluenci_refresh_token";
 

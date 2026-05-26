@@ -7,9 +7,9 @@ import {
   useAdventurePhaseRunner,
   useAdventureSectionRunner,
 } from "@linguaflow/shared-core/hooks/adventure";
-import type { AdventureChatEntry, AdventureRewardBadge } from "@linguaflow/shared-core/hooks/adventure";
-import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
-import type { ApiAdventureCharacter, HeroReward } from "@linguaflow/shared-core";
+import type { AdventureChatEntry } from "@linguaflow/shared-core/hooks/adventure";
+import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, getMissionGradeTheme, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
+import type { AdventureSectionResult, ApiAdventureCharacter, HeroReward, MissionGradeKey } from "@linguaflow/shared-core";
 import { ArrowRight, Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -139,6 +139,7 @@ export function AdventureChapterRunnerExperience({
           earnedChest={runner.earnedChest}
           earnedChestsCount={runner.earnedChests.length}
           heroReward={runner.heroReward}
+          phaseGrade={runner.phaseGrade}
           onNext={runner.nextStage}
           style={themeStyle}
         />
@@ -185,7 +186,6 @@ function SectionRunner(props: {
   const [recapOpen, setRecapOpen] = useState(false);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
-  const [rewardReveal, setRewardReveal] = useState<AdventureRewardBadge[] | null>(null);
   const runner = useAdventureSectionRunner(props);
   const latestEntry = runner.entries[runner.entries.length - 1];
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +194,12 @@ function SectionRunner(props: {
     const scene = [...runner.entries].reverse().find((entry) => entry.kind === "scene");
     return scene?.kind === "scene" ? formatSceneContext(scene.text) : null;
   })();
+  const sectionSceneContext = (() => {
+    const steps = props.section.type === "narrativa" ? props.section.beats : props.section.steps;
+    const scene = steps.find((step) => step.kind === "scene");
+    return scene?.kind === "scene" ? formatSceneContext(scene.text) : null;
+  })();
+  const headerSceneContext = currentSceneContext || sectionSceneContext;
 
   function submitInput() {
     runner.submitInput(input);
@@ -223,25 +229,15 @@ function SectionRunner(props: {
   }, []);
 
   useEffect(() => {
-    setRewardReveal(null);
-  }, [props.section]);
-
-  useEffect(() => {
     const timer = window.setTimeout(() => {
       chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }, 60);
     return () => window.clearTimeout(timer);
   }, [runner.entries.length, runner.phase, runner.activeChoice, runner.activeInput]);
 
-  useEffect(() => {
-    if (latestEntry?.kind !== "answer" || !latestEntry.correct || !latestEntry.rewards?.length) return;
-    setRewardReveal(latestEntry.rewards);
-    const timer = window.setTimeout(() => setRewardReveal(null), 1050);
-    return () => window.clearTimeout(timer);
-  }, [latestEntry]);
-
   if (runner.phase === "summary" && runner.summary) {
     const isExhausted = Boolean(runner.summary.heroReward?.is_exhausted || (runner.summary.heroReward?.hp_current ?? 1) <= 0);
+    const retryRequired = Boolean(runner.summary.sectionResult?.retry_required);
     const recoveryLabel = formatRecoveryLabel(runner.summary.heroReward?.next_passive_recovery_at);
     const summaryWords = runner.summary.wordRewards.length > 0
       ? runner.summary.wordRewards
@@ -253,13 +249,16 @@ function SectionRunner(props: {
             <div className={styles.summaryHero}>
               <div className={styles.summaryCheck}><Check size={32} /></div>
               <p>{STRINGS.adventure.sectionLabel(props.sectionNumber, props.totalSections)}</p>
-              <h1>{STRINGS.adventure.sectionCompleteShort}</h1>
+              <h1>{retryRequired ? STRINGS.adventure.sectionRetryShort : STRINGS.adventure.sectionCompleteShort}</h1>
+              {retryRequired ? <span className={styles.summaryRetryDetail}>{STRINGS.adventure.sectionRetryDetail}</span> : null}
               <div className={styles.metrics}>
                 <span>{STRINGS.adventure.correctCount(runner.summary.correct)}</span>
                 <span>{STRINGS.adventure.mistakesCount(runner.summary.mistakes)}</span>
                 <span>{runner.summary.xp} XP</span>
               </div>
             </div>
+
+            {runner.summary.sectionResult ? <GradeCard result={runner.summary.sectionResult} /> : null}
 
             {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} /> : null}
 
@@ -331,7 +330,7 @@ function SectionRunner(props: {
                 <button onClick={props.onBack} type="button">{STRINGS.adventure.heroExitSection}</button>
               </>
             ) : (
-              <button onClick={runner.completeSummary} type="button">{STRINGS.actions.continue}</button>
+              <button onClick={runner.completeSummary} type="button">{retryRequired ? STRINGS.actions.retry : STRINGS.actions.continue}</button>
             )}
           </div>
         </section>
@@ -346,13 +345,13 @@ function SectionRunner(props: {
           <ChevronLeft size={16} />
         </button>
         <div className={styles.headerCenter}>
-          {currentSceneContext ? <span className={styles.scenePill}>{currentSceneContext}</span> : <span className={styles.scenePill} />}
+          {headerSceneContext ? <span className={styles.scenePill}>{headerSceneContext}</span> : null}
           {props.heroStatus ? <HeroStatusHud preview={runner.hpPreview} status={props.heroStatus} /> : null}
         </div>
         <div className={styles.headerActions}>
           <strong className={styles.sectionCounter}>S{props.sectionNumber}/{props.totalSections}</strong>
           {props.section.recap ? (
-            <button className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
+            <button aria-label={STRINGS.adventure.recapButton} className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
               <History size={12} />
               {STRINGS.adventure.recapButton}
             </button>
@@ -396,27 +395,13 @@ function SectionRunner(props: {
 
       {(!sceneEntry && runner.phase !== "choosing" && runner.phase !== "input" && runner.phase !== "summary") && (
         <section className={styles.footer}>
-          {rewardReveal ? (
-            <div className={styles.rewardReveal}>
-              {rewardReveal.map((reward) => (
-                <span className={reward.isItem ? styles.rewardRevealItem : `${styles.rewardRevealWord} ${wordTierClass(reward.tier)} ${reward.promoted ? styles.rewardRevealPromoted : ""}`} key={reward.id}>
-                  {reward.emoji ? <b>{reward.emoji}</b> : <b>+1</b>}
-                  <span>
-                    <strong>{reward.title ?? reward.text}</strong>
-                    {reward.title ? <small>{reward.text}</small> : reward.tier ? <small>{wordRewardStatus(reward)}</small> : null}
-                  </span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <button
-              onClick={(runner.phase === "tap" || runner.phase === "readyComplete") ? continueStep : undefined}
-              disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
-              type="button"
-            >
-              {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
-            </button>
-          )}
+          <button
+            onClick={(runner.phase === "tap" || runner.phase === "readyComplete") ? continueStep : undefined}
+            disabled={runner.phase !== "tap" && runner.phase !== "readyComplete"}
+            type="button"
+          >
+            {runner.phase === "readyComplete" ? STRINGS.adventure.finish : STRINGS.actions.continue}
+          </button>
         </section>
       )}
 
@@ -498,10 +483,9 @@ function HeroStatusHud({ preview, status }: { preview: ReturnType<typeof useAdve
   const hpPct = Math.min(100, Math.max(0, Math.round((hpCurrent / Math.max(1, hpMax)) * 100)));
   return (
     <div className={`${styles.heroHud} ${preview?.isProjectedExhausted ? styles.heroHudDanger : ""}`}>
-      <span>{STRINGS.adventure.heroSkillLevel(status.level)}</span>
-      <strong>{STRINGS.adventure.heroXpProgress(hpCurrent, hpMax)}</strong>
+      <strong>{STRINGS.adventure.heroXpProgress(hpCurrent, hpMax)} HP</strong>
       <i><b style={{ width: `${hpPct}%` }} /></i>
-      {preview && preview.pendingLoss > 0 ? <em>-{preview.pendingLoss} {STRINGS.adventure.heroHp}</em> : null}
+      {preview && preview.pendingLoss > 0 ? <em>-{preview.pendingLoss} HP</em> : null}
     </div>
   );
 }
@@ -575,6 +559,52 @@ function HeroRewardCard({ reward }: { reward: HeroReward }) {
   );
 }
 
+function GradeCard({ result }: { result: AdventureSectionResult }) {
+  const theme = getMissionGradeTheme(result.grade);
+  const style = {
+    "--grade-bg": theme.bg,
+    "--grade-border": theme.border,
+    "--grade-text": theme.text,
+    "--grade-accent": theme.accent,
+    "--grade-soft": theme.soft,
+    "--grade-glow": theme.glow,
+  } as CSSProperties;
+
+  return (
+    <article className={styles.gradeCard} style={style}>
+      <div className={styles.gradeBadge}>{result.grade}</div>
+      <div className={styles.gradeBody}>
+        <span>{STRINGS.adventure.sectionGradeLabel}</span>
+        <strong>{STRINGS.adventure.scoreLabel(result.score)}</strong>
+        <small>
+          {STRINGS.adventure.questionCountLabel(result.question_count)}
+          {TEXT_SEPARATOR}
+          {STRINGS.adventure.maxMistakeStreakLabel(result.max_consecutive_mistakes)}
+        </small>
+      </div>
+    </article>
+  );
+}
+
+function PhaseGradeCard({ grade }: { grade: MissionGradeKey }) {
+  const theme = getMissionGradeTheme(grade);
+  const style = {
+    "--grade-bg": theme.bg,
+    "--grade-border": theme.border,
+    "--grade-text": theme.text,
+    "--grade-accent": theme.accent,
+    "--grade-soft": theme.soft,
+    "--grade-glow": theme.glow,
+  } as CSSProperties;
+
+  return (
+    <article className={styles.phaseGradeCard} style={style}>
+      <span>{STRINGS.adventure.phaseGradeLabel}</span>
+      <strong>{grade}</strong>
+    </article>
+  );
+}
+
 function ChatEntryView({
   entry,
   langCode,
@@ -643,6 +673,8 @@ function ChatEntryView({
     const correct = isAnswer ? entry.correct : undefined;
     const rewards = isAnswer ? entry.rewards : [];
     const correctText = isAnswer ? entry.correctText : undefined;
+    const hpLoss = isAnswer ? entry.hpLoss ?? 0 : 0;
+    const hasFeedbackBadges = Boolean((rewards && rewards.length > 0) || hpLoss > 0);
 
     let bubbleClass = styles.playerBubble;
     if (isAnswer) {
@@ -651,19 +683,6 @@ function ChatEntryView({
 
     return (
       <div className={styles.playerWrapper}>
-        {rewards && rewards.length > 0 && (
-          <div className={styles.rewardStack}>
-            {rewards.map((reward) => (
-              <span className={reward.isItem ? styles.itemReward : `${styles.rewardBadge} ${wordTierClass(reward.tier)}`} key={reward.id}>
-                {reward.emoji ? <b>{reward.emoji}</b> : null}
-                <span className={styles.rewardTextContainer}>
-                  {reward.text}
-                  {reward.title ? <small>{reward.title}</small> : reward.tier ? <small>{wordRewardStatus(reward)}</small> : null}
-                </span>
-              </span>
-            ))}
-          </div>
-        )}
         <article className={bubbleClass}>
           <p>{entry.text}</p>
           {!correct && correctText && (
@@ -672,8 +691,37 @@ function ChatEntryView({
             </span>
           )}
         </article>
-        <div className={styles.playerLetterBadge}>
-          {entry.label}
+        <div className={styles.playerMeta}>
+          {hasFeedbackBadges && (
+            <div className={styles.rewardStack}>
+              {rewards?.map((reward) => (
+                <span className={reward.isItem ? styles.itemReward : `${styles.rewardBadge} ${wordTierClass(reward.tier)}`} key={reward.id}>
+                  {reward.emoji ? <b>{reward.emoji}</b> : null}
+                  <span className={styles.rewardTextContainer}>
+                    {reward.isItem && reward.title ? (
+                      <>
+                        <small>{reward.text}</small>
+                        <strong>{reward.title}</strong>
+                      </>
+                    ) : (
+                      <>
+                        {reward.text}
+                        {reward.tier ? <small>{wordRewardStatus(reward)}</small> : null}
+                      </>
+                    )}
+                  </span>
+                </span>
+              ))}
+              {hpLoss > 0 && (
+                <span className={styles.hpLossBadge}>
+                  -{hpLoss} HP
+                </span>
+              )}
+            </div>
+          )}
+          <div className={styles.playerLetterBadge}>
+            {entry.label}
+          </div>
         </div>
       </div>
     );
@@ -785,6 +833,7 @@ function CompletionStage({
   earnedChest,
   earnedChestsCount,
   heroReward,
+  phaseGrade,
   onNext,
   style,
 }: {
@@ -797,6 +846,7 @@ function CompletionStage({
   earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
   earnedChestsCount: number;
   heroReward: HeroReward | null;
+  phaseGrade: MissionGradeKey | null;
   onNext: () => void;
   style: CSSProperties;
 }) {
@@ -807,6 +857,7 @@ function CompletionStage({
           <div className={styles.trophyBadge}><Trophy size={42} /></div>
           <p>{STRINGS.adventure.phaseCompleted}</p>
           <h1>{STRINGS.adventure.phaseLabel(phaseNumber)}</h1>
+          {phaseGrade ? <PhaseGradeCard grade={phaseGrade} /> : null}
           {earnedChest ? (
             <div className={styles.completionSummaryGrid}>
               <span>{earnedChest.phase_score}%</span>

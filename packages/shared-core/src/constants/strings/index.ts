@@ -9,6 +9,10 @@ export function setLocale(locale: Locale) {
   currentLocale = locale;
 }
 
+export function getLocale() {
+  return currentLocale;
+}
+
 export function getStrings() {
   if (currentLocale === "en") return EN;
   if (currentLocale === "de-DE") return DE_DE;

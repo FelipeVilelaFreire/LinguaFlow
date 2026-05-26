@@ -3,13 +3,40 @@ import { COLORS, FONT_SIZE, RADIUS, SPACING } from "@linguaflow/shared-core";
 
 export const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.gray50,
     flex: 1,
   },
   content: {
     gap: SPACING.md,
-    padding: SPACING.lg,
+    padding: SPACING.md,
     paddingBottom: SPACING["3xl"],
+  },
+  brandStrip: {
+    alignItems: "center",
+    borderRadius: RADIUS.md,
+    flexDirection: "row",
+    gap: SPACING.md,
+    minHeight: 86,
+    padding: SPACING.md,
+  },
+  brandLogo: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.sm,
+    height: 48,
+    width: 104,
+  },
+  brandText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  brandTitle: {
+    fontSize: FONT_SIZE.base,
+    fontWeight: "900",
+  },
+  brandSubtitle: {
+    color: "rgba(255,255,255,0.78)",
+    fontSize: FONT_SIZE.xs,
+    fontWeight: "600",
+    marginTop: 2,
   },
   heroCard: {
     backgroundColor: COLORS.white,
@@ -63,10 +90,17 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
   progressMeta: {
+    alignItems: "center",
     color: COLORS.gray400,
+    flexDirection: "row",
+    gap: 5,
+    marginTop: SPACING.sm,
+  },
+  progressMetaText: {
+    color: COLORS.gray400,
+    flex: 1,
     fontSize: FONT_SIZE.xs,
     fontWeight: "600",
-    marginTop: SPACING.sm,
   },
   progressTrack: {
     backgroundColor: COLORS.gray100,
@@ -88,8 +122,9 @@ export const styles = StyleSheet.create({
   },
   primaryAction: {
     alignItems: "center",
-    backgroundColor: COLORS.primary,
     borderRadius: RADIUS.sm,
+    flexDirection: "row",
+    gap: SPACING.sm,
     justifyContent: "center",
     marginTop: SPACING.lg,
     minHeight: 48,
@@ -98,7 +133,6 @@ export const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   primaryActionText: {
-    color: COLORS.white,
     fontSize: FONT_SIZE.base,
     fontWeight: "700",
     textAlign: "center",
@@ -161,10 +195,14 @@ export const styles = StyleSheet.create({
   },
   state: {
     alignItems: "center",
-    backgroundColor: COLORS.gray50,
     flex: 1,
     justifyContent: "center",
     padding: SPACING.lg,
+  },
+  stateLogo: {
+    height: 58,
+    marginBottom: SPACING.lg,
+    width: 174,
   },
   stateTitle: {
     color: COLORS.gray900,
@@ -177,6 +215,22 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZE.sm,
     fontWeight: "500",
     marginTop: SPACING.sm,
+    textAlign: "center",
+  },
+  createAreaAction: {
+    alignItems: "center",
+    borderRadius: RADIUS.md,
+    justifyContent: "center",
+    marginTop: SPACING.lg,
+    minHeight: 48,
+    minWidth: 164,
+    overflow: "hidden",
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 14,
+  },
+  createAreaText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: "800",
     textAlign: "center",
   },
 });

@@ -34,6 +34,7 @@ type ShellMode = "default" | "immersive-mobile" | "immersive-all";
 function getShellMode(pathname: string): ShellMode {
   if (PUBLIC_PATHS.has(pathname)) return "immersive-all";
   if (pathname.startsWith(`${ROUTES.adventure}/`)) return "immersive-all";
+  if (pathname === ROUTES.history) return "immersive-mobile";
   return "default";
 }
 
@@ -63,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [goalsLoading, setGoalsLoading] = useState(false);
   const [switchingGoal, setSwitchingGoal] = useState<Goal | null>(null);
-  const { goal, isLoading: goalLoading } = useActiveGoal();
+  const { goal } = useActiveGoal();
 
   const shellMode = getShellMode(pathname);
   const isPublic = shellMode === "immersive-all" && PUBLIC_PATHS.has(pathname);
@@ -102,13 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const contentClass = getContentClass(pathname, isAdventureEntry);
 
   if (isPublic || isImmersive) return <>{children}</>;
-  if (loading || goalLoading) {
-    return (
-      <div className={styles.shellLoading}>
-        <img alt={STRINGS.app.name} src="/lang-plus.svg" />
-      </div>
-    );
-  }
+  if (loading) return <>{children}</>;
 
   async function openAreaModal() {
     setAreaModalOpen(true);
@@ -126,16 +121,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       return;
     }
     setSwitchingGoal(nextGoal);
+    const fallbackTimer = window.setTimeout(() => setSwitchingGoal(null), 2600);
     try {
       const [updatedGoal] = await Promise.all([
         contentService.activateGoal(nextGoal.id),
-        new Promise((resolve) => window.setTimeout(resolve, 720)),
+        new Promise((resolve) => window.setTimeout(resolve, 980)),
       ]);
       setGoals((current) => current.map((item) => ({ ...item, is_active: item.id === updatedGoal.id })));
       notifyActiveGoalChanged(updatedGoal);
+      router.refresh();
       setAreaModalOpen(false);
     } finally {
-      window.setTimeout(() => setSwitchingGoal(null), 220);
+      window.clearTimeout(fallbackTimer);
+      window.setTimeout(() => setSwitchingGoal(null), 420);
     }
   }
 

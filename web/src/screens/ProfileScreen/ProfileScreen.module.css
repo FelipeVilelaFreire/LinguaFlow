@@ -886,13 +886,13 @@
 
 .switchPanel {
   align-items: center;
-  animation: switchPanelIn 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: switchPanelIn 980ms cubic-bezier(0.16, 1, 0.3, 1) both;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 360px;
+  gap: 18px;
+  max-width: 440px;
   text-align: center;
-  width: min(100%, 360px);
+  width: min(100%, 440px);
 }
 
 .switchBadge {
@@ -908,31 +908,33 @@
   align-items: center;
   background: var(--color-white);
   border: 1px solid color-mix(in srgb, var(--area-primary, var(--color-primary)) 18%, transparent);
-  border-radius: 24px;
-  box-shadow: 0 24px 70px color-mix(in srgb, var(--area-primary, var(--color-primary)) 18%, transparent);
+  border-radius: 32px;
+  box-shadow: 0 30px 82px color-mix(in srgb, var(--area-primary, var(--color-primary)) 24%, transparent);
   display: flex;
-  height: 132px;
+  height: 190px;
   justify-content: center;
   margin: 4px 0;
   position: relative;
-  width: 132px;
+  width: 190px;
 }
 
 .switchLogo {
-  height: 58px;
+  animation: langPlusSwitch 980ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  height: 116px;
   width: auto;
 }
 
 .switchFlag {
-  bottom: 18px;
+  animation: switchFlagPop 520ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+  bottom: 22px;
   position: absolute;
-  right: -14px;
+  right: -8px;
   box-shadow: var(--shadow-flag);
 }
 
 .switchPanel h2 {
   color: var(--color-gray900);
-  font-size: var(--font-size-2xl);
+  font-size: 32px;
   line-height: 1.12;
   margin: 0;
 }
@@ -949,11 +951,11 @@
   height: 6px;
   margin-top: 8px;
   overflow: hidden;
-  width: 188px;
+  width: 240px;
 }
 
 .switchBar span {
-  animation: switchProgress 920ms ease-in-out both;
+  animation: switchProgress 980ms ease-in-out both;
   background: linear-gradient(90deg, var(--area-primary, var(--color-primary)), var(--area-accent, var(--color-warning)));
   border-radius: inherit;
   display: block;
@@ -969,7 +971,11 @@
 @keyframes switchPanelIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.97);
+    transform: translateY(24px) scale(0.94);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
   to {
     opacity: 1;
@@ -980,4 +986,33 @@
 @keyframes switchProgress {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
+}
+
+@keyframes langPlusSwitch {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-5deg);
+  }
+  48% {
+    opacity: 1;
+    transform: scale(1.12) rotate(2deg);
+  }
+  70% {
+    transform: scale(0.98) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes switchFlagPop {
+  from {
+    opacity: 0;
+    transform: translate(12px, 10px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
 }

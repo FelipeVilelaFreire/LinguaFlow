@@ -26,7 +26,7 @@ export type AdventureChatEntry =
   | { id: string; kind: "npc"; npc: string; line: string; translation?: string; isNew?: boolean; audio_url?: string; pace?: string; speech_rate?: number; voice?: VoiceProfile }
   | { id: string; kind: "situation"; context: string; prompt: string }
   | { id: string; kind: "player"; text: string; label: string }
-  | { id: string; kind: "answer"; text: string; label: string; correct: boolean; correctText?: string; rewards?: AdventureRewardBadge[] }
+  | { id: string; kind: "answer"; text: string; label: string; correct: boolean; correctText?: string; rewards?: AdventureRewardBadge[]; hpLoss?: number }
   | { id: string; kind: "wrong_hint"; correctText: string }
   | { id: string; kind: "pattern"; parts: Array<{ text: string; isKey: boolean }>; example: string; translation: string; note: string }
   | { id: string; kind: "reveal"; phrase: string; meaning: string; note?: string }
@@ -194,6 +194,24 @@ export function useAdventureSectionRunner({
   const [sectionResult, setSectionResult] = useState<AdventureSectionResult | null>(null);
   const [newCharacters, setNewCharacters] = useState<SectionSummary["newCharacters"]>([]);
   const [postChoiceStep, setPostChoiceStep] = useState<PostChoiceStep | null>(null);
+  const resetCurrentSection = useCallback(() => {
+    setEntries([]);
+    setCursor(0);
+    setPhase("tap");
+    setActiveChoice(null);
+    setActiveInput(null);
+    setSummary(null);
+    setCorrect(0);
+    setMistakes(0);
+    setWrongStreak(0);
+    setMaxWrongStreak(0);
+    setWordRewards([]);
+    setEarnedItems([]);
+    setHeroReward(null);
+    setSectionResult(null);
+    setNewCharacters([]);
+    setPostChoiceStep(null);
+  }, []);
   const hpPreview = useMemo<SectionHpPreview | null>(() => {
     if (!heroStatus) return null;
     const pendingLoss = estimateSectionHpLoss({
@@ -212,28 +230,32 @@ export function useAdventureSectionRunner({
     };
   }, [heroStatus, maxWrongStreak, mistakes, section.type]);
 
+  const getNextMistakeHpLoss = useCallback(() => {
+    if (!heroStatus) return 0;
+    const currentLoss = estimateSectionHpLoss({
+      currentHp: heroStatus.hp_current,
+      mistakes,
+      maxConsecutiveMistakes: maxWrongStreak,
+      sectionType: section.type,
+    });
+    const nextWrongStreak = wrongStreak + 1;
+    const nextMaxWrongStreak = Math.max(maxWrongStreak, nextWrongStreak);
+    const nextLoss = estimateSectionHpLoss({
+      currentHp: heroStatus.hp_current,
+      mistakes: mistakes + 1,
+      maxConsecutiveMistakes: nextMaxWrongStreak,
+      sectionType: section.type,
+    });
+    return Math.max(0, nextLoss - currentLoss);
+  }, [heroStatus, maxWrongStreak, mistakes, section.type, wrongStreak]);
+
   const addEntry = useCallback((entry: AdventureChatEntry) => {
     setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, entry]);
   }, []);
 
   useEffect(() => {
-    setEntries([]);
-    setCursor(0);
-    setPhase("tap");
-    setActiveChoice(null);
-    setActiveInput(null);
-    setSummary(null);
-    setCorrect(0);
-    setMistakes(0);
-    setWrongStreak(0);
-    setMaxWrongStreak(0);
-    setWordRewards([]);
-    setEarnedItems([]);
-    setHeroReward(null);
-    setSectionResult(null);
-    setNewCharacters([]);
-    setPostChoiceStep(null);
-  }, [section]);
+    resetCurrentSection();
+  }, [resetCurrentSection, section]);
 
   useEffect(() => {
     let cancelled = false;
@@ -563,7 +585,7 @@ export function useAdventureSectionRunner({
         // Word recording should not block the local story flow.
       }
     }
-    addEntry({ id: `${id}-answer`, kind: "answer", text: chosenText, label: playerLabel, correct: isCorrect, correctText, rewards });
+    addEntry({ id: `${id}-answer`, kind: "answer", text: chosenText, label: playerLabel, correct: isCorrect, correctText, rewards, hpLoss: isCorrect ? undefined : getNextMistakeHpLoss() });
     if (!isCorrect) addEntry({ id: `${id}-hint`, kind: "wrong_hint", correctText });
     setActiveChoice(null);
     setPostChoiceStep({
@@ -573,7 +595,7 @@ export function useAdventureSectionRunner({
       reactionShown: false,
     });
     setPhase("tap");
-  }, [addEntry, cursor, langCode, onHeroReward, personalize, playerLabel, sectionNumber, steps]);
+  }, [addEntry, cursor, getNextMistakeHpLoss, langCode, onHeroReward, personalize, playerLabel, sectionNumber, steps]);
 
   const submitInput = useCallback(async (value: string) => {
     if (!activeInput) return;
@@ -626,6 +648,7 @@ export function useAdventureSectionRunner({
       correct: isCorrect,
       correctText: activeInput.answer,
       rewards,
+      hpLoss: isCorrect ? undefined : getNextMistakeHpLoss(),
     });
     if (!isCorrect) addEntry({ id: `${id}-input-hint`, kind: "wrong_hint", correctText: activeInput.answer });
     if (isCorrect) {
@@ -642,11 +665,15 @@ export function useAdventureSectionRunner({
     setActiveInput(null);
     setPhase("tap");
     setCursor((current) => current + 1);
-  }, [activeInput, addEntry, cursor, langCode, onHeroReward, playerLabel, sectionNumber]);
+  }, [activeInput, addEntry, cursor, getNextMistakeHpLoss, langCode, onHeroReward, playerLabel, sectionNumber]);
 
   const completeSummary = useCallback(() => {
+    if (summary?.sectionResult?.retry_required) {
+      resetCurrentSection();
+      return;
+    }
     onComplete(mistakes);
-  }, [mistakes, onComplete]);
+  }, [mistakes, onComplete, resetCurrentSection, summary?.sectionResult?.retry_required]);
 
   return {
     entries,

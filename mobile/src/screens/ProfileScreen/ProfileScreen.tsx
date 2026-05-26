@@ -3,8 +3,8 @@ import { Link, router } from "expo-router";
 import type { ComponentProps } from "react";
 import { useEffect, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { COLORS, STRINGS, adventureService, authService, contentService, getFlagImage, getHeroRankTheme, getStudyAreaTheme, notifyActiveGoalChanged } from "@linguaflow/shared-core";
-import type { Goal, HeroStats, HistoryMonth, User } from "@linguaflow/shared-core";
+import { COLORS, STRINGS, authService, contentService, getFlagImage, getStudyAreaTheme, notifyActiveGoalChanged } from "@linguaflow/shared-core";
+import type { Goal, HistoryMonth, User } from "@linguaflow/shared-core";
 import {
   ProfileAddAreaModal,
   ProfileConfirmModal,
@@ -18,7 +18,6 @@ export function ProfileScreen() {
   const [user, setUser] = useState<User | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [history, setHistory] = useState<HistoryMonth | null>(null);
-  const [hero, setHero] = useState<HeroStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"add" | "routine" | "delete" | null>(null);
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
@@ -32,13 +31,11 @@ export function ProfileScreen() {
       authService.me(),
       contentService.listGoals(),
       contentService.getHistory(today.getFullYear(), today.getMonth() + 1).catch(() => null),
-      adventureService.getHeroStats().catch(() => null),
     ])
-      .then(([nextUser, nextGoals, nextHistory, nextHero]) => {
+      .then(([nextUser, nextGoals, nextHistory]) => {
         setUser(nextUser);
         setGoals(nextGoals);
         setHistory(nextHistory);
-        setHero(nextHero);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -121,8 +118,6 @@ export function ProfileScreen() {
       {activeGoal ? (
         <ActiveGoalCard goal={activeGoal} onEdit={() => { setSelectedGoal(activeGoal); setModal("routine"); }} />
       ) : null}
-
-      {hero ? <HeroProfileCard hero={hero} user={user} /> : null}
 
       <WeekPreview activeGoal={activeGoal ?? null} history={history} />
 
@@ -314,73 +309,6 @@ function ActiveGoalCard({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
         <Feather name="clock" size={14} color={COLORS.gray400} />
         <Text style={styles.routineText}>{formatDays(goal.study_weekdays)} - {formatMinutes(goal.session_minutes)}</Text>
         <Pressable onPress={onEdit}><Text style={[styles.linkText, { color: theme.primary }]}>{STRINGS.profile.editRoutine}</Text></Pressable>
-      </View>
-    </View>
-  );
-}
-
-function HeroProfileCard({ hero, user }: { hero: HeroStats; user: User }) {
-  const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
-  const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
-  const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
-  const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
-  const rankName = STRINGS.adventure.heroRankNames[hero.rank.key];
-  const rankLabel = STRINGS.adventure.heroRankDisplay(rankName, hero.rank.division);
-  const nextRankName = hero.rank.next_key ? STRINGS.adventure.heroRankNames[hero.rank.next_key] : null;
-  const rankTotal = hero.rank.progress_next ?? STRINGS.adventure.completedLabel;
-  const rankTheme = getHeroRankTheme(hero.rank.key);
-
-  return (
-    <View style={styles.heroCard}>
-      <View style={styles.heroHeader}>
-        <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeInitial}>{user.username.charAt(0).toUpperCase()}</Text>
-          <Text style={styles.heroBadgeLevel}>{hero.level}</Text>
-        </View>
-        <View>
-          <Text style={styles.heroTitle}>{STRINGS.adventure.hero}</Text>
-          <Text style={styles.heroLevel}>{STRINGS.adventure.heroSkillLevel(hero.level)}</Text>
-        </View>
-      </View>
-      <View style={styles.heroStatGrid}>
-        <HeroProgressCard
-          label={STRINGS.adventure.heroHp}
-          value={STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}
-          percent={hpPct}
-          hp
-        />
-        <HeroProgressCard
-          label={STRINGS.adventure.heroXp}
-          value={STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}
-          percent={xpPct}
-        />
-      </View>
-      <View style={[styles.heroRankCard, { backgroundColor: rankTheme.bg, borderColor: rankTheme.border }]}>
-        <View style={styles.heroRankHeader}>
-          <View style={styles.userText}>
-            <Text style={[styles.heroRankLabel, { color: rankTheme.text }]}>{STRINGS.adventure.heroRank}</Text>
-            <Text style={[styles.heroRankValue, { color: rankTheme.text }]}>{rankLabel}</Text>
-            {nextRankName ? <Text style={styles.heroRankHint}>{STRINGS.adventure.heroNextRank(nextRankName)}</Text> : null}
-          </View>
-          <Text style={styles.heroRankProgress}>{STRINGS.adventure.heroRankProgress(hero.rank.progress_current, rankTotal)}</Text>
-        </View>
-        <View style={styles.heroProgressTrack}>
-          <View style={[styles.heroRankFill, { backgroundColor: rankTheme.accent, width: `${hero.rank.progress_pct}%` }]} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function HeroProgressCard({ label, value, percent, hp = false }: { label: string; value: string; percent: number; hp?: boolean }) {
-  return (
-    <View style={styles.heroStatCard}>
-      <View style={styles.heroStatRow}>
-        <Text style={styles.heroStatLabel}>{label}</Text>
-        <Text style={styles.heroStatValue}>{value}</Text>
-      </View>
-      <View style={styles.heroProgressTrack}>
-        <View style={[hp ? styles.heroHpFill : styles.heroXpFill, { width: `${percent}%` }]} />
       </View>
     </View>
   );

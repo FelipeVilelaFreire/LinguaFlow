@@ -1,8 +1,8 @@
 export const PT_BR = {
   app: {
-    name: "Talkly",
+    name: "Lang+",
     subtitle: "Aprenda idiomas vivendo a historia",
-    loading: "Carregando Talkly...",
+    loading: "Carregando Lang+...",
   },
   actions: {
     back: "Voltar",
@@ -398,6 +398,13 @@ export const PT_BR = {
     correctFormLabel: "Forma correta",
     completeSection: "Secao concluida",
     sectionCompleteShort: "Concluida",
+    sectionRetryShort: "Secao falhou",
+    sectionRetryDetail: "Voce ficou abaixo do minimo. Tente novamente para avancar.",
+    sectionGradeLabel: "Nota da secao",
+    phaseGradeLabel: "Nota da fase",
+    scoreLabel: (score: number) => `${score}% de desempenho`,
+    questionCountLabel: (count: number) => `${count} perguntas`,
+    maxMistakeStreakLabel: (count: number) => `Maior sequencia de erros: ${count}`,
     charactersFoundLabel: "Personagens encontrados",
     wordsUnlockedLabel: "Palavras conquistadas",
     wordPromotedLabel: "Subiu de nivel",

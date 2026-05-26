@@ -535,6 +535,7 @@
 
 .switchOverlay {
   align-items: center;
+  animation: switchOverlayIn 220ms ease-out both;
   background: linear-gradient(135deg, var(--area-primary-dark), var(--area-primary));
   bottom: 0;
   color: var(--area-text-on-primary);
@@ -559,11 +560,11 @@
 }
 
 .switchPanel {
-  animation: areaSwitch 720ms ease-out both;
+  animation: areaSwitch 980ms cubic-bezier(0.16, 1, 0.3, 1) both;
   display: grid;
-  gap: 14px;
+  gap: 18px;
   justify-items: center;
-  max-width: 360px;
+  max-width: 440px;
   position: relative;
   width: 100%;
 }
@@ -581,30 +582,32 @@
 
 .switchLogoWrap {
   display: grid;
-  height: 92px;
+  height: 190px;
   place-items: center;
   position: relative;
-  width: 92px;
+  width: 190px;
 }
 
 .switchLogo {
+  animation: langPlusSwitch 980ms cubic-bezier(0.16, 1, 0.3, 1) both;
   background: rgba(255, 255, 255, 0.96);
-  border-radius: 18px;
-  box-shadow: 0 20px 36px rgba(15, 23, 42, 0.22);
-  height: 70px;
-  padding: 10px;
-  width: 70px;
+  border-radius: 30px;
+  box-shadow: 0 30px 70px rgba(15, 23, 42, 0.28);
+  height: 148px;
+  padding: 22px;
+  width: 148px;
 }
 
 .switchFlag {
-  bottom: 4px;
+  animation: switchFlagPop 520ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
+  bottom: 14px;
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24);
   position: absolute;
-  right: 0;
+  right: 10px;
 }
 
 .switchPanel h2 {
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 850;
   line-height: 1.12;
   margin: 0;
@@ -624,15 +627,25 @@
   height: 8px;
   margin-top: 4px;
   overflow: hidden;
-  width: 180px;
+  width: 240px;
 }
 
 .switchBar span {
-  animation: switchProgress 780ms ease-out both;
+  animation: switchProgress 980ms ease-out both;
   background: var(--color-white);
   border-radius: inherit;
   display: block;
   height: 100%;
+}
+
+@keyframes switchOverlayIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes fadeIn {
@@ -694,7 +707,12 @@
 @keyframes areaSwitch {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.98);
+    transform: translateY(24px) scale(0.94);
+  }
+
+  64% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 
   to {
@@ -723,6 +741,39 @@
   }
 }
 
+@keyframes langPlusSwitch {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-5deg);
+  }
+
+  48% {
+    opacity: 1;
+    transform: scale(1.12) rotate(2deg);
+  }
+
+  70% {
+    transform: scale(0.98) rotate(0deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes switchFlagPop {
+  from {
+    opacity: 0;
+    transform: translate(12px, 10px) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
 @media (max-width: 768px) {
   .hideMobileChrome .mobileHeader,
   .hideMobileChrome .bottomNav {
@@ -730,6 +781,6 @@
   }
 
   .hideMobileChrome .main {
-    padding-bottom: 12px;
+    padding: 0 0 12px;
   }
 }

@@ -16,9 +16,22 @@ The learner should feel that they are:
 - improving through repeated practice;
 - earning items, chests, XP and rank through quality;
 - managing HP pressure without being blocked from learning too aggressively.
+- learning how people actually speak in real situations, not only how textbook
+  sentences translate.
 
 The product must avoid becoming a simple XP farm. XP is useful, but quality,
 accuracy, retention and mission performance should matter more for prestige.
+
+Product direction note:
+
+- `docs/product/real-speech-ai-adventure.md` defines the "Real Speech AI
+  Adventure" thesis: AI should translate the learner's intention, character
+  relationship and scene context into natural target-language speech.
+- For the first Spanish adventure pass, prefer one consistent target flavor
+  before adding regional variants. Current draft target: Spain Spanish.
+- Character register is core: Miguel can teach close-friend casual speech, a
+  merchant can teach street negotiation, and a guard can teach polite/formal
+  speech.
 
 ## Architecture Rule
 

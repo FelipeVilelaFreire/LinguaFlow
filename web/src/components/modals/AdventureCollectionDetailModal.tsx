@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import { useEffect } from "react";
 import { STRINGS } from "@linguaflow/shared-core";
 import { getAdventureCollectionActionState, useAdventureCollectionAction } from "@linguaflow/shared-core/hooks/adventure";
 import type { ApiUserChest, ApiUserInventoryItem } from "@linguaflow/shared-core";
@@ -22,6 +24,24 @@ export function AdventureCollectionDetailModal({
   onRefresh: () => Promise<void>;
 }) {
   const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const healedHp = Math.max(heroReward?.hp_delta ?? 0, 0);
+  const hpMax = Math.max(heroReward?.hp_max ?? 100, 1);
+  const hpAfter = Math.min(Math.max(heroReward?.hp_current ?? hpMax, 0), hpMax);
+  const hpBefore = Math.min(Math.max(hpAfter - healedHp, 0), hpMax);
+  const hpBeforePercent = Math.round((hpBefore / hpMax) * 100);
+  const hpAfterPercent = Math.round((hpAfter / hpMax) * 100);
+  const hpBarStyle = {
+    "--hp-before": `${hpBeforePercent}%`,
+    "--hp-after": `${hpAfterPercent}%`,
+  } as CSSProperties;
+
+  useEffect(() => {
+    if (!heroReward) {
+      return undefined;
+    }
+    const closeTimer = window.setTimeout(onClose, 1700);
+    return () => window.clearTimeout(closeTimer);
+  }, [heroReward, onClose]);
 
   const isInventory = detail.type === "inventory";
   const isChest = detail.type === "chest";
@@ -41,7 +61,7 @@ export function AdventureCollectionDetailModal({
   const actionState = getAdventureCollectionActionState(actionTarget, busy);
 
   return (
-    <BaseModal closeLabel={STRINGS.actions.close} onClose={onClose} panelClassName={styles.panel}>
+    <BaseModal closeLabel={STRINGS.actions.close} onClose={onClose} panelClassName={`${styles.panel} ${heroReward ? styles.panelHealing : ""}`}>
       <div className={styles.hero}>
         <span className={styles.icon}>{icon}</span>
         <div>
@@ -73,10 +93,20 @@ export function AdventureCollectionDetailModal({
         ) : null}
       </dl>
       {heroReward ? (
-        <p className={styles.success}>{STRINGS.adventure.heroHpRecovered}: +{heroReward.hp_delta} {STRINGS.adventure.heroHp}</p>
+        <div className={styles.healTransition}>
+          <span className={styles.healItem}>{icon}</span>
+          <div className={styles.healBody}>
+            <strong>{STRINGS.adventure.heroHpRecovered}</strong>
+            <em>+{healedHp} {STRINGS.adventure.heroHp}</em>
+            <i className={styles.healBar}>
+              <b style={hpBarStyle} />
+            </i>
+            <small>{hpAfter} / {hpMax} {STRINGS.adventure.heroHp}</small>
+          </div>
+        </div>
       ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
-      {actionTarget ? (
+      {actionTarget && !heroReward ? (
         <button
           className={styles.action}
           disabled={actionState.disabled}
