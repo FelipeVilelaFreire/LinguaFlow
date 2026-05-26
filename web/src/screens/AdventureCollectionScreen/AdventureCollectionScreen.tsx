@@ -469,6 +469,9 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
   const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
   const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
+  const recoveryLabel = hero.next_passive_recovery_at
+    ? new Date(hero.next_passive_recovery_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
 
   return (
     <section className={styles.heroPanel}>
@@ -495,6 +498,9 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
             <span>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</span>
           </div>
           <i><b style={{ width: `${hpPct}%` }} /></i>
+          {hero.hp_current < hero.hp_max && recoveryLabel ? (
+            <em>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</em>
+          ) : null}
         </div>
       </article>
 

@@ -124,7 +124,8 @@ export interface Favorite {
 export interface HistoryLesson {
   id: number;
   lesson_title: string;
-  study_day: number;
+  study_day: number | null;
+  source?: "study" | "adventure_section" | "adventure_phase";
   completed_at: string;
 }
 

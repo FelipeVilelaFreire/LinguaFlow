@@ -1,6 +1,3 @@
-from pathlib import Path
-
-from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
@@ -10,11 +7,13 @@ from rest_framework.response import Response
 
 from apps.goals.models import Goal
 from apps.progress.models import UserAdventureFlag, WordMastery
+from apps.progress.models import DailyGoalActivity
+from apps.progress.services import record_daily_activity
 from apps.learning.serializers import PhraseSerializer
 
-from .audio import audio_file_path, audio_identity, audio_url_for, content_with_audio_urls, synthesize_with_piper
 from .chests import sync_phase_chests
 from .flags import filter_steps_by_flags, user_adventure_flags
+from .grading import count_section_questions, section_result_payload
 from .hero import apply_item_heal, apply_section_hp_loss, item_hp_effect
 from .models import (
     AdventureCharacter,
@@ -48,7 +47,6 @@ from .serializers import (
 from .services import claim_user_chest, complete_adventure_phase, start_user_chest
 from .stats import build_hero_stats
 from .vocabulary import build_srs_session, get_or_create_vocabulary_word, record_word_answer
-from .voice_config import character_voice_for, piper_model_for
 
 
 
@@ -127,6 +125,7 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         result = complete_adventure_phase(request.user, phase, request.data)
         return Response({
             "score":             result["score"],
+            "phase_grade":       result["phase_grade"],
             "phase_number":      phase.number,
             "is_boss":           phase.is_boss,
             "reward_unlocked":   result["progress"].reward_unlocked,
@@ -193,11 +192,6 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             for key in ("steps", "exercises", "beats"):
                 if key in content and isinstance(content[key], list):
                     content[key] = filter_steps_by_flags(content[key], user_flags)
-            content = content_with_audio_urls(
-                content,
-                language_code=phase.chapter.language.code,
-                request=request,
-            )
             result.append({"type": sec.section_type, **content})
 
         return Response(result)
@@ -215,6 +209,7 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
         count = max(0, min(6, int(request.data.get("completed_sections", 0))))
         mistakes = max(0, int(request.data.get("mistakes", 0) or 0))
+        max_consecutive_mistakes = max(0, int(request.data.get("max_consecutive_mistakes", 0) or 0))
         section_number = max(1, int(request.data.get("section_number", count) or count or 1))
         section_type = request.data.get("section_type", "")
         _, _, hero_reward = apply_section_hp_loss(
@@ -223,13 +218,29 @@ class AdventurePhaseViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             section_number=section_number,
             section_type=section_type,
             mistakes=mistakes,
+            max_consecutive_mistakes=max_consecutive_mistakes,
         )
         sp, _ = AdventureSectionProgress.objects.update_or_create(
             user=request.user, phase=phase,
             defaults={"completed_sections": count},
         )
+        activity = record_daily_activity(
+            request.user,
+            source=DailyGoalActivity.SOURCE_ADVENTURE_SECTION,
+            source_key=f"phase:{phase.id}:section:{section_number}",
+            title=f"Fase {phase.number} - Secao {section_number}",
+            create_history=True,
+        )
         data = SectionProgressSerializer(sp).data
         data["hero_reward"] = hero_reward
+        data["streak"] = activity["streak"]
+        section = PhaseSection.objects.filter(phase=phase, section_number=section_number).first()
+        data["section_result"] = section_result_payload(
+            mistakes=mistakes,
+            question_count=count_section_questions(section),
+            max_consecutive_mistakes=max_consecutive_mistakes,
+            exhausted=bool(hero_reward and hero_reward.get("is_exhausted")),
+        )
         return Response(data)
 
     def _get_source_code(self, request):
@@ -337,12 +348,12 @@ class AdventureDevViewSet(viewsets.GenericViewSet):
     """Dev-only helpers. Not gated by env flag in MVP — guard in production."""
     permission_classes = [IsAuthenticated]
 
-    @action(detail=False, methods=["post"], url_path="voice-sample")
     def voice_sample(self, request):
         """
         Generates/returns a cached Piper sample for one character.
         Used only by the frontend dev voice lab.
         """
+        return Response({"detail": "Adventure voice generation is disabled."}, status=status.HTTP_410_GONE)
         npc = (request.data.get("npc") or "").strip()
         language_code = (request.data.get("lang") or "ES").upper()
         text = (request.data.get("text") or "").strip()
@@ -400,9 +411,9 @@ class AdventureDevViewSet(viewsets.GenericViewSet):
             "audio_url": audio_url_for(identity, request=request),
         })
 
-    @action(detail=False, methods=["get"], url_path="voice-options")
     def voice_options(self, request):
         """Returns local Piper models that can be tested in the dev voice lab."""
+        return Response({"models": []})
         roots = {
             Path(settings.ADVENTURE_TTS_PIPER_DEFAULT_MODEL).parent
             if settings.ADVENTURE_TTS_PIPER_DEFAULT_MODEL else None,
@@ -733,7 +744,9 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
         # Apenas items consumíveis somem da mochila ao usar.
         is_consumable = inv.item.action in (AdventureItem.ACTION_USAR, AdventureItem.ACTION_ENTREGAR)
+        hero_reward = None
         if is_consumable:
+            _, _, hero_reward = apply_item_heal(request.user, inv)
             inv.is_used = True
             inv.used_at = timezone.now()
             inv.save(update_fields=["is_used", "used_at"])
@@ -743,4 +756,5 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             "used_item":    AdventureItemSerializer(inv.item).data,
             "is_degraded":  inv.item.is_degraded,
             "consumed":     is_consumable,
+            "hero_reward":  hero_reward,
         })

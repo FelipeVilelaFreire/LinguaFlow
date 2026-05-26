@@ -3,10 +3,12 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.progress.models import DailyStreak
+from apps.progress.models import DailyGoalActivity
+from apps.progress.services import record_daily_activity
 
 from .chests import CHEST_OPENING_SLOTS, CHEST_UNLOCK_MINUTES, roll_chest_item, sync_phase_chests
 from .flags import set_adventure_flag
+from .grading import grade_for_score, phase_xp_for_grade
 from .hero import award_hero_xp
 from .models import AdventureItem, AdventurePhase, AdventurePhaseCompletion, AdventureProgress, UserChest
 from .models import HeroXPEvent
@@ -43,6 +45,7 @@ def merge_hero_reward(current: dict | None, next_reward: dict | None) -> dict | 
 
 def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
     score = validated_phase_score(payload)
+    phase_grade = grade_for_score(score)
 
     _, completion_created = AdventurePhaseCompletion.objects.update_or_create(
         user=user,
@@ -54,7 +57,7 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
     if completion_created:
         _, xp_event, xp_reward = award_hero_xp(
             user,
-            amount=200 if phase.is_boss else 80,
+            amount=phase_xp_for_grade(phase_grade, is_boss=phase.is_boss),
             reason=HeroXPEvent.REASON_BOSS_COMPLETE if phase.is_boss else HeroXPEvent.REASON_PHASE_COMPLETE,
             source_key=f"phase:{phase.id}",
         )
@@ -101,10 +104,17 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
     if phase.chapter.phases.filter(number=1).first() == phase:
         set_adventure_flag(user, f"chapter_{phase.chapter.slug}_started")
 
-    streak_obj, _ = DailyStreak.objects.get_or_create(user=user)
+    activity = record_daily_activity(
+        user,
+        source=DailyGoalActivity.SOURCE_ADVENTURE_PHASE,
+        source_key=f"phase:{phase.id}",
+        title=f"Fase {phase.number}: {phase.title}",
+        create_history=True,
+    )
 
     return {
         "score": score,
+        "phase_grade": phase_grade,
         "phase": phase,
         "progress": progress,
         "earned_item": earned_items[0] if earned_items else None,
@@ -113,7 +123,7 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
         "earned_chests": earned_chests,
         "hero_xp_awarded": sum(event.amount for event in hero_xp_events),
         "hero_reward": hero_reward,
-        "streak": streak_obj.record_activity(),
+        "streak": activity["streak"],
     }
 
 

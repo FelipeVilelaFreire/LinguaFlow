@@ -160,6 +160,21 @@ export interface EarnedItemData {
   source_phase_number?: number | null;
 }
 
+export type HeroRankKey = "bronze" | "prata" | "ouro" | "platina" | "diamante" | "mestre" | "lendario";
+export type MissionGradeKey = "F" | "E" | "D" | "C" | "B" | "A" | "S" | "S+";
+
+export interface HeroRank {
+  key: HeroRankKey;
+  division: string;
+  score: number;
+  current_floor: number;
+  next_floor: number | null;
+  progress_current: number;
+  progress_next: number | null;
+  progress_pct: number;
+  next_key: HeroRankKey | null;
+}
+
 export interface HeroStats {
   phases_completed: number;
   xp: number;
@@ -168,6 +183,12 @@ export interface HeroStats {
   xp_next_level: number | null;
   hp_current: number;
   hp_max: number;
+  rank: HeroRank;
+  is_exhausted: boolean;
+  next_passive_recovery_at: string | null;
+  passive_recovery_amount: number;
+  passive_recovery_hours: number;
+  passive_recovered?: number;
   current_streak: number;
   longest_streak: number;
   total_words: number;
@@ -196,6 +217,19 @@ export interface HeroReward {
   xp_next_level: number | null;
   hp_current: number;
   hp_max: number;
+  rank?: HeroRank;
+  is_exhausted: boolean;
+  next_passive_recovery_at: string | null;
+  passive_recovery_amount: number;
+  passive_recovery_hours: number;
+}
+
+export interface AdventureSectionResult {
+  score: number;
+  grade: MissionGradeKey;
+  mistakes: number;
+  question_count: number;
+  max_consecutive_mistakes: number;
 }
 
 export interface ApiWordMastery {

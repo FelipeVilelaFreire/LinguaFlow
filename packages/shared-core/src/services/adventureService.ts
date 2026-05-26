@@ -8,10 +8,12 @@ import type {
   ApiUserChest,
   ApiUserInventoryItem,
   ApiUserSkillMastery,
+  AdventureSectionResult,
   AvailableLanguage,
   EarnedItemData,
   HeroReward,
   HeroStats,
+  MissionGradeKey,
   StreakData,
 } from "../types/adventure";
 
@@ -120,19 +122,8 @@ export const adventureService = {
       }),
     }),
 
-  devVoiceSample: (payload: { npc: string; lang?: string; text?: string; model_path?: string; length_scale?: number | null }) =>
-    api().request<{ npc: string; text: string; audio_url: string }>(
-      "/adventure/dev/voice-sample/",
-      { method: "POST", body: JSON.stringify(payload) },
-    ),
-
-  devVoiceOptions: () =>
-    api().request<{ models: Array<{ id: string; name: string; label?: string; path: string; length_scale?: number | null }> }>(
-      "/adventure/dev/voice-options/",
-    ),
-
-  updateSectionProgress: (phaseId: number, completedSections: number, stats?: { mistakes?: number; section_number?: number; section_type?: string }) =>
-    api().request<{ phase_id: number; completed_sections: number; hero_reward: HeroReward | null }>(
+  updateSectionProgress: (phaseId: number, completedSections: number, stats?: { mistakes?: number; max_consecutive_mistakes?: number; section_number?: number; section_type?: string }) =>
+    api().request<{ phase_id: number; completed_sections: number; hero_reward: HeroReward | null; section_result?: AdventureSectionResult }>(
       `/adventure/phases/${phaseId}/section-progress/`,
       { method: "POST", body: JSON.stringify({ completed_sections: completedSections, ...stats }) },
     ),
@@ -143,6 +134,7 @@ export const adventureService = {
   completePhase: (phaseId: number, score: number, stats?: { mistakes?: number }) =>
     api().request<{
       score: number;
+      phase_grade: MissionGradeKey;
       phase_number: number;
       is_boss: boolean;
       reward_unlocked: boolean;
@@ -176,6 +168,7 @@ export const adventureService = {
       used_item: ApiAdventureItem;
       is_degraded: boolean;
       consumed: boolean;
+      hero_reward: HeroReward | null;
     }>("/adventure/inventory/use-by-tag/", {
       method: "POST",
       body: JSON.stringify({ tag }),

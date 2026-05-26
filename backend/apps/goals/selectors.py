@@ -4,7 +4,7 @@ from datetime import date
 
 from django.utils import timezone
 
-from apps.progress.models import StudyDayCompletion
+from apps.progress.models import DailyGoalActivity, StudyDayCompletion
 
 from .models import Goal
 
@@ -52,7 +52,30 @@ def monthly_goal_history(user, *, year: int | None = None, month: int | None = N
                 "id": completion.id,
                 "lesson_title": completion.study_day.lesson.title,
                 "study_day": completion.study_day.day_number,
+                "source": "study",
                 "completed_at": completion.completed_at,
+            }
+        )
+
+    activities = (
+        DailyGoalActivity.objects.filter(
+            user=user,
+            activity_date__gte=start_date,
+            activity_date__lte=end_date,
+        )
+        .select_related("goal")
+        .order_by("created_at")
+    )
+    for activity in activities:
+        if not activity.goal_id:
+            continue
+        completions_by_goal_and_day[(activity.goal_id, activity.activity_date.isoformat())].append(
+            {
+                "id": activity.id,
+                "lesson_title": activity.title or activity.get_source_display(),
+                "study_day": None,
+                "source": activity.source,
+                "completed_at": activity.created_at,
             }
         )
 

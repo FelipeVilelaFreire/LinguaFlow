@@ -17,6 +17,30 @@ class StudyDayCompletion(models.Model):
         ordering = ["-completed_at"]
 
 
+class DailyGoalActivity(models.Model):
+    SOURCE_STUDY = "study"
+    SOURCE_ADVENTURE_SECTION = "adventure_section"
+    SOURCE_ADVENTURE_PHASE = "adventure_phase"
+    SOURCE_CHOICES = [
+        (SOURCE_STUDY, "Study"),
+        (SOURCE_ADVENTURE_SECTION, "Adventure section"),
+        (SOURCE_ADVENTURE_PHASE, "Adventure phase"),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="daily_goal_activities", on_delete=models.CASCADE)
+    goal = models.ForeignKey(Goal, related_name="daily_activities", null=True, blank=True, on_delete=models.SET_NULL)
+    activity_date = models.DateField()
+    source = models.CharField(max_length=24, choices=SOURCE_CHOICES)
+    source_key = models.CharField(max_length=120, blank=True, default="")
+    title = models.CharField(max_length=160, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "progress_dailygoalactivity"
+        ordering = ["-activity_date", "-created_at"]
+        unique_together = ("user", "goal", "activity_date", "source", "source_key")
+
+
 class UserProgress(models.Model):
     STATUS_NEW = "new"
     STATUS_LEARNING = "learning"

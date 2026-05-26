@@ -1,6 +1,6 @@
 "use client";
 
-import { ROUTES, STRINGS, adventureService, authService, contentService, getStudyAreaTheme, getStudyAreaThemeVars, notifyActiveGoalChanged } from "@linguaflow/shared-core";
+import { ROUTES, STRINGS, adventureService, authService, contentService, getHeroRankTheme, getStudyAreaTheme, getStudyAreaThemeVars, notifyActiveGoalChanged } from "@linguaflow/shared-core";
 import type { AvailableLanguage, Goal, HeroStats, HistoryMonth, User } from "@linguaflow/shared-core";
 import { ArrowLeft, ChevronRight, Clock, History, Key, Languages, LogOut, Mail, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -194,30 +194,48 @@ function HeroProfileCard({ hero, user }: { hero: HeroStats; user: User }) {
   const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
   const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
+  const rankName = STRINGS.adventure.heroRankNames[hero.rank.key];
+  const rankLabel = STRINGS.adventure.heroRankDisplay(rankName, hero.rank.division);
+  const nextRankName = hero.rank.next_key ? STRINGS.adventure.heroRankNames[hero.rank.next_key] : null;
+  const rankTotal = hero.rank.progress_next ?? STRINGS.adventure.completedLabel;
+  const rankTheme = getHeroRankTheme(hero.rank.key);
 
   return (
     <section className={styles.heroCard}>
-      <div className={styles.heroBadge}>
-        <span>{user.username.charAt(0).toUpperCase()}</span>
-        <strong>{hero.level}</strong>
-      </div>
-      <div className={styles.heroBody}>
-        <div className={styles.heroTopline}>
+      <header className={styles.heroHeader}>
+        <div className={styles.heroBadge}>
+          <span>{user.username.charAt(0).toUpperCase()}</span>
+          <strong>{hero.level}</strong>
+        </div>
+        <div>
           <p>{STRINGS.adventure.hero}</p>
           <strong>{STRINGS.adventure.heroSkillLevel(hero.level)}</strong>
         </div>
-        <div className={styles.heroBars}>
+      </header>
+      <div className={styles.heroStatGrid}>
+        <div className={styles.heroStatCard}>
           <div className={styles.heroBar}>
-            <span>{STRINGS.adventure.heroXp}</span>
-            <small>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</small>
-            <i><b style={{ width: `${xpPct}%` }} /></i>
-          </div>
-          <div className={`${styles.heroBar} ${styles.hpBar}`}>
             <span>{STRINGS.adventure.heroHp}</span>
             <small>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</small>
             <i><b style={{ width: `${hpPct}%` }} /></i>
           </div>
         </div>
+        <div className={styles.heroStatCard}>
+          <div className={styles.heroBar}>
+            <span>{STRINGS.adventure.heroXp}</span>
+            <small>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</small>
+            <i><b style={{ width: `${xpPct}%` }} /></i>
+          </div>
+        </div>
+      </div>
+      <div className={styles.heroRankCard} style={{ background: rankTheme.bg, borderColor: rankTheme.border }}>
+        <div>
+          <span style={{ color: rankTheme.text }}>{STRINGS.adventure.heroRank}</span>
+          <strong style={{ color: rankTheme.text }}>{rankLabel}</strong>
+          {nextRankName ? <small>{STRINGS.adventure.heroNextRank(nextRankName)}</small> : null}
+        </div>
+        <em>{STRINGS.adventure.heroRankProgress(hero.rank.progress_current, rankTotal)}</em>
+        <i><b style={{ background: rankTheme.accent, width: `${hero.rank.progress_pct}%` }} /></i>
       </div>
     </section>
   );

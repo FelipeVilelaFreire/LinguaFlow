@@ -26,6 +26,49 @@ Render-only/BFF checkpoint: 2026-05-22
   web/mobile modals into `packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts`.
 - Change: study favorite phrase action moved from web/mobile scenario cards into
   `packages/shared-core/src/hooks/study/useFavoritePhraseAction.ts`.
+- Change: `item_moment` item use now receives backend `hero_reward` from
+  `POST /adventure/inventory/use-by-tag/`, so consumable healing items recover
+  HP in story moments as well as in the mochila detail action.
+- Change: adventure runner now shows the current hero HP/level HUD during
+  sections on web and mobile, sourced from `useAdventurePhaseRunner` and updated
+  only from backend `hero-stats`/`hero_reward` responses.
+- Change: browser TTS/Piper playback controls and setup prompts were removed
+  from the active adventure runner and backend setup flow; audio remains out of
+  the current product parity target.
+- Change: hero HP now passively recovers `+50 HP` every `4 hours` in Django,
+  section HP loss receives the max consecutive mistake streak, and web/mobile
+  show a blocking exhausted-state prompt when section completion leaves the hero
+  at `0 HP`.
+- Change: the adventure section HUD now shows a live projected HP decrease and
+  pending `-X Vida` while the learner makes mistakes; persistence remains
+  backend-owned at section completion.
+- Change: adventure hero screen now shows HP and passive recovery timing on both
+  web and mobile, closing the previous mobile gap where only XP/streak surfaced.
+- Change: hero stats now expose a backend-derived global rank from lifetime hero
+  XP (`Bronze` through `Lendario`, with divisions before top tiers). Web and
+  mobile profile surfaces render a simple HP/XP/Rank hero card from the shared
+  `HeroStats` payload.
+- Change: shared progression visual tokens were added for hero ranks and future
+  mission grades in `packages/shared-core/src/theme/progressionTheme.ts`; web
+  and mobile profile rank UI now consume the shared rank token instead of local
+  rank colors.
+- Change: adventure progression/rank/mission rules are now documented in
+  `docs/architecture/adventure-progression-rank-missions.md`; Django now
+  returns backend-owned `section_result` and `phase_grade`, and phase XP is
+  weighted by grade to reduce low-quality XP farming.
+- Change: `docs/architecture/README.md` now separates product contracts from
+  platform architecture, and `docs/architecture/product-system-overview.md`
+  documents the full learner/product loop for future agents before they edit
+  adventure progression, rank, missions or renderer surfaces.
+- Change: the product overview now explicitly defines Adventure and Study as
+  separate modules that follow one learning progression: Adventure owns story,
+  HP pressure and rewards; Study owns focused practice/SRS reinforcement; Django
+  keeps shared truth between them.
+- Change: daily routine/streak/history now has a backend-owned cross-module
+  foundation. Study completions update the daily streak, adventure section
+  completions create `DailyGoalActivity` records for the active goal, and the
+  monthly history endpoint merges study completions with adventure learning
+  activity days.
 - Remaining gap: guided study surface still has too much shared orchestration in
   web/mobile screens and should be extracted into a shared study hook.
 
@@ -57,7 +100,7 @@ Current visual parity status:
 | Auth/onboarding | [~] | [~] | Onboarding now uses the legacy `lang-plus.svg`, two-step card flow, flag cards, level/routine controls, progress bar and shared strings; manual browser/device QA still pending. |
 | Guided study `/estudo-guiado` | [~] | [~] | Web/mobile now include tabs, current lesson, phrase runner, SRS review and study trail; full legacy guided exercise/scenario parity still pending. |
 | Adventure entry/map | [~] | [~] | `/aventura` and mobile adventure tab render a hub; map now has legacy-style winding path, phase states, season headers and adventure menu. Rich map interactions still need QA. |
-| Adventure runner | [~] | [~] | Shared runner now uses shared strings, web TTS/audio cues, NPC replay, answer/section animations and richer trophy/reward stages; full legacy dev voice lab and deeper character UX still pending. |
+| Adventure runner | [~] | [~] | Shared runner now uses shared strings, NPC/character UI, answer/section animations, HP HUD and richer trophy/reward stages; deeper character UX still pending. |
 | Inventory/chests/words/hero/characters | [~] | [~] | Collection tabs share the adventure shell; inventory, chests, words and characters open details, with item use, chest open/claim, slots/timers and reward states wired. Hero polish still pending. |
 | Vocabulary | [~] | [~] | Web/mobile now follow the legacy saved-phrases structure with shared strings, simple scenario filters, empty states, skeleton loading and compact phrase cards; manual QA still pending. |
 | Profile/account | [~] | [~] | Account surface now follows the legacy profile hierarchy; edit-profile/locale switch and manual QA still pending. |

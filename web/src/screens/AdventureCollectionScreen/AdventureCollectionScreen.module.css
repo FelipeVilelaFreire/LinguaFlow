@@ -827,6 +827,16 @@
   background: linear-gradient(90deg, #ef4444, #fb7185);
 }
 
+.heroHpTrack em {
+  color: #fecaca;
+  display: block;
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+  margin-top: 6px;
+  text-align: right;
+}
+
 .attributeList,
 .skillList,
 .achievementList {

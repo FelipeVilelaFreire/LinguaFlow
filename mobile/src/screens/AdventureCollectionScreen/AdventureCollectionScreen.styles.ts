@@ -585,6 +585,18 @@ export const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
     height: "100%",
   },
+  progressFillHp: {
+    backgroundColor: "#f43f5e",
+    borderRadius: RADIUS.full,
+    height: "100%",
+  },
+  heroRecoveryText: {
+    color: "#fecaca",
+    fontSize: FONT_SIZE.xs,
+    fontWeight: "700",
+    marginTop: SPACING.xs,
+    textAlign: "right",
+  },
   attributeRow: {
     backgroundColor: adventureTheme.surfaceMid,
     borderColor: adventureTheme.borderFaint,

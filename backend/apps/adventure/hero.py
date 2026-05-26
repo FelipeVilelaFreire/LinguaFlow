@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.db.models import Sum
+from django.utils import timezone
 
 from .models import AdventureItem, HeroHPEvent, HeroProfile, HeroXPEvent, PhaseSection, UserInventoryItem
 
@@ -13,10 +16,55 @@ WORD_TIER_XP = {
     "esmeralda": 50,
 }
 
+PASSIVE_RECOVERY_HOURS = 4
+PASSIVE_RECOVERY_AMOUNT = 50
+
+HERO_RANKS = [
+    {"key": "bronze", "min_xp": 0},
+    {"key": "prata", "min_xp": 1000},
+    {"key": "ouro", "min_xp": 3000},
+    {"key": "platina", "min_xp": 7000},
+    {"key": "diamante", "min_xp": 14000},
+    {"key": "mestre", "min_xp": 25000},
+    {"key": "lendario", "min_xp": 40000},
+]
+
 
 def get_hero_profile(user) -> HeroProfile:
     profile, _ = HeroProfile.objects.get_or_create(user=user)
     return profile
+
+
+def next_passive_recovery_at(profile: HeroProfile):
+    if profile.current_hp >= profile.max_hp:
+        return None
+    return profile.updated_at + timedelta(hours=PASSIVE_RECOVERY_HOURS)
+
+
+def hero_recovery_payload(profile: HeroProfile) -> dict:
+    next_recovery = next_passive_recovery_at(profile)
+    return {
+        "is_exhausted": profile.current_hp <= 0,
+        "next_passive_recovery_at": next_recovery,
+        "passive_recovery_amount": PASSIVE_RECOVERY_AMOUNT,
+        "passive_recovery_hours": PASSIVE_RECOVERY_HOURS,
+    }
+
+
+def apply_passive_hp_recovery(user) -> tuple[HeroProfile, int]:
+    profile = get_hero_profile(user)
+    if profile.current_hp >= profile.max_hp:
+        return profile, 0
+    elapsed = timezone.now() - profile.updated_at
+    periods = max(0, int(elapsed.total_seconds() // (PASSIVE_RECOVERY_HOURS * 60 * 60)))
+    if periods <= 0:
+        return profile, 0
+    before_hp = profile.current_hp
+    profile.current_hp = min(profile.max_hp, profile.current_hp + periods * PASSIVE_RECOVERY_AMOUNT)
+    recovered = profile.current_hp - before_hp
+    if recovered > 0:
+        profile.save(update_fields=["current_hp", "updated_at"])
+    return profile, recovered
 
 
 def xp_bounds_for_level(level: int) -> tuple[int, int | None]:
@@ -24,6 +72,45 @@ def xp_bounds_for_level(level: int) -> tuple[int, int | None]:
     current = LEVEL_THRESHOLDS[index] if index < len(LEVEL_THRESHOLDS) else LEVEL_THRESHOLDS[-1]
     next_value = LEVEL_THRESHOLDS[index + 1] if index + 1 < len(LEVEL_THRESHOLDS) else None
     return current, next_value
+
+
+def hero_rank_payload(xp_total: int) -> dict:
+    xp_total = max(0, int(xp_total or 0))
+    current_index = 0
+    for index, rank in enumerate(HERO_RANKS):
+        if xp_total >= rank["min_xp"]:
+            current_index = index
+        else:
+            break
+
+    rank = HERO_RANKS[current_index]
+    next_rank = HERO_RANKS[current_index + 1] if current_index + 1 < len(HERO_RANKS) else None
+    rank_floor = rank["min_xp"]
+    rank_ceiling = next_rank["min_xp"] if next_rank else None
+
+    if rank_ceiling:
+        rank_span = max(1, rank_ceiling - rank_floor)
+        rank_xp = min(rank_span, max(0, xp_total - rank_floor))
+        progress_pct = int((rank_xp / rank_span) * 100)
+        division_index = min(2, int((rank_xp / rank_span) * 3))
+        division = ["III", "II", "I"][division_index]
+    else:
+        rank_xp = max(0, xp_total - rank_floor)
+        rank_span = None
+        progress_pct = 100
+        division = ""
+
+    return {
+        "key": rank["key"],
+        "division": division,
+        "score": xp_total,
+        "current_floor": rank_floor,
+        "next_floor": rank_ceiling,
+        "progress_current": rank_xp,
+        "progress_next": rank_span,
+        "progress_pct": progress_pct,
+        "next_key": next_rank["key"] if next_rank else None,
+    }
 
 
 def hero_reward_payload(profile: HeroProfile, event: HeroXPEvent | None, before_level: int | None = None) -> dict | None:
@@ -40,6 +127,8 @@ def hero_reward_payload(profile: HeroProfile, event: HeroXPEvent | None, before_
         "xp_next_level": next_value,
         "hp_current": profile.current_hp,
         "hp_max": profile.max_hp,
+        "rank": hero_rank_payload(profile.xp_total),
+        **hero_recovery_payload(profile),
     }
 
 
@@ -94,6 +183,8 @@ def hero_hp_payload(profile: HeroProfile, hp_event: HeroHPEvent | None) -> dict 
         "xp_next_level": next_value,
         "hp_current": profile.current_hp,
         "hp_max": profile.max_hp,
+        "rank": hero_rank_payload(profile.xp_total),
+        **hero_recovery_payload(profile),
     }
 
 
@@ -118,7 +209,7 @@ def item_hp_effect(item: AdventureItem) -> int:
 
 def apply_item_heal(user, inventory_item: UserInventoryItem) -> tuple[HeroProfile, HeroHPEvent | None, dict | None]:
     amount = item_hp_effect(inventory_item.item)
-    profile = get_hero_profile(user)
+    profile, _ = apply_passive_hp_recovery(user)
     if amount <= 0:
         return profile, None, None
 
@@ -143,19 +234,36 @@ def apply_item_heal(user, inventory_item: UserInventoryItem) -> tuple[HeroProfil
     return profile, event, hero_hp_payload(profile, event)
 
 
-def section_hp_loss_amount(profile: HeroProfile, *, mistakes: int, section_type: str, phase_is_boss: bool, remaining_phase_loss: int) -> int:
+def section_hp_loss_amount(
+    profile: HeroProfile,
+    *,
+    mistakes: int,
+    max_consecutive_mistakes: int = 0,
+    section_type: str,
+    phase_is_boss: bool,
+    remaining_phase_loss: int,
+) -> int:
     mistakes = max(0, int(mistakes or 0))
     if mistakes <= 0 or remaining_phase_loss <= 0 or profile.current_hp <= 0:
         return 0
     per_mistake = 6 if phase_is_boss or section_type == PhaseSection.TYPE_OBSTACULO else 4
     if profile.current_hp < 20:
         per_mistake = max(2, per_mistake // 2)
+    streak_extra = max(0, min(mistakes, int(max_consecutive_mistakes or 0)) - 2) * per_mistake
     section_cap = 20
-    return min(profile.current_hp, remaining_phase_loss, section_cap, mistakes * per_mistake)
+    return min(profile.current_hp, remaining_phase_loss, section_cap, mistakes * per_mistake + streak_extra)
 
 
-def apply_section_hp_loss(user, phase, *, section_number: int, section_type: str = "", mistakes: int = 0) -> tuple[HeroProfile, HeroHPEvent | None, dict | None]:
-    profile = get_hero_profile(user)
+def apply_section_hp_loss(
+    user,
+    phase,
+    *,
+    section_number: int,
+    section_type: str = "",
+    mistakes: int = 0,
+    max_consecutive_mistakes: int = 0,
+) -> tuple[HeroProfile, HeroHPEvent | None, dict | None]:
+    profile, _ = apply_passive_hp_recovery(user)
     section_number = max(1, int(section_number or 1))
     source_key = f"phase:{phase.id}:section:{section_number}"
 
@@ -179,6 +287,7 @@ def apply_section_hp_loss(user, phase, *, section_number: int, section_type: str
     amount = section_hp_loss_amount(
         profile,
         mistakes=mistakes,
+        max_consecutive_mistakes=max_consecutive_mistakes,
         section_type=section_type,
         phase_is_boss=phase.is_boss,
         remaining_phase_loss=remaining_phase_loss,

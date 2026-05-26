@@ -14,6 +14,7 @@ Read these before architecture or parity work:
 
 - `AGENTS.md`
 - `docs/architecture/backend.md`
+- `docs/architecture/product-system-overview.md`
 - `docs/architecture/frontend-web.md`
 - `docs/architecture/frontend-admin.md`
 - `docs/architecture/admin.md`
@@ -27,6 +28,7 @@ For story, seeds and adventure content, also read:
 - `docs/content/es-a1/story.md`
 - `docs/content/es-a1/characters.md`
 - `docs/content/es-a1/inventory-system.md`
+- `docs/architecture/adventure-progression-rank-missions.md`
 
 ## Architecture Contract
 
@@ -147,7 +149,6 @@ Keep this task list current as work progresses.
 ### Must Finish Before Retiring `frontend-web/`
 
 - [ ] Rich adventure runner parity:
-  - [ ] audio controls and global mute UI
   - [ ] NPC/character avatar and profile modal
   - [ ] scene/recap overlays
   - [ ] reward animations for words, XP, chests and items
@@ -157,7 +158,7 @@ Keep this task list current as work progresses.
   - [ ] winding/path visual parity
   - [ ] phase completion fill animation
   - [ ] day/night mode parity
-  - [ ] dev jump/voice tools if still needed
+  - [ ] dev jump tools if still needed
 - [ ] Inventory/chests/hero/characters:
   - [ ] chest start/claim interactions
   - [ ] item use interactions
@@ -204,6 +205,5 @@ Keep this task list current as work progresses.
 - Daily dev: `bats\dev.bat`
 - Backend setup/seeds: `bats\backend\setup.bat`
 - Backend migrations: `bats\backend\migrations.bat`
-- Backend TTS setup: `bats\backend\tts.bat`.
 
 Do not create root-level random `.bat` files. Use `bats/` only; backend-specific automation belongs in `bats/backend/`.

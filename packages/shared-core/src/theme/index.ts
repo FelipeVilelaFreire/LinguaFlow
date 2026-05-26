@@ -4,6 +4,7 @@ export * from "./colors";
 export * from "./fontFamily";
 export * from "./fontSize";
 export * from "./languageAssets";
+export * from "./progressionTheme";
 export * from "./radius";
 export * from "./spacing";
 export * from "./studyAreaTheme";

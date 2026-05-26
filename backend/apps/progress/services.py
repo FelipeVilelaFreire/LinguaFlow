@@ -4,9 +4,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
 
 from apps.core.utils import optional_user
+from apps.goals.models import Goal
 from apps.learning.models import Phrase
 
-from .models import Favorite, UserProgress
+from .models import DailyGoalActivity, DailyStreak, Favorite, UserProgress
 
 
 def next_interval(current_interval: int, correct_count: int) -> int:
@@ -57,3 +58,34 @@ def mark_phrase_progress(user, *, phrase_id, is_correct: bool, answer: str):
         ]
     )
     return progress
+
+
+def active_goal_for_activity(user):
+    return Goal.objects.filter(user=user, is_active=True).first()
+
+
+def record_daily_activity(
+    user,
+    *,
+    goal=None,
+    source: str,
+    source_key: str = "",
+    title: str = "",
+    create_history: bool = True,
+) -> dict:
+    streak_obj, _ = DailyStreak.objects.get_or_create(user=user)
+    streak = streak_obj.record_activity()
+
+    activity = None
+    if create_history:
+        goal = goal or active_goal_for_activity(user)
+        activity, _ = DailyGoalActivity.objects.get_or_create(
+            user=user,
+            goal=goal,
+            activity_date=timezone.localdate(),
+            source=source,
+            source_key=source_key,
+            defaults={"title": title[:160]},
+        )
+
+    return {"streak": streak, "activity": activity}

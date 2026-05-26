@@ -454,7 +454,11 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
   const xpCurrent = Math.max(0, hero.xp - hero.xp_current_level);
   const xpTotal = hero.xp_next_level ? Math.max(1, hero.xp_next_level - hero.xp_current_level) : Math.max(1, hero.xp);
   const xpPct = clampPercent((xpCurrent / xpTotal) * 100);
+  const hpPct = clampPercent((hero.hp_current / Math.max(1, hero.hp_max)) * 100);
   const unlockedSeasons = Math.min(JOURNEY_ITEMS.length, Math.floor(hero.phases_completed / 25));
+  const recoveryLabel = hero.next_passive_recovery_at
+    ? new Date(hero.next_passive_recovery_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
 
   return (
     <View style={styles.heroPanel}>
@@ -466,7 +470,7 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
         <View style={styles.heroStatsRow}>
           <Metric label={STRINGS.adventure.heroPhases} value={String(hero.phases_completed)} />
           <Metric label={STRINGS.adventure.heroXp} value={String(hero.xp)} />
-          <Metric label={STRINGS.adventure.heroStreak} value={String(hero.current_streak)} />
+          <Metric label={STRINGS.adventure.heroHp} value={`${hero.hp_current}/${hero.hp_max}`} />
         </View>
         <View style={styles.heroXpTrack}>
           <View style={styles.heroXpHeader}>
@@ -474,6 +478,16 @@ function HeroPanel({ hero }: { hero: HeroStats }) {
             <Text style={styles.heroMuted}>{STRINGS.adventure.heroXpProgress(xpCurrent, xpTotal)}</Text>
           </View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${xpPct}%` }]} /></View>
+        </View>
+        <View style={styles.heroXpTrack}>
+          <View style={styles.heroXpHeader}>
+            <Text style={styles.heroSectionTitle}>{STRINGS.adventure.heroHp}</Text>
+            <Text style={styles.heroMuted}>{STRINGS.adventure.heroXpProgress(hero.hp_current, hero.hp_max)}</Text>
+          </View>
+          <View style={styles.progressTrack}><View style={[styles.progressFillHp, { width: `${hpPct}%` }]} /></View>
+          {hero.hp_current < hero.hp_max && recoveryLabel ? (
+            <Text style={styles.heroRecoveryText}>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</Text>
+          ) : null}
         </View>
       </View>
 

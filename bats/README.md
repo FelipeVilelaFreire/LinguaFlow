@@ -25,7 +25,6 @@ Backend-specific helpers live under `bats\backend\`:
 bats\backend\setup.bat
 bats\backend\admin-superuser.bat
 bats\backend\migrations.bat
-bats\backend\tts.bat
 ```
 
 `bats\backend\admin-superuser.bat` creates or updates the local React Admin

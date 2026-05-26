@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
-import type { EarnedItemData, HeroReward } from "../../types/adventure";
+import type { AdventureSectionResult, EarnedItemData, HeroReward } from "../../types/adventure";
 import type { PhaseSection, SectionStep, VoiceProfile } from "../../types/sections";
+
+type HeroStatusInput = {
+  hp_current: number;
+  hp_max: number;
+} | null;
 
 export type AdventureRewardBadge = {
   id: string;
@@ -48,12 +53,22 @@ export interface ActiveInput {
 export interface SectionSummary {
   correct: number;
   mistakes: number;
+  maxConsecutiveMistakes: number;
   xp: number;
   words: Array<{ target: string; native: string }>;
   wordRewards: Array<{ word_id: string; target: string; native: string; tier: string; promoted: boolean; created: boolean }>;
   earnedItems: EarnedItemData[];
   heroReward: HeroReward | null;
+  sectionResult: AdventureSectionResult | null;
   newCharacters: Array<{ slug?: string; name: string }>;
+}
+
+export interface SectionHpPreview {
+  hpCurrent: number;
+  hpMax: number;
+  pendingLoss: number;
+  projectedHp: number;
+  isProjectedExhausted: boolean;
 }
 
 type PostChoiceStep = {
@@ -97,6 +112,25 @@ function personalizePlayerText(text: string, firstName?: string) {
   return text.replace(/\[(?:seu nome|seu nombre|your name)\]/gi, name);
 }
 
+function estimateSectionHpLoss({
+  currentHp,
+  mistakes,
+  maxConsecutiveMistakes,
+  sectionType,
+}: {
+  currentHp: number;
+  mistakes: number;
+  maxConsecutiveMistakes: number;
+  sectionType: string;
+}) {
+  const count = Math.max(0, mistakes);
+  if (count <= 0 || currentHp <= 0) return 0;
+  let perMistake = sectionType === "obstaculo" ? 6 : 4;
+  if (currentHp < 20) perMistake = Math.max(2, Math.floor(perMistake / 2));
+  const streakExtra = Math.max(0, Math.min(count, maxConsecutiveMistakes) - 2) * perMistake;
+  return Math.min(currentHp, 20, count * perMistake + streakExtra);
+}
+
 async function resolveRewardItemFromInventory(slug?: string): Promise<EarnedItemData | null> {
   if (!slug) return null;
   const inventory = await adventureService.listInventory();
@@ -120,16 +154,20 @@ export function useAdventureSectionRunner({
   langCode,
   sourceLangCode,
   firstName,
+  heroStatus,
   onComplete,
   onSectionResult,
+  onHeroReward,
 }: {
   section: PhaseSection;
   sectionNumber: number;
   langCode: string;
   sourceLangCode: string;
   firstName?: string;
+  heroStatus?: HeroStatusInput;
   onComplete: (mistakes: number) => void;
-  onSectionResult?: (mistakes: number, sectionNumber: number, sectionType: string) => Promise<HeroReward | null>;
+  onSectionResult?: (mistakes: number, sectionNumber: number, sectionType: string, maxConsecutiveMistakes?: number) => Promise<{ heroReward: HeroReward | null; sectionResult: AdventureSectionResult | null } | null>;
+  onHeroReward?: (reward: HeroReward | null) => void;
 }) {
   const steps = useMemo(() => normalizeSection(section), [section]);
   const sectionWords = useMemo(() => {
@@ -147,12 +185,32 @@ export function useAdventureSectionRunner({
   const [summary, setSummary] = useState<SectionSummary | null>(null);
   const [correct, setCorrect] = useState(0);
   const [mistakes, setMistakes] = useState(0);
+  const [wrongStreak, setWrongStreak] = useState(0);
+  const [maxWrongStreak, setMaxWrongStreak] = useState(0);
   const [skillLevels, setSkillLevels] = useState<Record<string, number> | null>(null);
   const [wordRewards, setWordRewards] = useState<SectionSummary["wordRewards"]>([]);
   const [earnedItems, setEarnedItems] = useState<SectionSummary["earnedItems"]>([]);
   const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
+  const [sectionResult, setSectionResult] = useState<AdventureSectionResult | null>(null);
   const [newCharacters, setNewCharacters] = useState<SectionSummary["newCharacters"]>([]);
   const [postChoiceStep, setPostChoiceStep] = useState<PostChoiceStep | null>(null);
+  const hpPreview = useMemo<SectionHpPreview | null>(() => {
+    if (!heroStatus) return null;
+    const pendingLoss = estimateSectionHpLoss({
+      currentHp: heroStatus.hp_current,
+      mistakes,
+      maxConsecutiveMistakes: maxWrongStreak,
+      sectionType: section.type,
+    });
+    const projectedHp = Math.max(0, heroStatus.hp_current - pendingLoss);
+    return {
+      hpCurrent: heroStatus.hp_current,
+      hpMax: heroStatus.hp_max,
+      pendingLoss,
+      projectedHp,
+      isProjectedExhausted: projectedHp <= 0,
+    };
+  }, [heroStatus, maxWrongStreak, mistakes, section.type]);
 
   const addEntry = useCallback((entry: AdventureChatEntry) => {
     setEntries((current) => current.some((item) => item.id === entry.id) ? current : [...current, entry]);
@@ -167,9 +225,12 @@ export function useAdventureSectionRunner({
     setSummary(null);
     setCorrect(0);
     setMistakes(0);
+    setWrongStreak(0);
+    setMaxWrongStreak(0);
     setWordRewards([]);
     setEarnedItems([]);
     setHeroReward(null);
+    setSectionResult(null);
     setNewCharacters([]);
     setPostChoiceStep(null);
   }, [section]);
@@ -357,17 +418,23 @@ export function useAdventureSectionRunner({
 
     if (phase === "readyComplete") {
       setPhase("loading");
-      const sectionHeroReward = await (onSectionResult?.(mistakes, sectionNumber, section.type) ?? Promise.resolve(null));
+      const sectionOutcome = await (onSectionResult?.(mistakes, sectionNumber, section.type, maxWrongStreak) ?? Promise.resolve(null));
+      const sectionHeroReward = sectionOutcome?.heroReward ?? null;
+      const finalSectionResult = sectionOutcome?.sectionResult ?? sectionResult;
+      if (sectionOutcome?.sectionResult) setSectionResult(sectionOutcome.sectionResult);
       const finalHeroReward = mergeHeroReward(heroReward, sectionHeroReward);
+      if (finalHeroReward) onHeroReward?.(finalHeroReward);
       if (sectionHeroReward) setHeroReward(finalHeroReward);
       const nextSummary = {
         correct,
         mistakes,
+        maxConsecutiveMistakes: maxWrongStreak,
         xp: 10 + correct * 2 + (mistakes === 0 && correct > 0 ? 10 : 0),
         words: sectionWords,
         wordRewards,
         earnedItems,
         heroReward: finalHeroReward,
+        sectionResult: finalSectionResult,
         newCharacters,
       };
       setSummary(nextSummary);
@@ -376,7 +443,7 @@ export function useAdventureSectionRunner({
     }
     if (phase !== "tap") return;
     setCursor((current) => current + 1);
-  }, [addEntry, correct, earnedItems, heroReward, mistakes, newCharacters, onSectionResult, phase, postChoiceStep, section.type, sectionNumber, sectionWords, wordRewards]);
+  }, [addEntry, correct, earnedItems, heroReward, maxWrongStreak, mistakes, newCharacters, onHeroReward, onSectionResult, phase, postChoiceStep, section.type, sectionNumber, sectionResult, sectionWords, wordRewards]);
 
   const choose = useCallback(async (choiceId: string) => {
     const step = steps[cursor];
@@ -392,6 +459,10 @@ export function useAdventureSectionRunner({
           const result = await adventureService.useByTag(step.item_tag);
           usedItemName = result.used_item.name;
           usedItemEmoji = result.used_item.emoji;
+          if (result.hero_reward) {
+            setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+            onHeroReward?.(result.hero_reward);
+          }
           used = true;
         } catch {
           used = false;
@@ -432,8 +503,17 @@ export function useAdventureSectionRunner({
     const chosenText = personalize(step.options.find((option) => option.id === choiceId)?.text ?? choiceId);
     const correctText = personalize(step.options.find((option) => option.id === step.correct)?.text ?? step.correct);
     const rewards: AdventureRewardBadge[] = [];
-    if (isCorrect) setCorrect((value) => value + 1);
-    else setMistakes((value) => value + 1);
+    if (isCorrect) {
+      setCorrect((value) => value + 1);
+      setWrongStreak(0);
+    } else {
+      setMistakes((value) => value + 1);
+      setWrongStreak((current) => {
+        const next = current + 1;
+        setMaxWrongStreak((maxCurrent) => Math.max(maxCurrent, next));
+        return next;
+      });
+    }
     if (!isCorrect && section.type === "obstaculo") {
       setActiveChoice((current) => current ? { ...current, shaking: true } : current);
       setTimeout(() => {
@@ -452,7 +532,10 @@ export function useAdventureSectionRunner({
           reward_item_slug: step.reward_item_slug,
         });
         if (isCorrect) {
-          if (result.hero_reward) setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+          if (result.hero_reward) {
+            setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+            onHeroReward?.(result.hero_reward);
+          }
           rewards.push({
             id: `${id}-word`,
             text: STRINGS.adventure.wordReward(result.tier),
@@ -490,7 +573,7 @@ export function useAdventureSectionRunner({
       reactionShown: false,
     });
     setPhase("tap");
-  }, [addEntry, cursor, langCode, personalize, playerLabel, sectionNumber, steps]);
+  }, [addEntry, cursor, langCode, onHeroReward, personalize, playerLabel, sectionNumber, steps]);
 
   const submitInput = useCallback(async (value: string) => {
     if (!activeInput) return;
@@ -507,7 +590,10 @@ export function useAdventureSectionRunner({
           lang_code: langCode.toLowerCase(),
         });
         if (isCorrect) {
-          if (result.hero_reward) setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+          if (result.hero_reward) {
+            setHeroReward((current) => mergeHeroReward(current, result.hero_reward));
+            onHeroReward?.(result.hero_reward);
+          }
           rewards.push({
             id: `${id}-input-word`,
             text: STRINGS.adventure.wordReward(result.tier),
@@ -542,12 +628,21 @@ export function useAdventureSectionRunner({
       rewards,
     });
     if (!isCorrect) addEntry({ id: `${id}-input-hint`, kind: "wrong_hint", correctText: activeInput.answer });
-    if (isCorrect) setCorrect((current) => current + 1);
-    else setMistakes((current) => current + 1);
+    if (isCorrect) {
+      setCorrect((current) => current + 1);
+      setWrongStreak(0);
+    } else {
+      setMistakes((current) => current + 1);
+      setWrongStreak((current) => {
+        const next = current + 1;
+        setMaxWrongStreak((maxCurrent) => Math.max(maxCurrent, next));
+        return next;
+      });
+    }
     setActiveInput(null);
     setPhase("tap");
     setCursor((current) => current + 1);
-  }, [activeInput, addEntry, cursor, langCode, playerLabel, sectionNumber]);
+  }, [activeInput, addEntry, cursor, langCode, onHeroReward, playerLabel, sectionNumber]);
 
   const completeSummary = useCallback(() => {
     onComplete(mistakes);
@@ -559,6 +654,7 @@ export function useAdventureSectionRunner({
     activeChoice,
     activeInput,
     summary,
+    hpPreview,
     recap: section.recap,
     continueStep,
     choose,

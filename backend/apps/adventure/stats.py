@@ -2,7 +2,7 @@ from django.db.models import Avg, Sum
 
 from apps.progress.models import DailyStreak, WordMastery
 
-from .hero import get_hero_profile, xp_bounds_for_level
+from .hero import apply_passive_hp_recovery, hero_rank_payload, hero_recovery_payload, xp_bounds_for_level
 from .models import AdventurePhaseCompletion, AdventureSectionProgress, UserSkillMastery
 from .serializers import UserSkillMasterySerializer
 
@@ -35,7 +35,7 @@ def build_hero_stats(user) -> dict:
         "esmeralda": words_qs.filter(tier=WordMastery.TIER_ESMERALDA).count(),
     }
 
-    hero_profile = get_hero_profile(user)
+    hero_profile, passive_recovered = apply_passive_hp_recovery(user)
     xp = hero_profile.xp_total
     level = hero_profile.level
     xp_current_level, xp_next_level = xp_bounds_for_level(level)
@@ -63,6 +63,9 @@ def build_hero_stats(user) -> dict:
         "xp_next_level": xp_next_level,
         "hp_current": hero_profile.current_hp,
         "hp_max": hero_profile.max_hp,
+        "rank": hero_rank_payload(hero_profile.xp_total),
+        "passive_recovered": passive_recovered,
+        **hero_recovery_payload(hero_profile),
         "current_streak": current_streak,
         "longest_streak": longest_streak,
         "total_words": total_words,

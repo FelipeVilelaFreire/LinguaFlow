@@ -7,6 +7,9 @@ and inventory healing.
 Status: implemented foundation as of 2026-05-25. The system is usable, but
 boss HP gating, review-to-heal and deeper manual QA remain next steps.
 
+Progression/rank/mission grading rules are defined in
+[`adventure-progression-rank-missions.md`](adventure-progression-rank-missions.md).
+
 ## Goal
 
 The adventure runner should feel like a small RPG loop without making language
@@ -154,6 +157,12 @@ Reason:
   bar;
 - the UI stays render-only.
 
+During the section, shared-core exposes a visual HP preview using the same
+current balance constants. Web/mobile render the projected HP and pending loss
+near the top HUD so the learner feels the consequence immediately, but Django
+still applies and persists the real HP loss only when section progress is
+recorded.
+
 Current rule:
 
 | Situation | Loss |
@@ -161,6 +170,7 @@ Current rule:
 | Normal section mistake | `4 HP` per mistake |
 | Obstacle section mistake | `6 HP` per mistake |
 | Boss phase mistake | `6 HP` per mistake |
+| Third consecutive mistake and later | the repeated-mistake part is doubled |
 | User below `20 HP` | loss is reduced, minimum `2 HP` per mistake |
 
 Caps:
@@ -173,6 +183,17 @@ Caps:
 
 There is no HP loss for skipping, because the current runner does not have a
 general skip mechanic.
+
+If HP reaches `0`, the user becomes exhausted. Web/mobile render a blocking
+section-summary prompt that lets the user open the mochila to use a healing item
+or leave the section.
+
+## Passive Recovery
+
+The hero recovers `+50 HP` every `4 hours` while below max HP. Django applies
+this recovery when hero stats or HP-changing endpoints are read, then returns
+the next recovery timestamp in `hero_reward`/hero stats. Clients render the
+timer but do not calculate or grant HP locally.
 
 ## Healing Rules
 
@@ -234,6 +255,48 @@ The frontend renders based on the payload:
 | `hp_delta < 0` | `Vida perdida` |
 | `hp_delta > 0` | `Vida recuperada` |
 | otherwise | `Heroi fortalecido` |
+
+The payload also includes the backend-derived hero rank when XP changes. Rank
+is based on lifetime hero XP for now, while mission grades remain separate.
+
+Current global ranks:
+
+```txt
+Bronze -> Prata -> Ouro -> Platina -> Diamante -> Mestre -> Lendario
+```
+
+Ranks from Bronze through Diamante use divisions `III`, `II` and `I`. This
+keeps the profile identity game-like without confusing it with future mission
+grades such as `A`, `S` and `S+`.
+
+Shared visual tokens for ranks and mission grades live in:
+
+```txt
+packages/shared-core/src/theme/progressionTheme.ts
+```
+
+Web and mobile must consume these tokens instead of defining local rank or grade
+colors. Future section/mission grades should be calculated by Django from
+backend-known data, then rendered with `getMissionGradeTheme`.
+
+Recommended future grading shape:
+
+```ts
+type MissionGradeKey = "F" | "E" | "D" | "C" | "B" | "A" | "S" | "S+";
+```
+
+For a section, the backend can calculate grade from completion quality:
+
+| Signal | Meaning |
+|---|---|
+| Mistakes | Main penalty. |
+| Max consecutive mistakes | Extra penalty because streak mistakes show struggle. |
+| Section type | Obstacle/boss sections can be stricter. |
+| Exhausted result | Usually caps the grade low. |
+| Optional future time/effort | Useful for missions, but should not punish reading story too much. |
+
+The UI should not infer grades locally because grades will later affect rewards,
+mission objectives and rank progression.
 
 ## Section Runner Flow
 
@@ -329,6 +392,19 @@ Flow:
 5. Shared-core keeps the modal open when healing feedback exists.
 6. Web/mobile show `Vida recuperada: +X Vida`.
 7. The collection refreshes after the action.
+
+## Item Moment Healing Flow
+
+Endpoint:
+
+```txt
+POST /adventure/inventory/use-by-tag/
+```
+
+When a consumable item is used inside an `item_moment`, Django now applies the
+same `hp_effect` healing rule used by the inventory detail action and returns
+`hero_reward` with the response. Shared-core merges that reward into the section
+summary so web/mobile render the HP recovery without calculating it locally.
 
 ## Implemented Files
 

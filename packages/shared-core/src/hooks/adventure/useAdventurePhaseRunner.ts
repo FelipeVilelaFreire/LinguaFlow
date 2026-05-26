@@ -1,10 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
 import { STRINGS } from "../../constants/strings";
 import { adventureService } from "../../services/adventureService";
-import type { ApiAdventurePhase, ApiUserChest, EarnedItemData, HeroReward } from "../../types/adventure";
+import type { AdventureSectionResult, ApiAdventurePhase, ApiUserChest, EarnedItemData, HeroReward, HeroStats, MissionGradeKey } from "../../types/adventure";
 import type { PhaseSection } from "../../types/sections";
 
 export type PhaseCompletionStage = null | "trophy" | "words" | "chest" | "item";
+export type AdventureHeroStatus = Pick<HeroStats, "level" | "xp" | "xp_current_level" | "xp_next_level" | "hp_current" | "hp_max" | "is_exhausted" | "next_passive_recovery_at" | "passive_recovery_amount" | "passive_recovery_hours">;
+export type AdventureSectionOutcome = { heroReward: HeroReward | null; sectionResult: AdventureSectionResult | null };
+
+function statusFromReward(reward: HeroReward): AdventureHeroStatus {
+  return {
+    level: reward.level,
+    xp: reward.xp_total,
+    xp_current_level: reward.xp_current_level,
+    xp_next_level: reward.xp_next_level,
+    hp_current: reward.hp_current,
+    hp_max: reward.hp_max,
+    is_exhausted: reward.is_exhausted,
+    next_passive_recovery_at: reward.next_passive_recovery_at,
+    passive_recovery_amount: reward.passive_recovery_amount,
+    passive_recovery_hours: reward.passive_recovery_hours,
+  };
+}
 
 export function getAdventurePhaseStartSectionIndex(
   phase: Pick<ApiAdventurePhase, "completed_sections" | "section_count" | "is_completed">,
@@ -40,6 +57,8 @@ export function useAdventurePhaseRunner({
   const [earnedChest, setEarnedChest] = useState<ApiUserChest | null>(null);
   const [earnedChests, setEarnedChests] = useState<ApiUserChest[]>([]);
   const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
+  const [phaseGrade, setPhaseGrade] = useState<MissionGradeKey | null>(null);
+  const [heroStatus, setHeroStatus] = useState<AdventureHeroStatus | null>(null);
   const [recordedSections, setRecordedSections] = useState<number[]>([]);
   const [serverWords, setServerWords] = useState<string[]>([]);
 
@@ -54,8 +73,27 @@ export function useAdventurePhaseRunner({
     setEarnedChest(null);
     setEarnedChests([]);
     setHeroReward(null);
+    setPhaseGrade(null);
+    setHeroStatus(null);
     setRecordedSections([]);
     setServerWords([]);
+
+    adventureService.getHeroStats()
+      .then((stats) => {
+        setHeroStatus({
+          level: stats.level,
+          xp: stats.xp,
+          xp_current_level: stats.xp_current_level,
+          xp_next_level: stats.xp_next_level,
+          hp_current: stats.hp_current,
+          hp_max: stats.hp_max,
+          is_exhausted: stats.is_exhausted,
+          next_passive_recovery_at: stats.next_passive_recovery_at,
+          passive_recovery_amount: stats.passive_recovery_amount,
+          passive_recovery_hours: stats.passive_recovery_hours,
+        });
+      })
+      .catch(() => {});
 
     adventureService.getSections(phaseId)
       .then((nextSections) => {
@@ -66,17 +104,24 @@ export function useAdventurePhaseRunner({
       .finally(() => setLoading(false));
   }, [phaseId, startSectionIndex]);
 
-  const recordSectionResult = useCallback(async (mistakes: number, sectionNumber: number, sectionType: string) => {
+  const applyHeroReward = useCallback((reward: HeroReward | null) => {
+    if (!reward) return;
+    setHeroStatus(statusFromReward(reward));
+  }, []);
+
+  const recordSectionResult = useCallback(async (mistakes: number, sectionNumber: number, sectionType: string, maxConsecutiveMistakes = 0): Promise<AdventureSectionOutcome | null> => {
     const nextCount = Math.max(sectionIndex + 1, sectionNumber);
     if (recordedSections.includes(sectionNumber)) return null;
     const result = await adventureService.updateSectionProgress(phaseId, nextCount, {
       mistakes,
+      max_consecutive_mistakes: maxConsecutiveMistakes,
       section_number: sectionNumber,
       section_type: sectionType,
     }).catch(() => null);
     setRecordedSections((current) => current.includes(sectionNumber) ? current : [...current, sectionNumber]);
-    return result?.hero_reward ?? null;
-  }, [phaseId, recordedSections, sectionIndex]);
+    applyHeroReward(result?.hero_reward ?? null);
+    return result ? { heroReward: result.hero_reward ?? null, sectionResult: result.section_result ?? null } : null;
+  }, [applyHeroReward, phaseId, recordedSections, sectionIndex]);
 
   const completeSection = useCallback(async (mistakes: number) => {
     setTotalMistakes((current) => current + mistakes);
@@ -106,11 +151,13 @@ export function useAdventurePhaseRunner({
       setEarnedChests(directChests);
       setEarnedChest(directChests[0] ?? null);
       setHeroReward(result.hero_reward ?? null);
+      setPhaseGrade(result.phase_grade ?? null);
+      applyHeroReward(result.hero_reward ?? null);
     } catch {
       // Keep the local completion flow available even if the reward call fails.
     }
     setStage("trophy");
-  }, [exitAfterSection, onExit, phaseId, recordedSections, sectionIndex, sections.length, totalMistakes]);
+  }, [applyHeroReward, exitAfterSection, onExit, phaseId, recordedSections, sectionIndex, sections.length, totalMistakes]);
 
   const wordsToShow = serverWords.length > 0 ? serverWords : keyWords;
 
@@ -157,7 +204,10 @@ export function useAdventurePhaseRunner({
     earnedChest,
     earnedChests,
     heroReward,
+    phaseGrade,
+    heroStatus,
     wordsToShow,
+    applyHeroReward,
     completeSection,
     recordSectionResult,
     nextStage,

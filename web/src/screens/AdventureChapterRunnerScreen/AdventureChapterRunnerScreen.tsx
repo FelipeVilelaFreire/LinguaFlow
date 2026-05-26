@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type AdventureHeroStatus,
   getAdventurePhaseStartSectionIndex,
   useAdventureChapters,
   useAdventurePhaseRunner,
@@ -9,14 +10,13 @@ import {
 import type { AdventureChatEntry, AdventureRewardBadge } from "@linguaflow/shared-core/hooks/adventure";
 import { adventureService, getAdventureColors, getAdventureThemeVars, getCharacterAvatar, ROUTES as APP_ROUTES, STRINGS, useActiveGoal } from "@linguaflow/shared-core";
 import type { ApiAdventureCharacter, HeroReward } from "@linguaflow/shared-core";
-import { ArrowRight, Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, Gift, History, Lightbulb, Star, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
-import { audioService } from "@/src/lib/audioService";
 import styles from "./AdventureChapterRunnerScreen.module.css";
 
 const TEXT_SEPARATOR = " - ";
@@ -51,6 +51,11 @@ function wordRewardStatus(word: { tier?: string; promoted?: boolean; created?: b
   if (word.promoted) return `${STRINGS.adventure.wordPromotedLabel}${TEXT_SEPARATOR}${word.tier}`;
   if (word.created) return `${STRINGS.adventure.wordNewLabel}${TEXT_SEPARATOR}${word.tier}`;
   return STRINGS.adventure.wordReward(word.tier);
+}
+
+function formatRecoveryLabel(value?: string | null) {
+  if (!value) return "";
+  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
@@ -146,11 +151,13 @@ export function AdventureChapterRunnerExperience({
         section={runner.currentSection}
         sectionNumber={runner.sectionIndex + 1}
         totalSections={runner.sections.length}
+        heroStatus={runner.heroStatus}
         langCode={langCode}
         sourceLangCode={sourceLangCode}
         firstName={firstName}
         onBack={onBack}
         onComplete={runner.completeSection}
+        onHeroReward={runner.applyHeroReward}
         onSectionResult={runner.recordSectionResult}
         style={themeStyle}
       />
@@ -164,24 +171,23 @@ function SectionRunner(props: {
   section: Parameters<typeof useAdventureSectionRunner>[0]["section"];
   sectionNumber: number;
   totalSections: number;
+  heroStatus: AdventureHeroStatus | null;
   langCode: string;
   sourceLangCode: string;
   firstName: string;
   onBack: () => void;
   onComplete: (mistakes: number) => void;
+  onHeroReward: (reward: HeroReward | null) => void;
   onSectionResult: Parameters<typeof useAdventureSectionRunner>[0]["onSectionResult"];
   style: CSSProperties;
 }) {
   const [input, setInput] = useState("");
   const [recapOpen, setRecapOpen] = useState(false);
-  const [muted, setMuted] = useState(() => audioService.muted);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
-  const [ttsSpeed, setTtsSpeed] = useState(() => audioService.speedMultiplier);
   const [rewardReveal, setRewardReveal] = useState<AdventureRewardBadge[] | null>(null);
   const runner = useAdventureSectionRunner(props);
   const latestEntry = runner.entries[runner.entries.length - 1];
-  const playedEntryIds = useRef<Set<string>>(new Set());
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const sceneEntry = runner.phase === "tap" && latestEntry?.kind === "scene" ? latestEntry : null;
   const currentSceneContext = (() => {
@@ -195,20 +201,11 @@ function SectionRunner(props: {
   }
 
   function continueStep() {
-    audioService.stop();
     runner.continueStep();
   }
 
   function openCharacter(name: string) {
     setSelectedCharacter(resolveCharacter(name, characters, props.langCode));
-  }
-
-  function cycleSpeed() {
-    const SPEEDS = [0.85, 1, 1.15, 1.3, 1.5];
-    const currentIndex = SPEEDS.findIndex(speed => Math.abs(speed - ttsSpeed) < 0.001);
-    const next = SPEEDS[((currentIndex >= 0 ? currentIndex : 0) + 1) % SPEEDS.length];
-    audioService.setSpeed(next);
-    setTtsSpeed(next);
   }
 
   useEffect(() => {
@@ -226,10 +223,7 @@ function SectionRunner(props: {
   }, []);
 
   useEffect(() => {
-    playedEntryIds.current.clear();
     setRewardReveal(null);
-    audioService.stop();
-    return () => audioService.stop();
   }, [props.section]);
 
   useEffect(() => {
@@ -240,26 +234,6 @@ function SectionRunner(props: {
   }, [runner.entries.length, runner.phase, runner.activeChoice, runner.activeInput]);
 
   useEffect(() => {
-    if (!latestEntry || playedEntryIds.current.has(latestEntry.id)) return;
-    playedEntryIds.current.add(latestEntry.id);
-    if (latestEntry.kind === "npc") {
-      audioService.speakOrPlay(
-        latestEntry.audio_url,
-        latestEntry.line,
-        props.langCode,
-        latestEntry.npc,
-        latestEntry.pace,
-        latestEntry.voice,
-        latestEntry.speech_rate,
-      );
-    }
-    if (latestEntry.kind === "answer") {
-      if (latestEntry.correct) audioService.playCorrect();
-      else audioService.playWrong();
-    }
-  }, [latestEntry, props.langCode]);
-
-  useEffect(() => {
     if (latestEntry?.kind !== "answer" || !latestEntry.correct || !latestEntry.rewards?.length) return;
     setRewardReveal(latestEntry.rewards);
     const timer = window.setTimeout(() => setRewardReveal(null), 1050);
@@ -267,6 +241,8 @@ function SectionRunner(props: {
   }, [latestEntry]);
 
   if (runner.phase === "summary" && runner.summary) {
+    const isExhausted = Boolean(runner.summary.heroReward?.is_exhausted || (runner.summary.heroReward?.hp_current ?? 1) <= 0);
+    const recoveryLabel = formatRecoveryLabel(runner.summary.heroReward?.next_passive_recovery_at);
     const summaryWords = runner.summary.wordRewards.length > 0
       ? runner.summary.wordRewards
       : runner.summary.words.map((word) => ({ ...word, word_id: word.target, tier: "", promoted: false, created: true }));
@@ -286,6 +262,14 @@ function SectionRunner(props: {
             </div>
 
             {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} /> : null}
+
+            {isExhausted && runner.summary.heroReward ? (
+              <section className={styles.exhaustedPanel}>
+                <h2>{STRINGS.adventure.heroExhaustedTitle}</h2>
+                <p>{STRINGS.adventure.heroExhaustedDetail(runner.summary.heroReward.passive_recovery_amount, runner.summary.heroReward.passive_recovery_hours)}</p>
+                {recoveryLabel ? <span>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</span> : null}
+              </section>
+            ) : null}
 
             {runner.summary.newCharacters.length > 0 ? (
               <SummaryBlock title={STRINGS.adventure.charactersFoundLabel}>
@@ -341,7 +325,14 @@ function SectionRunner(props: {
             ) : null}
           </div>
           <div className={styles.summaryFooter}>
-            <button onClick={runner.completeSummary} type="button">{STRINGS.actions.continue}</button>
+            {isExhausted ? (
+              <>
+                <Link className={styles.summaryFooterLink} href={APP_ROUTES.adventureMochila}>{STRINGS.adventure.heroOpenInventory}</Link>
+                <button onClick={props.onBack} type="button">{STRINGS.adventure.heroExitSection}</button>
+              </>
+            ) : (
+              <button onClick={runner.completeSummary} type="button">{STRINGS.actions.continue}</button>
+            )}
           </div>
         </section>
       </main>
@@ -354,18 +345,11 @@ function SectionRunner(props: {
         <button aria-label={STRINGS.actions.back} onClick={props.onBack} type="button">
           <ChevronLeft size={16} />
         </button>
-        {currentSceneContext ? <span>{currentSceneContext}</span> : <span />}
+        <div className={styles.headerCenter}>
+          {currentSceneContext ? <span className={styles.scenePill}>{currentSceneContext}</span> : <span className={styles.scenePill} />}
+          {props.heroStatus ? <HeroStatusHud preview={runner.hpPreview} status={props.heroStatus} /> : null}
+        </div>
         <div className={styles.headerActions}>
-          <button
-            className={styles.audioButton}
-            onClick={() => {
-              audioService.setMuted(!muted);
-              setMuted(audioService.muted);
-            }}
-            type="button"
-          >
-            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          </button>
           <strong className={styles.sectionCounter}>S{props.sectionNumber}/{props.totalSections}</strong>
           {props.section.recap ? (
             <button className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
@@ -383,8 +367,6 @@ function SectionRunner(props: {
             key={entry.id}
             langCode={props.langCode}
             onCharacterOpen={openCharacter}
-            ttsSpeed={ttsSpeed}
-            onCycleSpeed={cycleSpeed}
           />
         ))}
         <div ref={chatEndRef} />
@@ -491,7 +473,36 @@ function SectionRunner(props: {
           onClose={() => setSelectedCharacter(null)}
         />
       ) : null}
+      {runner.hpPreview?.isProjectedExhausted ? (
+        <section aria-modal="true" className={styles.exhaustedSheetBackdrop} role="dialog">
+          <div className={styles.exhaustedSheet}>
+            <h2>{STRINGS.adventure.heroExhaustedTitle}</h2>
+            <p>{props.heroStatus ? STRINGS.adventure.heroExhaustedDetail(props.heroStatus.passive_recovery_amount, props.heroStatus.passive_recovery_hours) : STRINGS.adventure.heroHpLost}</p>
+            {props.heroStatus?.next_passive_recovery_at ? (
+              <span>{STRINGS.adventure.heroNextRecovery(formatRecoveryLabel(props.heroStatus.next_passive_recovery_at))}</span>
+            ) : null}
+            <div className={styles.exhaustedSheetActions}>
+              <Link href={APP_ROUTES.adventureMochila}>{STRINGS.adventure.heroOpenInventory}</Link>
+              <button onClick={props.onBack} type="button">{STRINGS.adventure.heroExitSection}</button>
+            </div>
+          </div>
+        </section>
+      ) : null}
     </main>
+  );
+}
+
+function HeroStatusHud({ preview, status }: { preview: ReturnType<typeof useAdventureSectionRunner>["hpPreview"]; status: AdventureHeroStatus }) {
+  const hpCurrent = preview?.projectedHp ?? status.hp_current;
+  const hpMax = status.hp_max;
+  const hpPct = Math.min(100, Math.max(0, Math.round((hpCurrent / Math.max(1, hpMax)) * 100)));
+  return (
+    <div className={`${styles.heroHud} ${preview?.isProjectedExhausted ? styles.heroHudDanger : ""}`}>
+      <span>{STRINGS.adventure.heroSkillLevel(status.level)}</span>
+      <strong>{STRINGS.adventure.heroXpProgress(hpCurrent, hpMax)}</strong>
+      <i><b style={{ width: `${hpPct}%` }} /></i>
+      {preview && preview.pendingLoss > 0 ? <em>-{preview.pendingLoss} {STRINGS.adventure.heroHp}</em> : null}
+    </div>
   );
 }
 
@@ -564,22 +575,14 @@ function HeroRewardCard({ reward }: { reward: HeroReward }) {
   );
 }
 
-function formatSpeedLabel(speed: number): string {
-  return `${Number.isInteger(speed) ? speed.toFixed(0) : String(speed)}x`;
-}
-
 function ChatEntryView({
   entry,
   langCode,
   onCharacterOpen,
-  ttsSpeed,
-  onCycleSpeed,
 }: {
   entry: AdventureChatEntry;
   langCode: string;
   onCharacterOpen: (name: string) => void;
-  ttsSpeed?: number;
-  onCycleSpeed?: () => void;
 }) {
   if (entry.kind === "scene") return null;
 
@@ -629,24 +632,6 @@ function ChatEntryView({
                 {entry.translation}
               </span>
             )}
-            <div className={styles.npcControls}>
-              <button
-                className={styles.entryAudioButton}
-                onClick={() => audioService.speakOrPlay(entry.audio_url, entry.line, langCode, entry.npc, entry.pace, entry.voice, entry.speech_rate)}
-                type="button"
-              >
-                <Volume2 size={12} />
-              </button>
-              {onCycleSpeed && (
-                <button
-                  className={`${styles.speedButton} ${(ttsSpeed ?? 1) > 1 ? styles.speedButtonActive : ""}`}
-                  onClick={onCycleSpeed}
-                  type="button"
-                >
-                  {formatSpeedLabel(ttsSpeed ?? 1)}
-                </button>
-              )}
-            </div>
           </article>
         </div>
       </div>
@@ -739,13 +724,6 @@ function ChatEntryView({
             <strong className={styles.revealPhrase}>{entry.phrase}</strong>
             <span className={styles.revealMeaning}>{entry.meaning}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => audioService.speak(entry.phrase, langCode)}
-            className={styles.revealAudioButton}
-          >
-            <Volume2 size={14} />
-          </button>
         </div>
         {entry.note ? (
           <div className={styles.revealNotePanel}>
@@ -766,13 +744,6 @@ function ChatEntryView({
         </div>
         {entry.items.map(({ target, native }) => (
           <div key={target} className={styles.vocabItem}>
-            <button
-              type="button"
-              onClick={() => audioService.speak(target, langCode)}
-              className={styles.vocabAudioButton}
-            >
-              <Volume2 size={12} />
-            </button>
             <span className={styles.vocabTarget}>{target}</span>
             <ArrowRight className={styles.vocabArrow} size={15} />
             <span className={styles.vocabNative}>{native}</span>
@@ -829,10 +800,6 @@ function CompletionStage({
   onNext: () => void;
   style: CSSProperties;
 }) {
-  useEffect(() => {
-    if (stage === "trophy" || stage === "item") audioService.playComplete();
-  }, [stage]);
-
   return (
     <main className={`${styles.complete} ${styles[`complete-${stage}`]}`} style={style}>
       {stage === "trophy" && (

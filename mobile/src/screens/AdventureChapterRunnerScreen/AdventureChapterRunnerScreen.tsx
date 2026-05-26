@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, type DimensionValue } from "react-native";
 import {
+  type AdventureHeroStatus,
+  type AdventureSectionOutcome,
   getAdventurePhaseStartSectionIndex,
   useAdventureChapters,
   useAdventurePhaseRunner,
@@ -26,6 +28,11 @@ function splitSceneText(text: string) {
     time: parts[1],
     episode: parts[2],
   };
+}
+
+function formatRecoveryLabel(value?: string | null) {
+  if (!value) return "";
+  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
@@ -81,11 +88,13 @@ export function AdventureChapterRunnerScreen({ phaseId }: { phaseId: number }) {
       section={runner.currentSection}
       sectionNumber={runner.sectionIndex + 1}
       totalSections={runner.sections.length}
+      heroStatus={runner.heroStatus}
       langCode={langCode}
       sourceLangCode={sourceLangCode}
       firstName={firstName}
       onBack={() => router.replace("/adventure/map" as Href)}
       onComplete={runner.completeSection}
+      onHeroReward={runner.applyHeroReward}
       onSectionResult={runner.recordSectionResult}
       styles={styles}
     />
@@ -96,30 +105,34 @@ function SectionRunner({
   section,
   sectionNumber,
   totalSections,
+  heroStatus,
   langCode,
   sourceLangCode,
   firstName,
   onBack,
   onComplete,
+  onHeroReward,
   onSectionResult,
   styles,
 }: {
   section: PhaseSection;
   sectionNumber: number;
   totalSections: number;
+  heroStatus: AdventureHeroStatus | null;
   langCode: string;
   sourceLangCode: string;
   firstName: string;
   onBack: () => void;
   onComplete: (mistakes: number) => void;
-  onSectionResult: (mistakes: number, sectionNumber: number, sectionType: string) => Promise<HeroReward | null>;
+  onHeroReward: (reward: HeroReward | null) => void;
+  onSectionResult: (mistakes: number, sectionNumber: number, sectionType: string, maxConsecutiveMistakes?: number) => Promise<AdventureSectionOutcome | null>;
   styles: ReturnType<typeof createStyles>;
 }) {
   const [input, setInput] = useState("");
   const [recapOpen, setRecapOpen] = useState(false);
   const [characters, setCharacters] = useState<ApiAdventureCharacter[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<ApiAdventureCharacter | null>(null);
-  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, onComplete, onSectionResult });
+  const runner = useAdventureSectionRunner({ section, sectionNumber, langCode, sourceLangCode, firstName, onComplete, onHeroReward, onSectionResult });
   const latestEntry = runner.entries[runner.entries.length - 1];
   const sceneEntry = runner.phase === "tap" && latestEntry?.kind === "scene" ? latestEntry : null;
 
@@ -147,6 +160,8 @@ function SectionRunner({
   }, []);
 
   if (runner.phase === "summary" && runner.summary) {
+    const isExhausted = Boolean(runner.summary.heroReward?.is_exhausted || (runner.summary.heroReward?.hp_current ?? 1) <= 0);
+    const recoveryLabel = formatRecoveryLabel(runner.summary.heroReward?.next_passive_recovery_at);
     const summaryWords = runner.summary.wordRewards.length > 0
       ? runner.summary.wordRewards
       : runner.summary.words.map((word) => ({ ...word, word_id: word.target, tier: "", promoted: false, created: true }));
@@ -163,6 +178,14 @@ function SectionRunner({
             </View>
 
             {runner.summary.heroReward ? <HeroRewardCard reward={runner.summary.heroReward} styles={styles} /> : null}
+
+            {isExhausted && runner.summary.heroReward ? (
+              <View style={styles.exhaustedPanel}>
+                <Text style={styles.exhaustedTitle}>{STRINGS.adventure.heroExhaustedTitle}</Text>
+                <Text style={styles.exhaustedText}>{STRINGS.adventure.heroExhaustedDetail(runner.summary.heroReward.passive_recovery_amount, runner.summary.heroReward.passive_recovery_hours)}</Text>
+                {recoveryLabel ? <Text style={styles.exhaustedMeta}>{STRINGS.adventure.heroNextRecovery(recoveryLabel)}</Text> : null}
+              </View>
+            ) : null}
 
             {runner.summary.newCharacters.length > 0 ? (
               <SummaryRewardBlock title={STRINGS.adventure.charactersFoundLabel} styles={styles}>
@@ -208,7 +231,14 @@ function SectionRunner({
             ) : null}
           </ScrollView>
           <View style={styles.summaryFooter}>
-            <Pressable style={styles.primaryButton} onPress={runner.completeSummary}><Text style={styles.primaryText}>{STRINGS.actions.continue}</Text></Pressable>
+            {isExhausted ? (
+              <>
+                <Pressable style={styles.primaryButton} onPress={() => router.replace("/adventure/inventory" as Href)}><Text style={styles.primaryText}>{STRINGS.adventure.heroOpenInventory}</Text></Pressable>
+                <Pressable style={styles.secondaryButton} onPress={onBack}><Text style={styles.secondaryText}>{STRINGS.adventure.heroExitSection}</Text></Pressable>
+              </>
+            ) : (
+              <Pressable style={styles.primaryButton} onPress={runner.completeSummary}><Text style={styles.primaryText}>{STRINGS.actions.continue}</Text></Pressable>
+            )}
           </View>
         </View>
       </View>
@@ -219,7 +249,10 @@ function SectionRunner({
     <View style={styles.container}>
       <View style={styles.topbar}>
         <Pressable accessibilityLabel={STRINGS.actions.back} style={styles.backButton} onPress={onBack}><Feather name="chevron-left" size={18} style={styles.backText} /></Pressable>
-        <Text style={styles.sectionLabel}>{STRINGS.adventure.sectionLabel(sectionNumber, totalSections)}</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.sectionLabel}>{STRINGS.adventure.sectionLabel(sectionNumber, totalSections)}</Text>
+          {heroStatus ? <HeroStatusHud preview={runner.hpPreview} status={heroStatus} styles={styles} /> : null}
+        </View>
         <View style={styles.headerActions}>
           {section.recap ? (
             <Pressable style={styles.recapButton} onPress={() => setRecapOpen(true)}>
@@ -321,6 +354,21 @@ function SectionRunner({
         langCode={langCode}
         onClose={() => setSelectedCharacter(null)}
       />
+      {runner.hpPreview?.isProjectedExhausted ? (
+        <View style={styles.exhaustedSheetBackdrop}>
+          <View style={styles.exhaustedSheet}>
+            <Text style={styles.exhaustedTitle}>{STRINGS.adventure.heroExhaustedTitle}</Text>
+            <Text style={styles.exhaustedText}>
+              {heroStatus ? STRINGS.adventure.heroExhaustedDetail(heroStatus.passive_recovery_amount, heroStatus.passive_recovery_hours) : STRINGS.adventure.heroHpLost}
+            </Text>
+            {heroStatus?.next_passive_recovery_at ? (
+              <Text style={styles.exhaustedMeta}>{STRINGS.adventure.heroNextRecovery(formatRecoveryLabel(heroStatus.next_passive_recovery_at))}</Text>
+            ) : null}
+            <Pressable style={styles.primaryButton} onPress={() => router.replace("/adventure/inventory" as Href)}><Text style={styles.primaryText}>{STRINGS.adventure.heroOpenInventory}</Text></Pressable>
+            <Pressable style={styles.secondaryButton} onPress={onBack}><Text style={styles.secondaryText}>{STRINGS.adventure.heroExitSection}</Text></Pressable>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -338,6 +386,27 @@ function SummaryRewardBlock({
     <View style={styles.summaryBlock}>
       <Text style={styles.summaryBlockTitle}>{title}</Text>
       {children}
+    </View>
+  );
+}
+
+function HeroStatusHud({
+  preview,
+  status,
+  styles,
+}: {
+  preview: ReturnType<typeof useAdventureSectionRunner>["hpPreview"];
+  status: AdventureHeroStatus;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const hpCurrent = preview?.projectedHp ?? status.hp_current;
+  const hpPct: DimensionValue = `${Math.min(100, Math.max(0, Math.round((hpCurrent / Math.max(1, status.hp_max)) * 100)))}%`;
+  return (
+    <View style={[styles.heroHud, preview?.isProjectedExhausted ? styles.heroHudDanger : null]}>
+      <Text style={styles.heroHudLevel}>{STRINGS.adventure.heroSkillLevel(status.level)}</Text>
+      <Text style={styles.heroHudValue}>{STRINGS.adventure.heroXpProgress(hpCurrent, status.hp_max)}</Text>
+      <View style={styles.heroHudTrack}><View style={[styles.heroHudFill, { width: hpPct }]} /></View>
+      {preview && preview.pendingLoss > 0 ? <Text style={styles.heroHudLoss}>-{preview.pendingLoss} {STRINGS.adventure.heroHp}</Text> : null}
     </View>
   );
 }
