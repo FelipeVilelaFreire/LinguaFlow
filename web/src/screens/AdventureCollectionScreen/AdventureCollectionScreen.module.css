@@ -1128,8 +1128,10 @@
 .chestCard {
   align-items: flex-start;
   animation: chestSlotArrive 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  background: var(--adventure-surface);
-  border: 1px solid var(--adventure-border-faint);
+  background:
+    radial-gradient(circle at 11% 10%, var(--chest-glow, transparent), transparent 34%),
+    linear-gradient(145deg, color-mix(in srgb, var(--adventure-surface) 90%, var(--chest-dark, transparent) 10%), var(--adventure-surface));
+  border: 1px solid color-mix(in srgb, var(--chest-border, var(--adventure-border-faint)) 60%, var(--adventure-border-faint));
   border-radius: 18px;
   box-shadow: 0 12px 30px rgba(0,0,0,0.16);
   color: var(--adventure-parchment);
@@ -1153,7 +1155,123 @@
 }
 
 .readyChestCard {
-  border-color: color-mix(in srgb, var(--adventure-gold) 55%, transparent);
+  border-color: var(--chest-border, color-mix(in srgb, var(--adventure-gold) 55%, transparent));
+  box-shadow: 0 20px 48px color-mix(in srgb, var(--chest-glow, var(--adventure-gold)) 54%, rgba(0,0,0,0.22));
+}
+
+.openingChestCard {
+  border-color: color-mix(in srgb, var(--chest-border, var(--adventure-gold)) 72%, var(--adventure-border-faint));
+}
+
+.storedChestCard {
+  opacity: 0.96;
+}
+
+.chestVisual {
+  align-items: center;
+  display: flex;
+  flex: 0 0 74px;
+  height: 70px;
+  justify-content: center;
+  margin-top: 2px;
+  position: relative;
+  transform: translateZ(0);
+}
+
+.chestGlow {
+  background: var(--chest-glow, rgba(251,191,36,0.28));
+  border-radius: 999px;
+  filter: blur(10px);
+  height: 58px;
+  opacity: 0.28;
+  position: absolute;
+  transform: scale(0.92);
+  width: 68px;
+}
+
+.chestLid,
+.chestBox {
+  border: 1px solid var(--chest-border, rgba(251,191,36,0.45));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 10px 18px rgba(0,0,0,0.24);
+  position: absolute;
+}
+
+.chestLid {
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.18), transparent 32%, rgba(0,0,0,0.14)),
+    linear-gradient(180deg, var(--chest-light, #f8d66d), var(--chest-mid, #b97816));
+  border-radius: 14px 14px 7px 7px;
+  height: 24px;
+  top: 10px;
+  transform-origin: 50% 100%;
+  transition: transform 260ms ease, top 260ms ease;
+  width: 62px;
+  z-index: 2;
+}
+
+.chestLid::after {
+  background: rgba(20, 18, 16, 0.34);
+  border-radius: 999px;
+  bottom: -5px;
+  content: "";
+  height: 6px;
+  left: 8px;
+  position: absolute;
+  right: 8px;
+}
+
+.chestBox {
+  align-items: center;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.12), transparent 26%, rgba(0,0,0,0.18)),
+    linear-gradient(180deg, var(--chest-mid, #c9871f), var(--chest-dark, #74440f));
+  border-radius: 9px 9px 14px 14px;
+  color: var(--chest-light, var(--adventure-gold));
+  display: flex;
+  height: 42px;
+  justify-content: center;
+  overflow: hidden;
+  top: 27px;
+  width: 66px;
+  z-index: 1;
+}
+
+.chestBox::before {
+  background: color-mix(in srgb, var(--chest-light, var(--adventure-gold)) 74%, #ffffff 8%);
+  content: "";
+  height: 100%;
+  left: 28px;
+  opacity: 0.72;
+  position: absolute;
+  top: 0;
+  width: 10px;
+}
+
+.chestBox svg {
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.34));
+  position: relative;
+  z-index: 1;
+}
+
+.readyChestCard .chestGlow {
+  animation: chestReadyGlow 1100ms ease-in-out infinite;
+  opacity: 0.78;
+}
+
+.readyChestCard .chestLid {
+  animation: chestReadyLid 1200ms ease-in-out infinite;
+}
+
+.readyChestCard .chestBox {
+  animation: chestReadyPulse 1200ms ease-in-out infinite;
+}
+
+.openingChestCard .chestLid {
+  animation: chestOpeningBreath 1500ms ease-in-out infinite;
+}
+
+.storedChestCard .chestVisual {
+  filter: saturate(0.82);
 }
 
 .chestIcon {
@@ -1166,6 +1284,7 @@
   flex: 0 0 56px;
   height: 56px;
   justify-content: center;
+  width: 56px;
 }
 
 .chestBody {
@@ -1232,10 +1351,30 @@
 }
 
 .chestProgress i {
-  background: linear-gradient(90deg, var(--adventure-node-active), var(--adventure-gold));
+  background: linear-gradient(90deg, var(--chest-mid, var(--adventure-node-active)), var(--chest-light, var(--adventure-gold)));
   border-radius: inherit;
   display: block;
   height: 100%;
+}
+
+@keyframes chestReadyGlow {
+  0%, 100% { transform: scale(0.9); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes chestReadyLid {
+  0%, 100% { top: 10px; transform: rotateX(0deg) translateY(0); }
+  45%, 55% { top: 4px; transform: rotateX(44deg) translateY(-4px); }
+}
+
+@keyframes chestReadyPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+
+@keyframes chestOpeningBreath {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
 }
 
 @media (max-width: 760px) {

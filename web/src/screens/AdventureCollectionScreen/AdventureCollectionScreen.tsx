@@ -54,6 +54,14 @@ const RARITY_CONFIG: Record<ItemRarity, { color: string; glow: string; border: s
   mitico: { color: "#22d3ee", glow: "#22d3ee40", border: "#22d3ee70", surface: "linear-gradient(160deg, rgba(34,211,238,0.24), rgba(192,132,252,0.12), rgba(255,255,255,0.045))" },
 };
 
+const CHEST_TIER_CONFIG: Record<ItemRarity, { dark: string; mid: string; light: string; border: string; glow: string }> = {
+  comum: { dark: "#5b6573", mid: "#7f8a99", light: "#c7d2e1", border: "#c7d2e166", glow: "#94a3b833" },
+  raro: { dark: "#174f89", mid: "#256fb4", light: "#7dd3fc", border: "#7dd3fc78", glow: "#60a5fa42" },
+  epico: { dark: "#55308f", mid: "#805ad5", light: "#d8b4fe", border: "#d8b4fe82", glow: "#c084fc4f" },
+  lendario: { dark: "#925f12", mid: "#d48a13", light: "#fde68a", border: "#fde68a8c", glow: "#fbbf2459" },
+  mitico: { dark: "#0f5f75", mid: "#0f9fba", light: "#99f6e4", border: "#99f6e48c", glow: "#22d3ee66" },
+};
+
 const WORD_TIER_CONFIG: Record<WordTier, { color: string }> = {
   bronze: { color: "#cd7f32" },
   prata: { color: "#a8a9ad" },
@@ -662,10 +670,31 @@ function ChestBoard({ chests, now, onDetailSelect }: { chests: ApiUserChest[]; n
 function ChestCard({ chest, now, onPress }: { chest: ApiUserChest; now: number; onPress: () => void }) {
   const remaining = getChestRemaining(chest, now);
   const ready = isChestReady(chest, now);
+  const tier = CHEST_TIER_CONFIG[chest.chest_tier];
+  const isOpening = chest.status === "opening" && !ready;
+  const chestStyle = {
+    "--chest-dark": tier.dark,
+    "--chest-mid": tier.mid,
+    "--chest-light": tier.light,
+    "--chest-border": tier.border,
+    "--chest-glow": tier.glow,
+  } as CSSProperties;
+  const className = [
+    styles.chestCard,
+    ready ? styles.readyChestCard : "",
+    isOpening ? styles.openingChestCard : "",
+    chest.status === "stored" ? styles.storedChestCard : "",
+  ].filter(Boolean).join(" ");
 
   return (
-    <button className={`${styles.chestCard} ${ready ? styles.readyChestCard : ""}`} onClick={onPress} type="button">
-      <span className={styles.chestIcon}><Gift size={28} /></span>
+    <button className={className} onClick={onPress} style={chestStyle} type="button">
+      <span className={styles.chestVisual} aria-hidden="true">
+        <span className={styles.chestGlow} />
+        <span className={styles.chestLid} />
+        <span className={styles.chestBox}>
+          <Gift size={22} />
+        </span>
+      </span>
       <div className={styles.chestBody}>
         <div className={styles.chestTopline}>
           <h2>{STRINGS.adventure.chestTitle(chest.chest_tier)}</h2>

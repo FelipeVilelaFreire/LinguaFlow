@@ -9,6 +9,7 @@ export const ROUTES = {
   adventurePalavras: "/aventura/palavras",
   adventureHeroi: "/aventura/heroi",
   adventurePersonagens: "/aventura/personagens",
+  adventureQA: "/aventura/qa",
   adventureMapDev: "/aventura/mapa/dev",
   adventureChapter: (id: number) => `/aventura/capitulo/${id}`,
   study: "/estudo-guiado",

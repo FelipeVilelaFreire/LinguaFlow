@@ -20,7 +20,7 @@ type DetailModalProps = {
 };
 
 export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: DetailModalProps) {
-  const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const { busy, error, heroReward, claimedChest, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
   const healedHp = Math.max(heroReward?.hp_delta ?? 0, 0);
   const hpMax = Math.max(heroReward?.hp_max ?? 100, 1);
   const hpAfter = Math.min(Math.max(heroReward?.hp_current ?? hpMax, 0), hpMax);
@@ -29,12 +29,12 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
   const hpAfterPercent = Math.round((hpAfter / hpMax) * 100);
 
   useEffect(() => {
-    if (!heroReward) {
+    if (!heroReward && !claimedChest) {
       return undefined;
     }
-    const closeTimer = setTimeout(onClose, 1700);
+    const closeTimer = setTimeout(onClose, claimedChest ? 2300 : 1700);
     return () => clearTimeout(closeTimer);
-  }, [heroReward, onClose]);
+  }, [claimedChest, heroReward, onClose]);
 
   if (!detail) {
     return null;
@@ -43,28 +43,30 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
   const isInventory = detail.type === "inventory";
   const isChest = detail.type === "chest";
   const isWord = detail.type === "word";
+  const chestDetail = isChest ? claimedChest ?? detail.chest : null;
   const title = isInventory
     ? detail.item.item.name
     : isChest
-      ? STRINGS.adventure.chestTitle(detail.chest.chest_tier)
+      ? claimedChest?.earned_item?.name ?? STRINGS.adventure.chestTitle(chestDetail!.chest_tier)
       : detail.word.target;
   const icon = isInventory ? detail.item.item.emoji : isChest ? "□" : "Aa";
   const description = isInventory
     ? detail.item.item.lore
     : isChest
-      ? detail.chest.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
+      ? chestDetail?.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
       : detail.word.native;
-  const actionTarget = isInventory ? { type: "inventory" as const, item: detail.item } : isChest ? { type: "chest" as const, chest: detail.chest } : null;
+  const revealIcon = isChest ? claimedChest?.earned_item?.emoji ?? icon : icon;
+  const actionTarget = isInventory ? { type: "inventory" as const, item: detail.item } : isChest && !claimedChest ? { type: "chest" as const, chest: detail.chest } : null;
   const actionState = getAdventureCollectionActionState(actionTarget, busy);
 
   return (
     <BaseModal visible={Boolean(detail)} onClose={onClose}>
       <View style={styles.modalHero}>
-        <Text style={styles.modalEmoji}>{icon}</Text>
+        <Text style={styles.modalEmoji}>{revealIcon}</Text>
         <View style={styles.modalHeroText}>
           <Text style={styles.modalRole}>{STRINGS.adventure.details}</Text>
           <Text style={styles.modalTitle}>{title}</Text>
-          <Text style={styles.meta}>{isInventory ? detail.item.item.rarity : isChest ? detail.chest.status : detail.word.tier}</Text>
+          <Text style={styles.meta}>{isInventory ? detail.item.item.rarity : isChest ? chestDetail?.earned_item?.rarity ?? chestDetail?.status : detail.word.tier}</Text>
         </View>
       </View>
       <Text style={styles.modalDescription}>{description}</Text>
@@ -78,8 +80,8 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
         ) : null}
         {isChest ? (
           <>
-            <Fact label={STRINGS.adventure.chestStatus} value={detail.chest.status} />
-            <Fact label={STRINGS.adventure.chestReward} value={detail.chest.earned_item?.name ?? STRINGS.adventure.chestEmptyReward} />
+            <Fact label={STRINGS.adventure.chestStatus} value={chestDetail?.status ?? detail.chest.status} />
+            <Fact label={STRINGS.adventure.chestReward} value={chestDetail?.earned_item?.name ?? STRINGS.adventure.chestEmptyReward} />
           </>
         ) : null}
         {isWord ? (
@@ -91,7 +93,7 @@ export function AdventureCollectionDetailModal({ detail, onClose, onRefresh }: D
       </View>
       {heroReward ? (
         <View style={styles.healTransition}>
-          <Text style={styles.healItem}>{icon}</Text>
+          <Text style={styles.healItem}>{revealIcon}</Text>
           <View style={styles.healBody}>
             <Text style={styles.healLabel}>{STRINGS.adventure.heroHpRecovered}</Text>
             <Text style={styles.healAmount}>+{healedHp} {STRINGS.adventure.heroHp}</Text>

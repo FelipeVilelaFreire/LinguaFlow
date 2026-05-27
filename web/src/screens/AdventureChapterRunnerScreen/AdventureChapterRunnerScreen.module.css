@@ -1024,10 +1024,38 @@
 .summaryScroll {
   display: grid;
   gap: 14px;
+  max-height: calc(100dvh - 138px);
   max-width: 760px;
   overflow-y: auto;
-  padding: 10px 0 8px;
+  padding: 10px 10px 8px 0;
+  scroll-padding: 16px;
+  scrollbar-color: color-mix(in srgb, var(--adventure-gold) 68%, var(--adventure-surface-mid)) color-mix(in srgb, var(--adventure-surface-mid) 72%, transparent);
+  scrollbar-width: thin;
   width: 100%;
+}
+
+.summaryScroll::-webkit-scrollbar {
+  width: 12px;
+}
+
+.summaryScroll::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--adventure-surface-mid) 72%, transparent);
+  border-radius: var(--radius-full);
+}
+
+.summaryScroll::-webkit-scrollbar-thumb {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--adventure-gold) 82%, var(--adventure-node-active)),
+      color-mix(in srgb, var(--adventure-node-active) 54%, var(--adventure-gold))
+    );
+  border: 3px solid color-mix(in srgb, var(--adventure-surface-mid) 72%, transparent);
+  border-radius: var(--radius-full);
+}
+
+.summaryScroll::-webkit-scrollbar-thumb:hover {
+  background: var(--adventure-gold);
 }
 
 .summaryHero {

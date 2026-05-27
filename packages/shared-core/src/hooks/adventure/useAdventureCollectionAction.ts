@@ -47,11 +47,13 @@ export function useAdventureCollectionAction({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [heroReward, setHeroReward] = useState<HeroReward | null>(null);
+  const [claimedChest, setClaimedChest] = useState<ApiUserChest | null>(null);
 
   const run = useCallback(async (target: AdventureCollectionActionTarget) => {
     setBusy(true);
     setError(null);
     setHeroReward(null);
+    setClaimedChest(null);
     try {
       if (target.type === "inventory") {
         const result = await adventureService.useInventoryItem(target.item.id);
@@ -60,7 +62,10 @@ export function useAdventureCollectionAction({
         if (!result.hero_reward) onDone();
         return;
       } else if (target.chest.is_ready) {
-        await adventureService.claimChest(target.chest.id);
+        const result = await adventureService.claimChest(target.chest.id);
+        setClaimedChest(result);
+        await onRefresh();
+        return;
       } else {
         await adventureService.startChest(target.chest.id);
       }
@@ -73,5 +78,5 @@ export function useAdventureCollectionAction({
     }
   }, [onDone, onRefresh]);
 
-  return { busy, error, heroReward, run };
+  return { busy, error, heroReward, claimedChest, run };
 }

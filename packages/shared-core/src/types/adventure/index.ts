@@ -242,3 +242,94 @@ export interface ApiWordMastery {
   streak: number;
   last_seen_at: string | null;
 }
+
+export interface AdventureQASectionMarkers {
+  item_moments: number;
+  skill_checks: number;
+  reward_items: number;
+  flagged_steps: number;
+  questions: number;
+  vocab_lists: number;
+}
+
+export interface AdventureQASection {
+  section_number: number;
+  section_type: string;
+  markers: AdventureQASectionMarkers;
+  word_ids: string[];
+  characters: string[];
+  reward_item_slugs: string[];
+  item_tags: string[];
+  skills: string[];
+  step_kinds: Record<string, number>;
+  step_count: number;
+  has_recap: boolean;
+}
+
+export interface AdventureQAPhase {
+  number: number;
+  title: string;
+  phase_type: PhaseType | string;
+  is_boss: boolean;
+  scenario_slug: string;
+  phrase_count: number;
+  key_words: string[];
+  has_chest: boolean;
+  chest_tier: ItemRarity | "";
+  chest_count: number;
+  boss_reward_slugs: string[];
+  markers: AdventureQASectionMarkers;
+  word_ids: string[];
+  characters: string[];
+  sections: AdventureQASection[];
+  warnings: string[];
+}
+
+export interface AdventureQALanguageTotals {
+  phases: number;
+  sections: number;
+  bosses: number;
+  chest_phases: number;
+  chest_slots: number;
+  item_moments: number;
+  skill_checks: number;
+  reward_items: number;
+  words: number;
+  characters: number;
+  warnings: number;
+}
+
+export interface AdventureQALanguage {
+  code: string;
+  label: string;
+  module: string;
+  totals: AdventureQALanguageTotals;
+  phases: AdventureQAPhase[];
+}
+
+export interface AdventureQACatalog {
+  languages: AdventureQALanguage[];
+  summary: {
+    languages: number;
+    phases: number;
+    sections: number;
+    bosses: number;
+    chest_phases: number;
+    chest_slots: number;
+    item_moments: number;
+    skill_checks: number;
+    reward_items: number;
+    warnings: number;
+  };
+  chest_rules: {
+    opening_slots: number;
+    tiers: AdventureQAChestTier[];
+  };
+}
+
+export interface AdventureQAChestTier {
+  tier: ItemRarity | string;
+  rank: number;
+  unlock_minutes: number;
+  drop_rates: Record<ItemRarity | string, number>;
+}

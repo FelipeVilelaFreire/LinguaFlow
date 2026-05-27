@@ -544,6 +544,7 @@ Adventure chests rich checkpoint: 2026-05-18
 - Chest cards now keep the detail modal/action path from the previous slice, so clicking a slot or stored chest still opens the same start/claim flow.
 - Web/mobile chest timers now refresh every second while the chests tab is mounted, and opening chests become visually ready when `unlock_at` passes, matching the legacy countdown behavior without moving claim rules into the client.
 - 2026-05-19 correction: Web/mobile chest surfaces were realigned toward the legacy screen: aligned header inherited from the collection shell, compact summary, emphasized opening slots, empty-slot icon treatment, richer chest status/timer blocks and stronger arrival/hover/elevation polish.
+- 2026-05-27 correction: Web/mobile real chest cards now use tier-colored chest visuals instead of generic icons, with ready/opening animations driven by existing backend state (`status`, `is_ready`, `started_at`, `unlock_at`) and the current two-slot opening layout. Stored, opening and ready chests still use the shared collection action path for `startChest`/`claimChest`; after `claimChest`, the modal briefly shows the returned backend `earned_item` before closing.
 
 - Remaining gaps: claimed reward confetti can be a focused follow-up if we want complete chest parity.
 
@@ -892,6 +893,32 @@ Still outside shared-core:
 - Put modal/sheet components in `*/src/components/modals`; screens should not keep large inline modal implementations.
 
 ## Latest Checkpoint
+
+- Adventure QA seed catalog checkpoint: 2026-05-27.
+- Backend path updated:
+  `backend/apps/adventure/qa.py` and `backend/config/urls.py`.
+- Shared/web paths updated:
+  `packages/shared-core/src/types/adventure/index.ts`,
+  `packages/shared-core/src/services/adventureService.ts`,
+  `packages/shared-core/src/hooks/adventure/useAdventureQACatalog.ts`,
+  `packages/shared-core/src/constants/strings/**`,
+  `packages/shared-core/src/constants/routes.ts`,
+  `web/app/aventura/qa/page.tsx`, and
+  `web/src/screens/AdventureQAScreen/**`.
+- Change: `/aventura/qa` now exposes a read-only Adventure seed QA surface for
+  ES/DE/IT, summarizing phases, sections, boss markers, chest slots,
+  `item_moment`, `skill_check`, word reward item slugs, seed warnings and
+  spoiler display modes without mutating real learner progress. The web QA now
+  prioritizes a visual simulation panel that reuses the active Adventure theme
+  colors and runner reward styles to preview phase completion, chest gain and
+  item gain for a selected seed phase.
+- Shell mode: `/aventura/qa` stays `immersive-all` because it is an internal QA
+  tool with its own focused header and should not be mistaken for the normal
+  learner flow.
+- Remaining gaps: simulated state application such as "passed boss", "opened
+  chest", "has item", "low HP" and no-save runner preview still need a later
+  backend/shared-core simulation endpoint. Current simulator is web-only by
+  design and does not add a mobile QA screen.
 
 - Adventure grade feedback pass: 2026-05-26.
 - Web path updated:

@@ -1,8 +1,8 @@
 ﻿import { Link } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Href } from "expo-router";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { STRINGS, adventureService, authService, getAdventureColors, getCharacterAvatar, getHeroRankTheme, useActiveGoal } from "@linguaflow/shared-core";
 import type {
   ApiAdventureCharacter,
@@ -53,6 +53,14 @@ const RARITY_CONFIG: Record<ItemRarity, { color: string; border: string; surface
   epico: { color: "#c084fc", border: "#c084fc55", surface: "rgba(192,132,252,0.22)" },
   lendario: { color: "#fbbf24", border: "#fbbf2465", surface: "rgba(251,191,36,0.22)" },
   mitico: { color: "#22d3ee", border: "#22d3ee70", surface: "rgba(34,211,238,0.24)" },
+};
+
+const CHEST_TIER_CONFIG: Record<ItemRarity, { dark: string; mid: string; light: string; border: string; glow: string }> = {
+  comum: { dark: "#5b6573", mid: "#7f8a99", light: "#c7d2e1", border: "#c7d2e166", glow: "#94a3b866" },
+  raro: { dark: "#174f89", mid: "#256fb4", light: "#7dd3fc", border: "#7dd3fc78", glow: "#60a5fa73" },
+  epico: { dark: "#55308f", mid: "#805ad5", light: "#d8b4fe", border: "#d8b4fe82", glow: "#c084fc78" },
+  lendario: { dark: "#925f12", mid: "#d48a13", light: "#fde68a", border: "#fde68a8c", glow: "#fbbf2480" },
+  mitico: { dark: "#0f5f75", mid: "#0f9fba", light: "#99f6e4", border: "#99f6e48c", glow: "#22d3ee8a" },
 };
 
 const WORD_TIER_CONFIG: Record<WordTier, { color: string; surface: string; border: string }> = {
@@ -637,9 +645,19 @@ function SectionHeader({ title, meta }: { title: string; meta: string }) {
 
 function ChestCard({ chest, now, onPress }: { chest: ApiUserChest; now: number; onPress: () => void }) {
   const ready = isChestReady(chest, now);
+  const tier = CHEST_TIER_CONFIG[chest.chest_tier];
+  const opening = chest.status === "opening" && !ready;
   return (
-    <Pressable style={({ pressed }) => [styles.chestCard, ready ? styles.readyChestCard : null, pressed ? styles.pressedCard : null]} onPress={onPress}>
-      <Text style={styles.chestIcon}>[]</Text>
+    <Pressable
+      style={({ pressed }) => [
+        styles.chestCard,
+        { borderColor: ready || opening ? tier.border : undefined, shadowColor: ready ? tier.glow : "#000" },
+        ready ? styles.readyChestCard : null,
+        pressed ? styles.pressedCard : null,
+      ]}
+      onPress={onPress}
+    >
+      <ChestVisual tier={tier} ready={ready} opening={opening} />
       <View style={styles.cardText}>
         <View style={styles.chestTopline}>
           <Text style={styles.cardTitle}>{STRINGS.adventure.chestTitle(chest.chest_tier)}</Text>
@@ -647,9 +665,73 @@ function ChestCard({ chest, now, onPress }: { chest: ApiUserChest; now: number; 
         </View>
         <Text style={styles.cardDetail}>{STRINGS.adventure.phaseScore(chest.phase_number, chest.phase_score)}</Text>
         <Text style={styles.chestTimerText}>{ready ? STRINGS.adventure.chestReadyToClaim : chest.status === "opening" ? getChestRemaining(chest, now) : STRINGS.adventure.chestStoredForLater}</Text>
-        {chest.status === "opening" ? <View style={styles.chestProgress}><View style={[styles.chestProgressFill, { width: `${getChestProgress(chest, now)}%` }]} /></View> : null}
+        {chest.status === "opening" ? <View style={styles.chestProgress}><View style={[styles.chestProgressFill, { backgroundColor: tier.light, width: `${getChestProgress(chest, now)}%` }]} /></View> : null}
       </View>
     </Pressable>
+  );
+}
+
+function ChestVisual({
+  tier,
+  ready,
+  opening,
+}: {
+  tier: { dark: string; mid: string; light: string; border: string; glow: string };
+  ready: boolean;
+  opening: boolean;
+}) {
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!ready && !opening) {
+      pulse.stopAnimation();
+      pulse.setValue(0);
+      return;
+    }
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: ready ? 620 : 760,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: ready ? 620 : 760,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opening, pulse, ready]);
+
+  const lift = pulse.interpolate({ inputRange: [0, 1], outputRange: [0, ready ? -7 : -2] });
+  const glowScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, ready ? 1.18 : 1] });
+  const boxScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, ready ? 1.04 : 1.01] });
+
+  return (
+    <View style={styles.chestVisual}>
+      <Animated.View style={[styles.chestGlow, { backgroundColor: tier.glow, transform: [{ scale: glowScale }] }]} />
+      <Animated.View
+        style={[
+          styles.chestLid,
+          { backgroundColor: tier.mid, borderColor: tier.border, transform: [{ translateY: lift }] },
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.chestBox,
+          { backgroundColor: tier.dark, borderColor: tier.border, transform: [{ scale: boxScale }] },
+        ]}
+      >
+        <View style={[styles.chestBand, { backgroundColor: tier.light }]} />
+        <Text style={[styles.chestGlyph, { color: tier.light }]}>*</Text>
+      </Animated.View>
+    </View>
   );
 }
 

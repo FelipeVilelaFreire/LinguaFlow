@@ -23,7 +23,7 @@ export function AdventureCollectionDetailModal({
   onClose: () => void;
   onRefresh: () => Promise<void>;
 }) {
-  const { busy, error, heroReward, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
+  const { busy, error, heroReward, claimedChest, run } = useAdventureCollectionAction({ onRefresh, onDone: onClose });
   const healedHp = Math.max(heroReward?.hp_delta ?? 0, 0);
   const hpMax = Math.max(heroReward?.hp_max ?? 100, 1);
   const hpAfter = Math.min(Math.max(heroReward?.hp_current ?? hpMax, 0), hpMax);
@@ -36,38 +36,40 @@ export function AdventureCollectionDetailModal({
   } as CSSProperties;
 
   useEffect(() => {
-    if (!heroReward) {
+    if (!heroReward && !claimedChest) {
       return undefined;
     }
-    const closeTimer = window.setTimeout(onClose, 1700);
+    const closeTimer = window.setTimeout(onClose, claimedChest ? 2300 : 1700);
     return () => window.clearTimeout(closeTimer);
-  }, [heroReward, onClose]);
+  }, [claimedChest, heroReward, onClose]);
 
   const isInventory = detail.type === "inventory";
   const isChest = detail.type === "chest";
   const isWord = detail.type === "word";
+  const chestDetail = isChest ? claimedChest ?? detail.chest : null;
   const title = isInventory
     ? detail.item.item.name
     : isChest
-      ? STRINGS.adventure.chestTitle(detail.chest.chest_tier)
+      ? claimedChest?.earned_item?.name ?? STRINGS.adventure.chestTitle(chestDetail!.chest_tier)
       : detail.word.target;
   const icon = isInventory ? detail.item.item.emoji : isChest ? "□" : "Aa";
   const description = isInventory
     ? detail.item.item.lore
     : isChest
-      ? detail.chest.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
+      ? chestDetail?.earned_item?.lore ?? STRINGS.adventure.chestEmptyReward
       : detail.word.native;
-  const actionTarget = isInventory ? { type: "inventory" as const, item: detail.item } : isChest ? { type: "chest" as const, chest: detail.chest } : null;
+  const revealIcon = isChest ? claimedChest?.earned_item?.emoji ?? icon : icon;
+  const actionTarget = isInventory ? { type: "inventory" as const, item: detail.item } : isChest && !claimedChest ? { type: "chest" as const, chest: detail.chest } : null;
   const actionState = getAdventureCollectionActionState(actionTarget, busy);
 
   return (
     <BaseModal closeLabel={STRINGS.actions.close} onClose={onClose} panelClassName={`${styles.panel} ${heroReward ? styles.panelHealing : ""}`}>
       <div className={styles.hero}>
-        <span className={styles.icon}>{icon}</span>
+        <span className={styles.icon}>{revealIcon}</span>
         <div>
           <p>{STRINGS.adventure.details}</p>
           <h2 className={styles.title}>{title}</h2>
-          <small>{isInventory ? detail.item.item.rarity : isChest ? detail.chest.status : detail.word.tier}</small>
+          <small>{isInventory ? detail.item.item.rarity : isChest ? chestDetail?.earned_item?.rarity ?? chestDetail?.status : detail.word.tier}</small>
         </div>
       </div>
       <p className={styles.description}>{description}</p>
@@ -81,8 +83,8 @@ export function AdventureCollectionDetailModal({
         ) : null}
         {isChest ? (
           <>
-            <Fact label={STRINGS.adventure.chestStatus} value={detail.chest.status} />
-            <Fact label={STRINGS.adventure.chestReward} value={detail.chest.earned_item?.name ?? STRINGS.adventure.chestEmptyReward} />
+            <Fact label={STRINGS.adventure.chestStatus} value={chestDetail?.status ?? detail.chest.status} />
+            <Fact label={STRINGS.adventure.chestReward} value={chestDetail?.earned_item?.name ?? STRINGS.adventure.chestEmptyReward} />
           </>
         ) : null}
         {isWord ? (
@@ -94,7 +96,7 @@ export function AdventureCollectionDetailModal({
       </dl>
       {heroReward ? (
         <div className={styles.healTransition}>
-          <span className={styles.healItem}>{icon}</span>
+          <span className={styles.healItem}>{revealIcon}</span>
           <div className={styles.healBody}>
             <strong>{STRINGS.adventure.heroHpRecovered}</strong>
             <em>+{healedHp} {STRINGS.adventure.heroHp}</em>

@@ -17,6 +17,7 @@ from apps.adventure.views import (
     UserInventoryViewSet,
     VocabularyViewSet,
 )
+from apps.adventure.qa import AdventureQAViewSet
 from apps.goals.views import GoalViewSet
 from apps.learning.views import PhraseViewSet, ScenarioViewSet, StudyDayViewSet, StudyModuleViewSet
 from apps.progress.views import FavoriteViewSet, ProgressViewSet
@@ -40,6 +41,7 @@ router.register("adventure/chests",      UserChestViewSet,          basename="ad
 router.register("adventure/inventory",   UserInventoryViewSet,      basename="adventure-inventory")
 router.register("adventure/vocabulary",  VocabularyViewSet,         basename="adventure-vocabulary")
 router.register("adventure/dev",         AdventureDevViewSet,       basename="adventure-dev")
+router.register("adventure/qa",          AdventureQAViewSet,        basename="adventure-qa")
 
 urlpatterns = [
     path("admin/", admin.site.urls),

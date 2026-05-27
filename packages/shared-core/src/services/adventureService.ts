@@ -5,6 +5,7 @@ import type {
   ApiAdventureChapter,
   ApiAdventureCharacter,
   ApiAdventureItem,
+  AdventureQACatalog,
   ApiUserChest,
   ApiUserInventoryItem,
   ApiUserSkillMastery,
@@ -20,6 +21,11 @@ import type {
 export const adventureService = {
   listAvailableLanguages: () =>
     api().request<AvailableLanguage[]>("/adventure/chapters/languages/"),
+
+  getQACatalog: (language?: string) =>
+    api().request<AdventureQACatalog>(
+      `/adventure/qa/seed-catalog/${language ? `?language=${language.toUpperCase()}` : ""}`,
+    ),
 
   getChapter: (slug: string) =>
     api().request<ApiAdventureChapter>(`/adventure/chapters/${slug}/`),
