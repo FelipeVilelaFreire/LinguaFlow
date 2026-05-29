@@ -319,6 +319,10 @@ Adventure section flow checkpoint: 2026-05-19
 - Mobile adventure hub, collection data loads, collection character modal and runner avatars now use the active goal language/chapter instead of hardcoded Spanish references.
 - Web/mobile runner NPC avatars and recap character chips now open the shared character modal, while web keeps NPC speech replay as a separate audio control.
 - Web/mobile phase completion now surfaces chest tier/score and multi-item reward progress during trophy, chest and item stages; mobile reward badges now include the concrete earned item title like web.
+- Change: the phase completion runner bypasses the "words" (practiced words) screen, transitioning directly from trophy to chest/item reveals.
+- Change: hero max HP is capped at 100 on the Django backend (HeroProfile.save) and add_xp methods.
+- Change: web completion runner grade card is styled as a glowing glassmorphic emblem with pop and breathe animations, and the continue button is styled as a solid gold CTA pill.
+- Change: backend chest tier reward algorithm is updated to be probabilistic (luck + score), keeping Legendary chest drops extremely rare (10% chance at perfect score) and giving no chest for scores below 60%.
 - Chest detail actions in web/mobile now match backend state: stored chests can start opening, ready chests can be claimed, opening chests remain disabled until ready, and claimed chests remain disabled.
 - Completion chest stage no longer labels the stored-chest transition as an immediate open action when no item is being revealed in that step.
 - Validation: `packages/shared-core npm.cmd run typecheck` passed; `packages/shared-core npm.cmd run build` passed; `web npm.cmd run typecheck` passed; `web npm.cmd run build` passed with Turbopack; `mobile npm.cmd run typecheck` passed.

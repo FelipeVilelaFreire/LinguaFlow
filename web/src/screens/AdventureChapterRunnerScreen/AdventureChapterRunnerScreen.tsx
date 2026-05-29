@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { AdventureCharacterModal } from "@/src/components/modals";
 import { CharacterAvatar } from "@/src/components/shared";
 import styles from "./AdventureChapterRunnerScreen.module.css";
+import { CompletionStage } from "./components/CompletionStage";
 
 const TEXT_SEPARATOR = " - ";
 const CONTINUE_MARK = ">";
@@ -350,6 +351,16 @@ function SectionRunner(props: {
         </div>
         <div className={styles.headerActions}>
           <strong className={styles.sectionCounter}>S{props.sectionNumber}/{props.totalSections}</strong>
+          {process.env.NODE_ENV === "development" && (
+            <button 
+              onClick={runner.devAutoComplete} 
+              type="button" 
+              className={styles.recapButton} 
+              style={{ borderColor: "var(--adventure-gold)", color: "var(--adventure-gold)", borderWidth: "1px", borderStyle: "solid" }}
+            >
+              ✨ Dev Finish
+            </button>
+          )}
           {props.section.recap ? (
             <button aria-label={STRINGS.adventure.recapButton} className={styles.recapButton} onClick={() => setRecapOpen(true)} type="button">
               <History size={12} />
@@ -516,11 +527,58 @@ function SceneOverlay({ text, onContinue }: { text: string; onContinue: () => vo
   );
 }
 
-function HeroRewardCard({ reward }: { reward: HeroReward }) {
-  const xpCurrent = Math.max(0, reward.xp_total - reward.xp_current_level);
+export function HeroRewardCard({ reward }: { reward: HeroReward }) {
   const xpTotal = reward.xp_next_level ? Math.max(1, reward.xp_next_level - reward.xp_current_level) : Math.max(1, reward.xp_total);
-  const xpPct = Math.min(100, Math.max(0, Math.round((xpCurrent / xpTotal) * 100)));
-  const hpPct = Math.min(100, Math.max(0, Math.round((reward.hp_current / Math.max(1, reward.hp_max)) * 100)));
+  const endXpCurrent = Math.max(0, reward.xp_total - reward.xp_current_level);
+  const endXpPct = Math.min(100, Math.max(0, Math.round((endXpCurrent / xpTotal) * 100)));
+  const endHp = reward.hp_current;
+  const endHpPct = Math.min(100, Math.max(0, Math.round((endHp / Math.max(1, reward.hp_max)) * 100)));
+
+  // Start values (before reward)
+  const startXp = reward.xp_total - reward.xp_awarded;
+  const startXpCurrent = Math.max(0, startXp - reward.xp_current_level);
+  const startXpPct = Math.min(100, Math.max(0, Math.round((startXpCurrent / xpTotal) * 100)));
+  const startHp = Math.max(0, Math.min(reward.hp_max, reward.hp_current - reward.hp_delta));
+  const startHpPct = Math.min(100, Math.max(0, Math.round((startHp / Math.max(1, reward.hp_max)) * 100)));
+
+  const [xpCurrent, setXpCurrent] = useState(startXpCurrent);
+  const [xpPct, setXpPct] = useState(startXpPct);
+  const [hp, setHp] = useState(startHp);
+  const [hpPct, setHpPct] = useState(startHpPct);
+
+  useEffect(() => {
+    setXpCurrent(startXpCurrent);
+    setXpPct(startXpPct);
+    setHp(startHp);
+    setHpPct(startHpPct);
+
+    const timer = setTimeout(() => {
+      setXpPct(endXpPct);
+      setHpPct(endHpPct);
+
+      let startTimestamp: number | null = null;
+      const duration = 800; // match progress bar CSS transition
+
+      const step = (timestamp: number) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const elapsed = timestamp - startTimestamp;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = progress * (2 - progress); // easeOutQuad
+
+        setXpCurrent(Math.round(startXpCurrent + (endXpCurrent - startXpCurrent) * ease));
+        setHp(Math.round(startHp + (endHp - startHp) * ease));
+
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        }
+      };
+
+      window.requestAnimationFrame(step);
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [reward]);
+
   const rewardTitle = reward.level_up
     ? STRINGS.adventure.heroLevelUp
     : reward.hp_delta < 0
@@ -550,7 +608,7 @@ function HeroRewardCard({ reward }: { reward: HeroReward }) {
           </div>
           <div className={styles.heroRewardHp}>
             <span>{STRINGS.adventure.heroHp}</span>
-            <small>{STRINGS.adventure.heroXpProgress(reward.hp_current, reward.hp_max)}</small>
+            <small>{STRINGS.adventure.heroXpProgress(hp, reward.hp_max)}</small>
             <i><b style={{ width: `${hpPct}%` }} /></i>
           </div>
         </div>
@@ -586,24 +644,7 @@ function GradeCard({ result }: { result: AdventureSectionResult }) {
   );
 }
 
-function PhaseGradeCard({ grade }: { grade: MissionGradeKey }) {
-  const theme = getMissionGradeTheme(grade);
-  const style = {
-    "--grade-bg": theme.bg,
-    "--grade-border": theme.border,
-    "--grade-text": theme.text,
-    "--grade-accent": theme.accent,
-    "--grade-soft": theme.soft,
-    "--grade-glow": theme.glow,
-  } as CSSProperties;
 
-  return (
-    <article className={styles.phaseGradeCard} style={style}>
-      <span>{STRINGS.adventure.phaseGradeLabel}</span>
-      <strong>{grade}</strong>
-    </article>
-  );
-}
 
 function ChatEntryView({
   entry,
@@ -823,106 +864,7 @@ function resolveCharacter(name: string, characters: ApiAdventureCharacter[], lan
   };
 }
 
-function CompletionStage({
-  stage,
-  phaseNumber,
-  words,
-  earnedItem,
-  earnedItemsCount,
-  earnedItemIndex,
-  earnedChest,
-  earnedChestsCount,
-  heroReward,
-  phaseGrade,
-  onNext,
-  style,
-}: {
-  stage: "trophy" | "words" | "chest" | "item";
-  phaseNumber: number;
-  words: string[];
-  earnedItem: { emoji: string; name: string; lore: string; rarity: string; source_character_name?: string | null } | null;
-  earnedItemsCount: number;
-  earnedItemIndex: number;
-  earnedChest: { chest_tier: string; status: string; phase_score: number; is_ready: boolean } | null;
-  earnedChestsCount: number;
-  heroReward: HeroReward | null;
-  phaseGrade: MissionGradeKey | null;
-  onNext: () => void;
-  style: CSSProperties;
-}) {
-  return (
-    <main className={`${styles.complete} ${styles[`complete-${stage}`]}`} style={style}>
-      {stage === "trophy" && (
-        <>
-          <div className={styles.trophyBadge}><Trophy size={42} /></div>
-          <p>{STRINGS.adventure.phaseCompleted}</p>
-          <h1>{STRINGS.adventure.phaseLabel(phaseNumber)}</h1>
-          {phaseGrade ? <PhaseGradeCard grade={phaseGrade} /> : null}
-          {earnedChest ? (
-            <div className={styles.completionSummaryGrid}>
-              <span>{earnedChest.phase_score}%</span>
-              <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
-              {earnedChestsCount > 1 ? <span>x{earnedChestsCount}</span> : null}
-            </div>
-          ) : null}
-          <div className={styles.stars}>
-            {[1, 2, 3].map((star) => <Star fill="currentColor" key={star} size={30} />)}
-          </div>
-          {heroReward ? <HeroRewardCard reward={heroReward} /> : null}
-        </>
-      )}
-      {stage === "words" && (
-        <>
-          <p>{STRINGS.adventure.practicedWords}</p>
-          <div className={styles.wordReviewGrid}>{words.map((word) => <span key={word}>{word}</span>)}</div>
-        </>
-      )}
-      {stage === "chest" && (
-        <>
-          <div className={styles.chestReveal}>
-            <div className={styles.chestLid} />
-            <div className={styles.chestBox}><Gift size={34} /></div>
-            <span className={styles.sparkOne}>*</span>
-            <span className={styles.sparkTwo}>*</span>
-          </div>
-          <p>{STRINGS.adventure.chestRewardLabel}</p>
-          <h1>{STRINGS.adventure.chestFoundTitle}</h1>
-          {earnedChest ? (
-            <div className={styles.chestMeta}>
-              <span>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</span>
-              <span>{earnedChest.phase_score}%</span>
-              {earnedChestsCount > 1 ? <span>x{earnedChestsCount}</span> : null}
-            </div>
-          ) : null}
-          <small>{STRINGS.adventure.chestFoundHint}</small>
-        </>
-      )}
-      {stage === "item" && earnedItem && (
-        <>
-          <div className={styles.itemReveal}>{earnedItem.emoji}</div>
-          <div className={styles.itemChestReplay}>
-          <div className={styles.chestReveal}>
-            <div className={styles.chestLid} />
-            <div className={styles.chestBox}><Gift size={34} /></div>
-            <div className={styles.chestTreasure}>{earnedItem.emoji}</div>
-            <span className={styles.sparkOne}>✦</span>
-            <span className={styles.sparkTwo}>✦</span>
-          </div>
-          </div>
-          <p>{STRINGS.adventure.earnedItem}</p>
-          <h1>{earnedItem.name}</h1>
-          {earnedItemsCount > 1 ? <span className={styles.itemCounter}>{earnedItemIndex + 1} / {earnedItemsCount}</span> : null}
-          {earnedItem.source_character_name ? <span>{STRINGS.adventure.earnedItemFrom(earnedItem.source_character_name)}</span> : null}
-          <span>{earnedItem.rarity}</span>
-          <small>{earnedItem.lore}</small>
-        </>
-      )}
-      <button onClick={onNext} type="button">
-        {stage === "item" ? STRINGS.adventure.backToMap : stage === "chest" && !earnedItem ? STRINGS.adventure.backToMap : STRINGS.actions.continue}
-      </button>
-    </main>
-  );
-}
+
 
 function State({ message, style }: { message: string; style?: CSSProperties }) {
   return (

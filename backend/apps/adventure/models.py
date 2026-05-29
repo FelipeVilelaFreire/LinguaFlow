@@ -348,10 +348,20 @@ class HeroProfile(models.Model):
                 break
         return level
 
+    def save(self, *args, **kwargs):
+        self.max_hp = 100
+        self.current_hp = min(self.max_hp, self.current_hp)
+        if "update_fields" in kwargs and kwargs["update_fields"] is not None:
+            fields = set(kwargs["update_fields"])
+            fields.add("max_hp")
+            fields.add("current_hp")
+            kwargs["update_fields"] = list(fields)
+        super().save(*args, **kwargs)
+
     def add_xp(self, amount: int):
         self.xp_total += max(0, amount)
         self.level = self.level_for_xp(self.xp_total)
-        self.max_hp = 100 + (self.level - 1) * 8
+        self.max_hp = 100
         self.current_hp = min(self.max_hp, self.current_hp)
         self.save(update_fields=["xp_total", "level", "max_hp", "current_hp", "updated_at"])
 

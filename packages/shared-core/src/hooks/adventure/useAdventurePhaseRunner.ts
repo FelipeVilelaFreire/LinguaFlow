@@ -165,8 +165,7 @@ export function useAdventurePhaseRunner({
 
   const nextStage = useCallback(() => {
     if (stage === "trophy") {
-      if (wordsToShow.length > 0) setStage("words");
-      else if (earnedChest) setStage("chest");
+      if (earnedChest) setStage("chest");
       else if (earnedItems.length > 0) setStage("item");
       else onExit();
       return;

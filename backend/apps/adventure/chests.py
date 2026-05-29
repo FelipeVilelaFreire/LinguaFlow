@@ -34,14 +34,25 @@ RARITY_DESCENDING = ["lendario", "epico", "raro", "comum"]
 WORD_GATED_RARITIES = {"raro", "epico", "lendario"}
 
 
-def score_to_chest_tier(score: int) -> str:
-    if score >= 95:
-        return "lendario"
-    if score >= 85:
-        return "epico"
-    if score >= 70:
-        return "raro"
-    return "comum"
+def score_to_chest_tier(score: int) -> str | None:
+    if score < 60:
+        return None
+
+    # Roll the chest tier probabilistically based on the score range
+    if score >= 90:
+        # Score 90-100%: 10% Comum, 50% Raro, 30% Épico, 10% Lendário
+        tiers = ["comum", "raro", "epico", "lendario"]
+        weights = [10, 50, 30, 10]
+    elif score >= 75:
+        # Score 75-89%: 40% Comum, 45% Raro, 13% Épico, 2% Lendário
+        tiers = ["comum", "raro", "epico", "lendario"]
+        weights = [40, 45, 13, 2]
+    else:
+        # Score 60-74%: 80% Comum, 18% Raro, 2% Épico, 0% Lendário
+        tiers = ["comum", "raro", "epico", "lendario"]
+        weights = [80, 18, 2, 0]
+
+    return random.choices(tiers, weights=weights, k=1)[0]
 
 
 def phase_chest_count(phase: AdventurePhase) -> int:
@@ -54,7 +65,7 @@ def phase_chest_count(phase: AdventurePhase) -> int:
     return 1
 
 
-def bonus_chest_tier(primary_tier: str) -> str:
+def bonus_chest_tier(primary_tier: str | None) -> str:
     if primary_tier in {"lendario", "epico"}:
         return "raro"
     return "comum"
@@ -65,6 +76,8 @@ def phase_chest_tiers(phase: AdventurePhase, score: int) -> list[str]:
     if count <= 0:
         return []
     primary_tier = score_to_chest_tier(score)
+    if not primary_tier:
+        return []
     if count == 1:
         return [primary_tier]
     bonus_tiers = [bonus_chest_tier(primary_tier), "comum", "comum"]

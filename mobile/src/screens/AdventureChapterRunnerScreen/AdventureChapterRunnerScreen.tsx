@@ -268,6 +268,14 @@ function SectionRunner({
           {heroStatus ? <HeroStatusHud preview={runner.hpPreview} status={heroStatus} styles={styles} /> : null}
         </View>
         <View style={styles.headerActions}>
+          {__DEV__ && (
+            <Pressable 
+              style={[styles.recapButton, { borderColor: "#fbbf24", borderWidth: 1 }]} 
+              onPress={runner.devAutoComplete}
+            >
+              <Text style={{ color: "#fbbf24", fontSize: 10, fontWeight: "bold" }}>✨ Dev</Text>
+            </Pressable>
+          )}
           {section.recap ? (
             <Pressable accessibilityLabel={STRINGS.adventure.recapButton} style={styles.recapButton} onPress={() => setRecapOpen(true)}>
               <Feather name="clock" size={15} style={styles.recapButtonIcon} />
@@ -755,13 +763,6 @@ function CompletionStage({
           <Text style={styles.meta}>{STRINGS.adventure.phaseCompleted}</Text>
           <Text style={styles.completeTitle}>{STRINGS.adventure.phaseLabel(phaseNumber)}</Text>
           {phaseGrade ? <PhaseGradeCard grade={phaseGrade} styles={styles} /> : null}
-          {earnedChest ? (
-            <View style={styles.completionSummaryGrid}>
-              <Text style={styles.completionSummaryChip}>{earnedChest.phase_score}%</Text>
-              <Text style={styles.completionSummaryChip}>{STRINGS.adventure.chestTitle(earnedChest.chest_tier)}</Text>
-              {earnedChestsCount > 1 ? <Text style={styles.completionSummaryChip}>x{earnedChestsCount}</Text> : null}
-            </View>
-          ) : null}
           <View style={styles.starRow}>{[1, 2, 3].map((star) => <Feather key={star} name="star" size={26} style={styles.starIcon} />)}</View>
           {heroReward ? <HeroRewardCard reward={heroReward} styles={styles} /> : null}
         </>

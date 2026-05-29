@@ -675,6 +675,60 @@ export function useAdventureSectionRunner({
     onComplete(mistakes);
   }, [mistakes, onComplete, resetCurrentSection, summary?.sectionResult?.retry_required]);
 
+  const devAutoComplete = useCallback(() => {
+    setCorrect(steps.length);
+    setMistakes(0);
+    setWrongStreak(0);
+    setMaxWrongStreak(0);
+    setPhase("readyComplete");
+    setActiveChoice(null);
+    setActiveInput(null);
+
+    const completedEntries: AdventureChatEntry[] = [];
+    steps.forEach((step, idx) => {
+      const id = `${sectionNumber}-${idx}`;
+      if (step.kind === "scene") {
+        completedEntries.push({ id, kind: "scene", text: step.text });
+      } else if (step.kind === "narrative") {
+        completedEntries.push({ id, kind: "narrative", text: step.text });
+      } else if (step.kind === "npc_speak") {
+        completedEntries.push({
+          id,
+          kind: "npc",
+          npc: step.npc,
+          line: step.line,
+          translation: step.translation,
+        });
+      } else if (step.kind === "player_react") {
+        completedEntries.push({ id, kind: "player", text: personalize(step.text), label: playerLabel });
+      } else if (step.kind === "pattern") {
+        completedEntries.push({ id, kind: "pattern", parts: step.parts, example: step.example, translation: step.translation, note: step.note });
+      } else if (step.kind === "reveal") {
+        completedEntries.push({ id, kind: "reveal", phrase: step.phrase, meaning: step.meaning, note: step.note });
+      } else if (step.kind === "vocab_list") {
+        completedEntries.push({ id, kind: "vocab_list", items: step.items });
+      } else if (step.kind === "skill_check") {
+        completedEntries.push({ id, kind: "narrative", text: step.success });
+      } else if (step.kind === "item_moment") {
+        completedEntries.push({ id: `${id}-situation`, kind: "narrative", text: step.situation });
+        completedEntries.push({ id: `${id}-npc`, kind: "npc", npc: step.npc, line: step.npc_line });
+        completedEntries.push({ id: `${id}-item-answer`, kind: "answer", text: STRINGS.adventure.itemMomentSkipped, label: playerLabel, correct: true });
+      } else if (step.kind === "multiple_choice") {
+        const correctOpt = step.options.find((o) => o.id === step.correct)?.text ?? "";
+        completedEntries.push({ id: `${id}-answer`, kind: "answer", text: personalize(correctOpt), label: playerLabel, correct: true });
+      } else if (step.kind === "fill_blank") {
+        completedEntries.push({ id: `${id}-input`, kind: "answer", text: step.answer, label: playerLabel, correct: true });
+      } else if (step.kind === "translate") {
+        completedEntries.push({ id: `${id}-input`, kind: "answer", text: step.answer, label: playerLabel, correct: true });
+      } else if (step.kind === "write_word") {
+        completedEntries.push({ id: `${id}-input`, kind: "answer", text: step.answer, label: playerLabel, correct: true });
+      }
+    });
+
+    setEntries(completedEntries);
+    setCursor(steps.length);
+  }, [steps, sectionNumber, playerLabel, personalize]);
+
   return {
     entries,
     phase,
@@ -687,5 +741,6 @@ export function useAdventureSectionRunner({
     choose,
     submitInput,
     completeSummary,
+    devAutoComplete,
   };
 }
