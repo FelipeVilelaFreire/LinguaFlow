@@ -1,36 +1,36 @@
 # LinguaFlow
 
-Plataforma de aprendizado de idiomas para estudo diario em situacoes reais.
+Language learning platform for daily study in real-life situations.
 
-## Estrutura
+## Structure
 
 - `backend/`: Django + Django REST Framework.
 - `frontend-web/`: React + Vite + Tailwind CSS.
-- `admin/`: interface administrativa React separada, modular e config-driven.
-- `docs/`: documentacao organizada por produto, conteudo, design, arquitetura e features.
+- `admin/`: separate, modular, config-driven React administrative interface.
+- `docs/`: documentation organized by product, content, design, architecture, and features.
 
-## Documentacao
+## Documentation
 
-Comece por [`docs/README.md`](docs/README.md).
+Start at [`docs/README.md`](docs/README.md).
 
-Documentos principais:
+Main documents:
 
-- Produto: [`docs/product/product-spec.md`](docs/product/product-spec.md)
-- Conteudo ES A1: [`docs/content/es-a1/story.md`](docs/content/es-a1/story.md)
-- Personagens ES A1: [`docs/content/es-a1/characters.md`](docs/content/es-a1/characters.md)
-- Arquitetura backend: [`docs/architecture/backend.md`](docs/architecture/backend.md)
-- Arquitetura frontend web: [`docs/architecture/frontend-web.md`](docs/architecture/frontend-web.md)
+- Product: [`docs/product/product-spec.md`](docs/product/product-spec.md)
+- Content ES A1: [`docs/content/es-a1/story.md`](docs/content/es-a1/story.md)
+- Characters ES A1: [`docs/content/es-a1/characters.md`](docs/content/es-a1/characters.md)
+- Backend Architecture: [`docs/architecture/backend.md`](docs/architecture/backend.md)
+- Frontend Web Architecture: [`docs/architecture/frontend-web.md`](docs/architecture/frontend-web.md)
 
-## Modelo De Produto
+## Product Model
 
-LinguaFlow separa o aprendizado em dois modulos principais:
+LinguaFlow splits learning into two main modules:
 
-- **Aventura**: modo historia/RPG, progressivo e bloqueado. O usuario avanca passando fases, secoes e gates.
-- **Estudo**: modo livre, guiado por modulos, cenarios, lessons e StudyDays. O usuario pode praticar sem depender do desbloqueio da aventura.
+- **Adventure**: story/RPG mode, progressive and locked. The user advances by passing stages, sections, and gates.
+- **Study**: free mode, guided by modules, scenarios, lessons, and StudyDays. The user can practice without relying on unlocking the adventure.
 
-Os dois modulos sao separados no fluxo e no progresso, mas precisam seguir o mesmo ritmo pedagogico. Cada idioma/temporada deve ter seeds de Aventura e Estudo com peso equivalente de conteudo, vocabulario, frases, explicacoes e pratica.
+The two modules are separated in flow and progress, but they must follow the same pedagogical rhythm. Each language/season must have Adventure and Study seeds with equivalent weights of content, vocabulary, phrases, explanations, and practice.
 
-## Rodar Backend
+## Run Backend
 
 ```bash
 cd backend
@@ -46,7 +46,7 @@ python manage.py runserver 8001
 
 API: `http://localhost:8001/api/`
 
-## Rodar Frontend
+## Run Frontend
 
 ```bash
 cd frontend-web
