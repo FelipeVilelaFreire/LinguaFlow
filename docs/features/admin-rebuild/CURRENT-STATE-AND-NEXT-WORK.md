@@ -37,7 +37,7 @@ Status: first functional MVP, not the full architecture handoff.
 
 The current implementation is not the full handoff architecture yet.
 
-Most page logic still lives inside `admin/src/admin/AdminApp.tsx`. It works and
+Most page logic still lives inside `frontend/admin/src/admin/AdminApp.tsx`. It works and
 builds, but the next implementation pass must split it into the target module
 structure from `ARCHITECTURE-HANDOFF.md`.
 
@@ -46,14 +46,14 @@ structure from `ARCHITECTURE-HANDOFF.md`.
 Refactor the current MVP into real module files:
 
 ```txt
-admin/src/admin/apps/command-center/
-admin/src/admin/apps/learners/
-admin/src/admin/apps/adventure-content/
-admin/src/admin/apps/business-model/
-admin/src/admin/shared/layout/
-admin/src/admin/shared/components/
-admin/src/admin/shared/hooks/
-admin/src/admin/routes/
+frontend/admin/src/admin/apps/command-center/
+frontend/admin/src/admin/apps/learners/
+frontend/admin/src/admin/apps/adventure-content/
+frontend/admin/src/admin/apps/business-model/
+frontend/admin/src/admin/shared/layout/
+frontend/admin/src/admin/shared/components/
+frontend/admin/src/admin/shared/hooks/
+frontend/admin/src/admin/routes/
 ```
 
 Create proper pages and tabs:

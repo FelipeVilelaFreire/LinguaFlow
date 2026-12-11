@@ -9,6 +9,7 @@ The Spanish A1 T1 implementation is the operational canon for adventure seed gen
 Primary canon files:
 
 - `docs/content/seeds/T1-ES-A1-COMPLETA.md`
+- `docs/content/seeds/DAILY_SPEECH_REGISTER.md`
 - `docs/content/es-a1/story.md`
 - `docs/content/es-a1/characters.md`
 - `docs/content/es-a1/inventory-system.md`
@@ -33,6 +34,23 @@ Every target language must preserve:
 - Contextual exercises attached to scenes, not generic textbook prompts.
 
 Target files should feel like the same season played in another cultural/language skin.
+
+## Daily Speech And Social Register Rule
+
+Target language adaptations must teach language that people actually use in
+daily life, not only textbook-neutral phrases.
+
+This does not belong only in a separate post-phase activity. Social register
+must be integrated into phase content itself: scene beats, NPC dialogue,
+bridge-character explanations, exercises and `npc_reaction`.
+
+Follow
+[`DAILY_SPEECH_REGISTER.md`](DAILY_SPEECH_REGISTER.md)
+when adapting or repairing ES and DE phases.
+
+The bridge character should occasionally explain which phrase fits a friend,
+an older adult, a seller, an authority figure, a student or a stranger. Keep
+these explanations short and attached to the current scene.
 
 ## What May Change
 

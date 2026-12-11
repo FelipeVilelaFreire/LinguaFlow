@@ -38,7 +38,7 @@ Product direction note:
 ```txt
 backend     = source of truth
 shared-core = shared brain/contracts
-web/mobile  = render-only clients
+frontend/web/mobile  = render-only clients
 admin       = configuration/operations surface
 ```
 
@@ -303,7 +303,7 @@ Shared-core owns product visual tokens for cross-platform consistency.
 Current progression tokens:
 
 ```txt
-packages/shared-core/src/theme/progressionTheme.ts
+frontend/packages/shared-core/src/theme/progressionTheme.ts
 ```
 
 Includes:
@@ -326,7 +326,7 @@ Implemented foundation:
 - phase grade payload;
 - grade-weighted phase XP;
 - shared visual tokens for ranks and grades;
-- profile card with HP, XP and rank on web/mobile.
+- profile card with HP, XP and rank on frontend/web/mobile.
 
 Planned next systems:
 
@@ -342,8 +342,8 @@ Planned next systems:
 Before changing a product rule:
 
 1. Find the matching architecture doc in this folder.
-2. Confirm the rule belongs in backend, shared-core, web/mobile or admin.
+2. Confirm the rule belongs in backend, shared-core, frontend/web/mobile or admin.
 3. If visible text is needed, add strings to all locales.
 4. If a visual product state is shared, add/consume shared-core tokens.
 5. Update the matching architecture doc and `docs/PARITY-AUDIT-EXECUTION.md`.
-6. Run the required backend/shared/web/mobile validation for touched areas.
+6. Run the required backend/shared/frontend/web/mobile validation for touched areas.

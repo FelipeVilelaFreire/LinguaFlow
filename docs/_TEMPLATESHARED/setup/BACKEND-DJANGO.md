@@ -1,4 +1,4 @@
-# Backend Django Standard
+﻿# Backend Django Standard
 
 Django/DRF is the backend source of truth.
 
@@ -12,6 +12,81 @@ Django/DRF is the backend source of truth.
 - corsheaders
 - SQLite default for local development
 - PostgreSQL-ready configuration for staging/production
+
+## Project Structure
+
+Django projects must keep project configuration and product apps separated:
+
+- `backend/config/` is project-level Django configuration only: settings,
+  root URLs, ASGI, WSGI, CORS, DRF, JWT, database, static/media, logging, and
+  global URL includes.
+- `backend/apps/` is the product/domain layer: `core`, `users`, `audit`,
+  `admin_api`, and one app per domain entity.
+- Domain apps must never be created directly under `backend/`. Do not create
+  `backend/orders/`, `backend/providers/`, or `backend/users/`; create
+  `backend/apps/orders/`, `backend/apps/providers/`, and
+  `backend/apps/users/`.
+- `apps/core/` is shared backend infrastructure, not product-specific business
+  logic: base models, managers, base permissions, pagination, exceptions, and
+  small backend utilities.
+- `apps/users/` always owns custom user, auth serializers/views, JWT-related
+  user endpoints, and `ensure_dev_superuser`.
+- Entity apps start simple. Add `services.py` for write/domain operations and
+  `selectors.py` for complex read/query code only when the app has enough
+  logic to justify the split.
+
+Canonical shape:
+
+```text
+backend/
+|-- manage.py
+|-- requirements.txt
+|-- .env.example
+|-- .gitignore
+|-- README.md
+|-- config/
+|   |-- __init__.py
+|   |-- urls.py
+|   |-- asgi.py
+|   |-- wsgi.py
+|   `-- settings/
+|       |-- __init__.py
+|       |-- base.py
+|       |-- development.py
+|       `-- production.py
+`-- apps/
+    |-- core/
+    |   |-- __init__.py
+    |   |-- apps.py
+    |   |-- models.py
+    |   |-- permissions.py
+    |   |-- pagination.py
+    |   |-- exceptions.py
+    |   `-- utils.py
+    |-- users/
+    |   |-- __init__.py
+    |   |-- apps.py
+    |   |-- models.py
+    |   |-- serializers.py
+    |   |-- views.py
+    |   |-- urls.py
+    |   |-- admin.py
+    |   `-- management/
+    |       `-- commands/
+    |           `-- ensure_dev_superuser.py
+    `-- {entity}/
+        |-- __init__.py
+        |-- apps.py
+        |-- models.py
+        |-- serializers.py
+        |-- views.py
+        |-- urls.py
+        |-- admin.py
+        |-- permissions.py
+        |-- services.py      # add when domain writes grow
+        |-- selectors.py     # add when read/query logic grows
+        `-- tests/
+```
 
 ## Local Environment
 
@@ -143,3 +218,4 @@ Include safe local seed commands for:
 
 Seed data must be documented, local-only by default, and aligned with backend
 types and shared-core view models.
+

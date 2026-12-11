@@ -128,18 +128,18 @@ Current default values are backfilled and synced from item metadata:
 
 | Item tag | Base HP |
 |---|---:|
-| `bebida` | 6 |
-| `comida` | 10 |
-| `remedio` | 22 |
+| `bebida` | 4 |
+| `comida` | 5 |
+| `remedio` | 5 |
 
 Rarity bonus:
 
 | Rarity | Bonus HP |
 |---|---:|
 | `comum` | 0 |
-| `raro` | 4 |
-| `epico` | 10 |
-| `lendario` | 18 |
+| `raro` | 3 |
+| `epico` | 7 |
+| `lendario` | 12 |
 
 Degraded items recover `0 HP`.
 
@@ -272,7 +272,7 @@ grades such as `A`, `S` and `S+`.
 Shared visual tokens for ranks and mission grades live in:
 
 ```txt
-packages/shared-core/src/theme/progressionTheme.ts
+frontend/packages/shared-core/src/theme/progressionTheme.ts
 ```
 
 Web and mobile must consume these tokens instead of defining local rank or grade
@@ -303,13 +303,13 @@ mission objectives and rank progression.
 Core hook:
 
 ```txt
-packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts
+frontend/packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts
 ```
 
 Phase hook:
 
 ```txt
-packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts
+frontend/packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts
 ```
 
 Flow:
@@ -339,7 +339,7 @@ No separate conclusion route or screen was added.
 Core hook:
 
 ```txt
-packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts
+frontend/packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts
 ```
 
 Flow:
@@ -347,10 +347,9 @@ Flow:
 1. When the last section finishes, shared-core calls
    `adventureService.completePhase`.
 2. Django records phase completion and awards phase/boss XP once.
-3. Django awards eligible phase items and chests.
+3. Django awards eligible chests as stored chests only.
 4. Django returns:
    - score;
-   - earned items;
    - earned chests;
    - key words;
    - `hero_reward`.
@@ -358,29 +357,41 @@ Flow:
    - trophy;
    - practiced words;
    - chest;
-   - item.
+   - item only when a future backend response represents a real in-run item
+     reward, not a generic phase-completion gift.
 6. The trophy stage can show the hero reward card inline.
+
+Phase completion must not grant generic character gifts or inventory items.
+Items belong to explicit in-run moments, such as a correct word answer with a
+`reward_item_slug` or an `item_moment` interaction. A phase-completion chest is
+stored in the chest area first; the player starts an opening slot manually and
+claims the item only after the backend says the timer is ready.
+
+Chest tier odds are quality-weighted but intentionally conservative. A normal
+phase with 95-100 score has only a 4 percent legendary chance. Boss/final
+phases use a stronger table, with 10 percent legendary at 95-100. Do not make
+ordinary early phases commonly award legendary chests.
 
 ## Inventory Healing Flow
 
 Shared hook:
 
 ```txt
-packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts
+frontend/packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts
 ```
 
 Web:
 
 ```txt
-web/src/components/modals/AdventureCollectionDetailModal.tsx
-web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx
+frontend/web/src/components/modals/AdventureCollectionDetailModal.tsx
+frontend/web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx
 ```
 
 Mobile:
 
 ```txt
-mobile/src/components/modals/AdventureCollectionModals.tsx
-mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx
+frontend/mobile/src/components/modals/AdventureCollectionModals.tsx
+frontend/mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx
 ```
 
 Flow:
@@ -404,7 +415,7 @@ POST /adventure/inventory/use-by-tag/
 When a consumable item is used inside an `item_moment`, Django now applies the
 same `hp_effect` healing rule used by the inventory detail action and returns
 `hero_reward` with the response. Shared-core merges that reward into the section
-summary so web/mobile render the HP recovery without calculating it locally.
+summary so frontend/web/mobile render the HP recovery without calculating it locally.
 
 ## Implemented Files
 
@@ -431,32 +442,32 @@ Progress word catalog:
 
 Shared-core:
 
-- `packages/shared-core/src/types/adventure/index.ts`
-- `packages/shared-core/src/services/adventureService.ts`
-- `packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts`
-- `packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`
-- `packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts`
-- `packages/shared-core/src/constants/strings/pt-BR.ts`
-- `packages/shared-core/src/constants/strings/en.ts`
-- `packages/shared-core/src/constants/strings/de-DE.ts`
+- `frontend/packages/shared-core/src/types/adventure/index.ts`
+- `frontend/packages/shared-core/src/services/adventureService.ts`
+- `frontend/packages/shared-core/src/hooks/adventure/useAdventureSectionRunner.ts`
+- `frontend/packages/shared-core/src/hooks/adventure/useAdventurePhaseRunner.ts`
+- `frontend/packages/shared-core/src/hooks/adventure/useAdventureCollectionAction.ts`
+- `frontend/packages/shared-core/src/constants/strings/pt-BR.ts`
+- `frontend/packages/shared-core/src/constants/strings/en.ts`
+- `frontend/packages/shared-core/src/constants/strings/de-DE.ts`
 
 Web:
 
-- `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`
-- `web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`
-- `web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`
-- `web/src/components/modals/AdventureCollectionDetailModal.tsx`
-- `web/src/components/modals/AdventureModal.module.css`
-- `web/src/screens/ProfileScreen/**`
-- `web/src/screens/AdventureCollectionScreen/**`
+- `frontend/web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`
+- `frontend/web/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.module.css`
+- `frontend/web/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`
+- `frontend/web/src/components/modals/AdventureCollectionDetailModal.tsx`
+- `frontend/web/src/components/modals/AdventureModal.module.css`
+- `frontend/web/src/screens/ProfileScreen/**`
+- `frontend/web/src/screens/AdventureCollectionScreen/**`
 
 Mobile:
 
-- `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`
-- `mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`
-- `mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`
-- `mobile/src/components/modals/AdventureCollectionModals.tsx`
-- `mobile/src/components/modals/AdventureCollectionModals.styles.ts`
+- `frontend/mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.tsx`
+- `frontend/mobile/src/screens/AdventureChapterRunnerScreen/AdventureChapterRunnerScreen.styles.ts`
+- `frontend/mobile/src/screens/AdventureCollectionScreen/AdventureCollectionScreen.tsx`
+- `frontend/mobile/src/components/modals/AdventureCollectionModals.tsx`
+- `frontend/mobile/src/components/modals/AdventureCollectionModals.styles.ts`
 
 Docs:
 
@@ -475,15 +486,15 @@ cd backend
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py migrate adventure
 
-cd packages\shared-core
+cd frontend\frontend\packages\shared-core
 npm.cmd run typecheck
 npm.cmd run build
 
-cd web
+cd frontend\web
 npm.cmd run typecheck
 npm.cmd run build
 
-cd mobile
+cd frontend\mobile
 npm.cmd run typecheck
 ```
 
@@ -559,9 +570,9 @@ Manual QA still needs to confirm:
 ## Next Implementation Order
 
 1. Add boss-entry HP gate in Django and expose a clear response shape.
-2. Add web/mobile gate UI on phase detail/start action.
+2. Add frontend/web/mobile gate UI on phase detail/start action.
 3. Add SRS review-to-heal endpoint/rule in backend.
-4. Add web/mobile review-to-heal CTA when HP is low.
+4. Add frontend/web/mobile review-to-heal CTA when HP is low.
 5. Add explicit `hp_effect` values to ES/DE/IT item seed catalogs where product
    design wants hand-tuned balance.
 6. Add admin visibility/editing for `hp_effect` and HP events if needed.

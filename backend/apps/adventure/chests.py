@@ -2,7 +2,7 @@ import random
 
 from apps.progress.models import WordMastery
 
-from .models import AdventureItem, AdventurePhase, UserChest, UserInventoryItem
+from .models import AdventureItem, AdventurePhase, UserChest
 
 
 CHEST_UNLOCK_MINUTES = {
@@ -34,23 +34,39 @@ RARITY_DESCENDING = ["lendario", "epico", "raro", "comum"]
 WORD_GATED_RARITIES = {"raro", "epico", "lendario"}
 
 
-def score_to_chest_tier(score: int) -> str | None:
+def is_final_chest_phase(phase: AdventurePhase) -> bool:
+    return phase.is_boss or phase.number == 25
+
+
+def chest_tier_weights(phase: AdventurePhase, score: int) -> tuple[list[str], list[int]]:
+    tiers = ["comum", "raro", "epico", "lendario"]
+    if is_final_chest_phase(phase):
+        if score >= 95:
+            return tiers, [5, 40, 45, 10]
+        if score >= 90:
+            return tiers, [10, 48, 35, 7]
+        if score >= 75:
+            return tiers, [35, 45, 17, 3]
+        return tiers, [78, 20, 2, 0]
+
+    if score >= 95:
+        return tiers, [18, 58, 20, 4]
+    if score >= 90:
+        return tiers, [25, 57, 16, 2]
+    if score >= 75:
+        return tiers, [48, 42, 9, 1]
+    return tiers, [84, 15, 1, 0]
+
+
+def score_to_chest_tier(score: int, phase: AdventurePhase | None = None) -> str | None:
     if score < 60:
         return None
 
-    # Roll the chest tier probabilistically based on the score range
-    if score >= 90:
-        # Score 90-100%: 10% Comum, 50% Raro, 30% Épico, 10% Lendário
+    if phase is None:
         tiers = ["comum", "raro", "epico", "lendario"]
-        weights = [10, 50, 30, 10]
-    elif score >= 75:
-        # Score 75-89%: 40% Comum, 45% Raro, 13% Épico, 2% Lendário
-        tiers = ["comum", "raro", "epico", "lendario"]
-        weights = [40, 45, 13, 2]
+        weights = [18, 62, 19, 1] if score >= 95 else [25, 60, 15, 0]
     else:
-        # Score 60-74%: 80% Comum, 18% Raro, 2% Épico, 0% Lendário
-        tiers = ["comum", "raro", "epico", "lendario"]
-        weights = [80, 18, 2, 0]
+        tiers, weights = chest_tier_weights(phase, score)
 
     return random.choices(tiers, weights=weights, k=1)[0]
 
@@ -75,7 +91,7 @@ def phase_chest_tiers(phase: AdventurePhase, score: int) -> list[str]:
     count = phase_chest_count(phase)
     if count <= 0:
         return []
-    primary_tier = score_to_chest_tier(score)
+    primary_tier = score_to_chest_tier(score, phase)
     if not primary_tier:
         return []
     if count == 1:
@@ -118,6 +134,7 @@ def roll_chest_item(user, chest: UserChest):
     mastered_word_ids = set(
         WordMastery.objects.filter(user=user, ever_correct=True).values_list("vocabulary_word__word_id", flat=True)
     )
+
     def eligible_items(rarity):
         qs = AdventureItem.objects.filter(
             chapter=chest.chapter,

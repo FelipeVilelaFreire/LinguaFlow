@@ -54,6 +54,7 @@ For each list page define:
 - Sorts:
 - Status chips:
 - Row actions:
+- Row click detail navigation:
 - Bulk actions:
 - Empty state:
 - Error state:
@@ -99,6 +100,7 @@ Detail pages should use tabs or sections. Use real operational categories.
 - Theme/language/account controls:
 - Mobile sidebar behavior:
 - Detail page back behavior:
+- Sidebar groups and icon choices:
 
 ## Audit And Safety
 

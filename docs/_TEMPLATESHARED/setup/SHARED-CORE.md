@@ -22,8 +22,11 @@ Shared-core is the contract and product logic layer for frontends.
 - password policy constants and structured validators;
 - auth form hooks/view models including confirm-password status;
 - create/edit/detail view models for primary entities.
+- notification DTOs, text resolution, services, unread badge hooks, screen
+  hooks, and toast queues when notifications exist.
 - shell contracts/view models for auth, onboarding, modes, and admin when
   those shells exist.
+- reusable card/list/detail/filter contracts for web and mobile render surfaces.
 
 ## Does Not Own
 
@@ -67,6 +70,7 @@ Each complex screen should have a shared-core view model/hook:
 - admin detail pages;
 - guided onboarding;
 - primary entity create/edit/detail;
+- notifications list/bell/toast;
 - persona/mode switching.
 
 View models may use seed data until API endpoints exist.
@@ -86,6 +90,22 @@ When the product has multiple modes for one account, shared-core owns:
 
 Web/mobile provide platform storage and render mode switchers/transitions.
 Backend remains authoritative for whether a user can enter a mode.
+
+## Notifications
+
+When the product has notifications, shared-core owns the full client contract:
+
+- `NotificationType` and `NotificationCategory` matching backend choices;
+- API DTOs for list, unread count, mark-read, and action responses;
+- `notificationsService` using the shared HTTP client;
+- `resolveNotificationText(notification)` using `STRINGS.notifications.*`;
+- `useNotificationBell` with disabled polling when logged out;
+- `useNotificationsScreen` for tabs, read/unread grouping, optimistic
+  mark-read, and action responses;
+- `useNewNotificationsToast` for web/desktop toast queues when useful.
+
+Web/mobile/admin render notification UI only. They do not invent notification
+types, transform backend DTOs locally, or decide product action results.
 
 ## Create/Edit/Detail Parity
 
@@ -136,3 +156,25 @@ admin:
 
 Screens must not duplicate password regexes or local rule arrays. Backend
 serializers must enforce the same policy.
+
+## Reference Examples
+
+Use `frontend-application/examples/shared-core/` as the default shape for new
+features:
+
+- `entityTypes.example.ts`;
+- `entityMappers.example.ts`;
+- `entityService.example.ts`;
+- `entityValidation.example.ts`;
+- `entityRoutes.example.ts`;
+- `entityStrings.example.ts`;
+- `useEntityList.example.ts`;
+- `useEntityDetail.example.ts`.
+
+Use the auth, onboarding, permission, and transition examples in the same folder
+for access flows. Web and mobile should consume those view models instead of
+recreating labels, permission checks, transition copy, or modal state locally.
+
+Every primary feature should have the same chain: DTO type, app model, mapper,
+service, route helpers, strings, validation when applicable, and hooks/view
+models consumed by web and mobile.

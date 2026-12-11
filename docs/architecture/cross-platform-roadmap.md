@@ -2,19 +2,25 @@
 
 Checkpoint date: 2026-05-17
 
-This document records the current checkpoint for the local shared web/mobile/admin architecture.
+This document records the current checkpoint for the local shared frontend architecture.
 
 ## Current State
 
 The project currently has:
 
 - `backend/`: Django + DRF, already split by domain apps.
-- `frontend-web/`: Vite + React 18 + Tailwind CSS.
-- `admin/`: separate admin frontend.
+- `frontend/`: active client workspace.
+- `frontend/packages/shared-core/`: shared client brain.
+- `frontend/web/`: Next.js render-only learner app.
+- `frontend/mobile/`: Expo render-only learner app.
+- `frontend/admin/`: separate config-driven React admin.
+- `frontend-web/`: legacy Vite + React reference kept only for migration QA.
 - `docs/`: product, content, design, architecture and feature docs.
 - `docs/architecture/`: target architecture docs for this project.
 
-The backend is close to the target architecture. The frontend is not: it still keeps types, services, hooks, strings and render logic inside `frontend-web`.
+The backend remains the source of truth. The active frontend apps now live under
+`frontend/`; the old `frontend-web/` folder is no longer the target product
+surface.
 
 ## Target Architecture
 
@@ -22,64 +28,55 @@ The target is to move toward this repository shape:
 
 ```txt
 backend/                source of truth
-packages/shared-core/   shared brain: types, services, hooks, strings, tokens
-frontend-web/           current web app, later render-only consumer
-mobile/                 Expo app, render-only consumer
-admin/                  admin app
+frontend/packages/shared-core/   shared brain: types, services, hooks, strings, tokens
+frontend/mobile/                 Expo app, render-only consumer
+frontend/admin/                  admin app
+frontend/web/                    Next.js app, render-only consumer
+frontend-web/                    legacy reference only
 docs/                   canonical decisions and audits
 ```
 
-Important adaptation: this project will not immediately replace `frontend-web` with Next.js. The safer first step is to keep the current Vite app and extract shared logic into `packages/shared-core`.
+Important adaptation: `frontend-web/` remains available while manual QA checks
+parity, but no new product architecture should be added there.
 
-## Future Folder Consolidation
+## Folder Consolidation
 
-After parity is complete and `frontend-web/` has been removed, consider one
-structural cleanup: consolidate the client-side projects under a single
-`frontend/` folder.
-
-Potential future shape:
+The client-side projects have been consolidated under a single `frontend/`
+folder:
 
 ```txt
 backend/
 frontend/
-  shared-core/
+  frontend/packages/shared-core/
   web/
   mobile/
   admin/
+frontend-web/
 docs/
 bats/
 ```
 
 This is cleaner for new templates and future projects because it separates the
 Django source of truth from all client consumers. It also makes it clear that
-`frontend/shared-core` is the shared client brain while `backend/` remains the
+`frontend/packages/shared-core` is the shared client brain while `backend/` remains the
 authoritative source of business rules, persistence, permissions, rewards and
 content integrity.
 
-Do not do this during the active parity migration. The current repo has many
-path-sensitive references in package file links, TypeScript aliases, Next config,
-BAT automation, package locks and architecture docs. Moving folders now would
-add migration risk without improving product parity. Revisit only after:
-
-- `frontend-web/` is deleted;
-- `web/`, `mobile/` and `admin/` builds are stable;
-- package locks can be regenerated intentionally;
-- docs and BATs can be updated in one focused structural pass.
-
 ## Checkpoint Decision
 
-We are preserving the current working product before starting the broad refactor.
+We are preserving the current working product while finishing parity.
 
 From this point forward:
 
-- New cross-platform domain contracts should start in `packages/shared-core`.
-- Existing web code should be migrated gradually, not rewritten all at once.
-- Mobile should be created only after the first Adventure contracts/services are in shared-core.
+- New cross-platform domain contracts should start in `frontend/packages/shared-core`.
+- Active web work belongs in `frontend/web/`, not `frontend-web/`.
+- Mobile work belongs in `frontend/mobile/`.
+- Admin work belongs in `frontend/admin/`.
 - Generated TTS audio, Piper models and local tool binaries must not be committed. They are local/dev artifacts and should be recreated by setup scripts when needed.
 
 ## Tailwind Status
 
-The current `frontend-web` does use Tailwind:
+The legacy `frontend-web` does use Tailwind:
 
 - `frontend-web/tailwind.config.js` exists.
 - `frontend-web/package.json` includes `tailwindcss`, `postcss` and `autoprefixer`.
@@ -93,14 +90,14 @@ The target architecture says web should use CSS Modules + design tokens, not Tai
 
 - Add this checkpoint document.
 - Add generated TTS/media/tool folders to `.gitignore`.
-- Scaffold `packages/shared-core` with the first domain contracts.
+- Scaffold `frontend/packages/shared-core` with the first domain contracts.
 - Stage the current work in Git after excluding local generated artifacts.
 
 ### Phase 2 - Shared-Core Foundation
 
-- Move stable API types into `packages/shared-core/src/types`.
-- Move API client abstraction into `packages/shared-core/src/lib`.
-- Move adventure service contracts into `packages/shared-core/src/services`.
+- Move stable API types into `frontend/packages/shared-core/src/types`.
+- Move API client abstraction into `frontend/packages/shared-core/src/lib`.
+- Move adventure service contracts into `frontend/packages/shared-core/src/services`.
 - Add shared strings/tokens only after the service/type layer is stable.
 
 ### Phase 3 - Web Consumes Shared-Core
@@ -111,7 +108,7 @@ The target architecture says web should use CSS Modules + design tokens, not Tai
 
 ### Phase 4 - Mobile MVP
 
-- Create `mobile/` with Expo.
+- Create `frontend/mobile/` with Expo.
 - Register storage and API adapters at boot.
 - Build the first Adventure MVP: map, phase runner, section completion and inventory basics.
 

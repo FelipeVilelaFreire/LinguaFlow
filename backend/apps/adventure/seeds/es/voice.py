@@ -135,15 +135,15 @@ def hydrate_section_content(content):
             step["speech_rate"] = PACE_SPEECH_RATE[step["pace"]]
 
     for beat in hydrated.get("beats", []):
-        if beat.get("kind") == "npc":
+        if beat.get("npc"):
             hydrate_step(beat)
 
     for step in hydrated.get("steps", []):
-        if step.get("kind") == "npc_speak":
+        if step.get("npc"):
             hydrate_step(step)
 
     for step in hydrated.get("exercises", []):
-        if step.get("kind") == "npc_speak":
+        if step.get("npc"):
             hydrate_step(step)
 
     return hydrated

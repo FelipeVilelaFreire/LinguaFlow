@@ -10,9 +10,9 @@ from .chests import CHEST_OPENING_SLOTS, CHEST_UNLOCK_MINUTES, roll_chest_item, 
 from .flags import set_adventure_flag
 from .grading import grade_for_score, phase_xp_for_grade
 from .hero import award_hero_xp
-from .models import AdventureItem, AdventurePhase, AdventurePhaseCompletion, AdventureProgress, UserChest
+from .models import AdventurePhase, AdventurePhaseCompletion, AdventureProgress, UserChest
 from .models import HeroXPEvent
-from .rewards import award_inventory_item, award_skill_xp, serialize_earned_item, user_has_mastered_word
+from .rewards import award_inventory_item, award_skill_xp
 
 
 def validated_phase_score(payload) -> int:
@@ -76,25 +76,8 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
         progress.completed_at = timezone.now()
         progress.save(update_fields=["reward_unlocked", "completed_at"])
 
-    earned_items = []
-    for item in AdventureItem.objects.filter(source_phase=phase).order_by("order"):
-        if not user_has_mastered_word(user, item.word_id):
-            continue
-        _, created, reactivated = award_inventory_item(user, item)
-        if created or reactivated:
-            award_skill_xp(user, item, bonus=10)
-            _, xp_event, xp_reward = award_hero_xp(
-                user,
-                amount=15,
-                reason=HeroXPEvent.REASON_ITEM_EARNED,
-                source_key=f"item:{item.id}",
-            )
-            if xp_event:
-                hero_xp_events.append(xp_event)
-                hero_reward = merge_hero_reward(hero_reward, xp_reward)
-            earned_items.append(serialize_earned_item(item))
-
     earned_chests = sync_phase_chests(user, phase, score)
+    visible_earned_chests = [chest for chest in earned_chests if chest.status == UserChest.STATUS_STORED]
 
     set_adventure_flag(user, f"phase_{phase.id}_completed", value=str(score))
     if score >= 95:
@@ -117,10 +100,10 @@ def complete_adventure_phase(user, phase: AdventurePhase, payload) -> dict:
         "phase_grade": phase_grade,
         "phase": phase,
         "progress": progress,
-        "earned_item": earned_items[0] if earned_items else None,
-        "earned_items": earned_items,
-        "earned_chest": earned_chests[0] if earned_chests else None,
-        "earned_chests": earned_chests,
+        "earned_item": None,
+        "earned_items": [],
+        "earned_chest": visible_earned_chests[0] if visible_earned_chests else None,
+        "earned_chests": visible_earned_chests,
         "hero_xp_awarded": sum(event.amount for event in hero_xp_events),
         "hero_reward": hero_reward,
         "streak": activity["streak"],

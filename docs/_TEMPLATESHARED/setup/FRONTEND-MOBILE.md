@@ -13,6 +13,12 @@ Use Expo for mobile.
 - Content-heavy overlays use the BottomModal pattern.
 - Calm design and product polish follow `PRODUCT-POLISH-PATTERNS.md`.
 - Base shells follow `COMPONENT-SHELL-BLUEPRINTS.md`.
+- Feature screens should start from
+  `frontend-application/examples/mobile/` and shared behavior from
+  `frontend-application/examples/shared-core/`.
+- Auth, onboarding, transition, and warning/confirm screens should start from
+  `AuthGateScreen.example.tsx`, `OnboardingFlowScreen.example.tsx`,
+  `TransitionScreen.example.tsx`, and `WarningDialog.example.tsx`.
 
 ## Required Mobile Experience
 
@@ -25,6 +31,8 @@ Mobile must include:
 - profile;
 - primary list/detail flow;
 - settings with language/theme controls.
+- reusable cards, loading states, empty/error states, and BottomModal from the
+  frontend-application reference examples.
 
 When matching features exist, mobile should also generate:
 

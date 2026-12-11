@@ -2,7 +2,7 @@
 
 This folder is the canonical reference for how LinguaFlow works.
 
-Use these docs before changing backend rules, shared-core contracts, web/mobile
+Use these docs before changing backend rules, shared-core contracts, frontend/web/mobile
 renderers, admin surfaces, adventure content or progression systems.
 
 ## Product Contracts

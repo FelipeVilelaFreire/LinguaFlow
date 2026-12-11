@@ -74,6 +74,13 @@ SECTIONS = [
                     "line": "Y en el camino — piedras. Cuidado con los pies.",
                 },
                 {
+                    "kind": "npc_speak",
+                    "npc": "Don Miguel",
+                    "line": "Si preguntas el camino a un desconocido, empieza con disculpe. No entres gritando.",
+                    "translation": "Se perguntar o caminho a um desconhecido, comece com 'disculpe'.",
+                    "pace": "slow",
+                },
+                {
                     "kind": "scene",
                     "text": "🪨 Caminho cheio de pedras brancas. Você olhou pra baixo — algumas lisas, algumas pontiagudas.",
                 },
@@ -145,6 +152,22 @@ SECTIONS = [
                     "word_id": "es_sed", "target": "tengo sed", "native": "tenho sede",
                     "npc_reaction": "Sed. E o río vai resolver isso.",
                 },
+                {
+                    "kind": "multiple_choice",
+                    "npc": "Don Miguel",
+                    "question": "Voce vai perguntar o caminho para um homem que nao conhece. Qual abertura e mais segura?",
+                    "options": [
+                        {"id": "a", "text": "Disculpe."},
+                        {"id": "b", "text": "Fuego!"},
+                        {"id": "c", "text": "Tengo hambre."},
+                        {"id": "d", "text": "Tres."},
+                    ],
+                    "correct": "a",
+                    "word_id": "es_disculpe",
+                    "target": "disculpe",
+                    "native": "com licenca / desculpe",
+                    "npc_reaction": "Disculpe. Isso abre a porta direito antes de pedir ajuda.",
+                },
             ],
         },
     },
@@ -210,7 +233,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_buenos_dias", "target": "buenos días", "native": "bom dia",
-                    "npc_reaction": "Buenos días. O trabalhador levantou dois dedos — reconheceu.",
+                    "npc_reaction": "Buenos días. Viu? Ele reconheceu.",
                 },
                 {
                     "kind": "narrative",
@@ -318,7 +341,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "'Hay' — eso es lo que usas cuando algo está aquí. 'Hay árboles.'",
+                    "line": "Hay es para decir que algo existe aqui. Hay arboles: hay arboles.",
                     "translation": "'Hay' — isso você usa quando algo está aqui. 'Há árvores.'",
                 },
                 {
@@ -330,7 +353,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y si algo no está — 'no hay'. Simple. 'No hay pan aquí en el campo.'",
+                    "line": "Y si no existe, dices no hay. Simple: no hay pan aqui en el campo.",
                     "translation": "E se algo não está — 'não tem'. Simples. 'Não tem pão aqui no campo.'",
                 },
                 {
@@ -450,7 +473,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Antes de que llegue, practicamos rápido. Mira alrededor y responde.",
+                    "line": "Antes de que llegue, practicamos rapido. Mira alrededor y responde.",
                     "translation": "Antes dele chegar — vamos praticar rápido. Olha ao redor e responde.",
                     "pace": "urgent",
                 },
@@ -545,7 +568,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_me_llamo", "target": "me llamo", "native": "meu nome é",
-                    "npc_reaction": "Ernesto oyó, asintió despacio. No dijo nada más por un largo segundo.",
+                    "npc_reaction": "Ernesto ouviu. Agora fica quieto — ele vai pensar antes de falar.",
                 },
             ],
         },
@@ -806,7 +829,7 @@ SECTIONS = [
                         {"id": "d", "text": "Tengo hambre"},
                     ],
                     "correct": "a",
-                    "npc_reaction": "Don Miguel sorriu. 'Solo. Bien hecho, forastero.'",
+                    "npc_reaction": "Solo. Bien hecho, forastero.",
                     "gated": True,
                 },
                 {

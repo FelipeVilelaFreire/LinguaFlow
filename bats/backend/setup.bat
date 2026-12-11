@@ -3,7 +3,7 @@ REM ============================================================================
 REM  Talkly Backend - Setup Interativo
 REM
 REM  Sempre roda migrations. Depois voce escolhe qual seed rodar:
-REM  1 = ES, 2 = IT, 3 = DE, 4 = tudo.
+REM  1 = ES, 2 = IT, 3 = DE, 4 = ES+IT, 5 = ES+DE, 6 = IT+DE, 7 = tudo.
 REM  Antes de rodar seeds, valida a estrutura/conteudo da Adventure.
 REM ============================================================================
 
@@ -17,14 +17,20 @@ echo Escolha o seed:
 echo   1 - ES
 echo   2 - IT
 echo   3 - DE
-echo   4 - Tudo
+echo   4 - ES + IT
+echo   5 - ES + DE
+echo   6 - IT + DE
+echo   7 - Tudo
 echo.
-set /p CHOICE="Digite 1, 2, 3 ou 4: "
+set /p CHOICE="Digite uma opcao de 1 a 7: "
 
 if "%CHOICE%"=="1" goto valid_choice
 if "%CHOICE%"=="2" goto valid_choice
 if "%CHOICE%"=="3" goto valid_choice
 if "%CHOICE%"=="4" goto valid_choice
+if "%CHOICE%"=="5" goto valid_choice
+if "%CHOICE%"=="6" goto valid_choice
+if "%CHOICE%"=="7" goto valid_choice
 
 echo.
 echo ERRO: escolha invalida.
@@ -98,7 +104,10 @@ python manage.py seed_languages 2>nul
 if "%CHOICE%"=="1" goto seed_es
 if "%CHOICE%"=="2" goto seed_it
 if "%CHOICE%"=="3" goto seed_de
-if "%CHOICE%"=="4" goto seed_all
+if "%CHOICE%"=="4" goto seed_es_it
+if "%CHOICE%"=="5" goto seed_es_de
+if "%CHOICE%"=="6" goto seed_it_de
+if "%CHOICE%"=="7" goto seed_all
 
 :seed_es
 call :run_es
@@ -111,6 +120,27 @@ if %errorlevel% neq 0 goto fail
 goto done
 
 :seed_de
+call :run_de
+if %errorlevel% neq 0 goto fail
+goto done
+
+:seed_es_it
+call :run_es
+if %errorlevel% neq 0 goto fail
+call :run_it
+if %errorlevel% neq 0 goto fail
+goto done
+
+:seed_es_de
+call :run_es
+if %errorlevel% neq 0 goto fail
+call :run_de
+if %errorlevel% neq 0 goto fail
+goto done
+
+:seed_it_de
+call :run_it
+if %errorlevel% neq 0 goto fail
 call :run_de
 if %errorlevel% neq 0 goto fail
 goto done

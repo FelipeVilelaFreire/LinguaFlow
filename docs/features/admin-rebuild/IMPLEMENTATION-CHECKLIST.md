@@ -15,8 +15,8 @@ Status: planning only. Do not execute until user approves.
 
 - [ ] Run `git status --short`.
 - [ ] Record current admin files before replacement.
-- [ ] Run `cd admin && npm run build`.
-- [ ] Confirm `packages/shared-core` builds if strings were changed.
+- [ ] Run `cd frontend\admin && npm run build`.
+- [ ] Confirm `frontend/packages/shared-core` builds if strings were changed.
 - [ ] Do not delete current admin files before the new shell compiles.
 
 ## Gate 2 - Strings And Tokens
@@ -175,9 +175,9 @@ Only after replacement pages compile:
 
 ## Gate 14 - Validation
 
-- [ ] `cd packages\shared-core && npm run typecheck`
-- [ ] `cd packages\shared-core && npm run build`
-- [ ] `cd admin && npm run build`
+- [ ] `cd frontend\frontend\packages\shared-core && npm run typecheck`
+- [ ] `cd frontend\frontend\packages\shared-core && npm run build`
+- [ ] `cd frontend\admin && npm run build`
 - [ ] Static check for visible hardcoded admin copy.
 - [ ] Static check for fixed colors outside token files.
 - [ ] Manual review of:

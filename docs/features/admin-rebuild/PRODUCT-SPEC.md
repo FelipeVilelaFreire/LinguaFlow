@@ -13,7 +13,7 @@ organization.
 
 ## Non-Goals
 
-- Do not restart `backend/`, `packages/shared-core/`, `web/` or `mobile/`.
+- Do not restart `backend/`, `frontend/packages/shared-core/`, `frontend/web/` or `frontend/mobile/`.
 - Do not replace Django business rules with admin frontend logic.
 - Do not invent fake backend writes or billing rules.
 - Do not build generic admin modules such as random `settings` pages unless
@@ -79,12 +79,12 @@ What is wrong structurally:
 
 Preserve these as useful contracts or references:
 
-- `admin/package.json`, Vite config, TypeScript config and app entry wiring.
+- `frontend/admin/package.json`, Vite config, TypeScript config and app entry wiring.
 - JWT token names if no better migration is required.
-- `admin/src/admin/ini/config/endpoints.ts`, expanded as needed.
-- `admin/src/admin/shared/services/api.ts`, but split into an admin API client
+- `frontend/admin/src/admin/ini/config/endpoints.ts`, expanded as needed.
+- `frontend/admin/src/admin/shared/services/api.ts`, but split into an admin API client
   and domain-specific methods/controllers.
-- `admin/src/types/admin.ts`, but reorganize into module DTO files when the
+- `frontend/admin/src/types/admin.ts`, but reorganize into module DTO files when the
   rebuild starts.
 - Existing backend read endpoints:
   - `GET /api/admin-dashboard/summary/`
@@ -101,13 +101,13 @@ Preserve these as useful contracts or references:
 
 Rebuild these areas:
 
-- `admin/src/admin/AdminApp.tsx`
-- `admin/src/admin/apps/**`
-- `admin/src/admin/shared/components/**`
-- `admin/src/admin/shared/layout/**`
-- `admin/src/admin/shared/hooks/**`
-- `admin/src/admin/shared/services/**`
-- `admin/src/styles/**`
+- `frontend/admin/src/admin/AdminApp.tsx`
+- `frontend/admin/src/admin/apps/**`
+- `frontend/admin/src/admin/shared/components/**`
+- `frontend/admin/src/admin/shared/layout/**`
+- `frontend/admin/src/admin/shared/hooks/**`
+- `frontend/admin/src/admin/shared/services/**`
+- `frontend/admin/src/styles/**`
 
 Target experience:
 
@@ -323,5 +323,5 @@ Purpose: inspect backend app map, endpoint maturity and admin operational risk.
 - Backend remains authoritative for permissions and data truth.
 - Dashboard and module pages work with current read endpoints.
 - Missing write capabilities are presented as planned gaps, not fake controls.
-- `cd admin && npm run build` passes.
+- `cd frontend\admin && npm run build` passes.
 - Shared-core typecheck/build pass after string edits.

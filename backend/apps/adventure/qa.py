@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .chests import CHEST_DROP_RATES, CHEST_OPENING_SLOTS, CHEST_TIER_RANK, CHEST_UNLOCK_MINUTES
+from .chests import CHEST_DROP_RATES, CHEST_OPENING_SLOTS, CHEST_TIER_RANK, CHEST_UNLOCK_MINUTES, chest_tier_weights
 
 
 SUPPORTED_LANGUAGES = {
@@ -296,6 +296,10 @@ def _build_catalog_summary(catalog: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def _build_chest_rules() -> dict[str, Any]:
+    def tier_weight_payload(*, is_boss: bool, phase_number: int, score: int) -> dict[str, int]:
+        phase = type("PhaseStub", (), {"is_boss": is_boss, "number": phase_number})()
+        return dict(zip(*chest_tier_weights(phase, score)))
+
     tiers = []
     for tier, rank in sorted(CHEST_TIER_RANK.items(), key=lambda item: item[1]):
         tiers.append({
@@ -306,5 +310,11 @@ def _build_chest_rules() -> dict[str, Any]:
         })
     return {
         "opening_slots": CHEST_OPENING_SLOTS,
+        "tier_weights": {
+            "normal_perfect": tier_weight_payload(is_boss=False, phase_number=1, score=100),
+            "normal_high": tier_weight_payload(is_boss=False, phase_number=1, score=90),
+            "final_perfect": tier_weight_payload(is_boss=True, phase_number=25, score=100),
+            "final_high": tier_weight_payload(is_boss=True, phase_number=25, score=90),
+        },
         "tiers": tiers,
     }

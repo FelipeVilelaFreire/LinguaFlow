@@ -24,24 +24,24 @@ horizontal no topo no desktop e inferior no mobile.
 
 Web Header:
 
-- `web/src/components/layout/Header/Header.tsx`
-- `web/src/components/layout/Header/Header.module.css`
+- `frontend/web/src/components/layout/Header/Header.tsx`
+- `frontend/web/src/components/layout/Header/Header.module.css`
 
 Web BottomTabBar:
 
-- `web/src/components/layout/BottomTabBar/BottomTabBar.tsx`
-- `web/src/components/layout/BottomTabBar/BottomTabBar.module.css`
+- `frontend/web/src/components/layout/BottomTabBar/BottomTabBar.tsx`
+- `frontend/web/src/components/layout/BottomTabBar/BottomTabBar.module.css`
 
 Mobile tabs:
 
-- `mobile/app/(tabs)/_layout.tsx`
-- `mobile/app/manage-instructor/modo-instrutor/(tabs)/_layout.tsx`
-- `mobile/app/manage-provider/gestao/[id]/(tabs)/_layout.tsx`
+- `frontend/mobile/app/(tabs)/_layout.tsx`
+- `frontend/mobile/app/manage-instructor/modo-instrutor/(tabs)/_layout.tsx`
+- `frontend/mobile/app/manage-provider/gestao/[id]/(tabs)/_layout.tsx`
 
 Mobile identity header:
 
-- `mobile/src/components/layout/Header/Header.tsx`
-- `mobile/src/components/layout/Header/Header.styles.ts`
+- `frontend/mobile/src/components/layout/Header/Header.tsx`
+- `frontend/mobile/src/components/layout/Header/Header.styles.ts`
 
 ## Sistema de Modos
 

@@ -88,6 +88,29 @@ terminou fase com bau
 -> item e sorteado/entregue
 ```
 
+## Chance de Tier do Bau
+
+Score alto melhora a chance, mas bau lendario deve continuar raro. Fase normal
+perfeita nao deve parecer jackpot comum.
+
+Fases normais:
+
+| Score | Comum | Raro | Epico | Lendario |
+| --- | ---: | ---: | ---: | ---: |
+| 95-100 | 18% | 58% | 20% | 4% |
+| 90-94 | 25% | 57% | 16% | 2% |
+| 75-89 | 48% | 42% | 9% | 1% |
+| 60-74 | 84% | 15% | 1% | 0% |
+
+Fase final ou boss:
+
+| Score | Comum | Raro | Epico | Lendario |
+| --- | ---: | ---: | ---: | ---: |
+| 95-100 | 5% | 40% | 45% | 10% |
+| 90-94 | 10% | 48% | 35% | 7% |
+| 75-89 | 35% | 45% | 17% | 3% |
+| 60-74 | 78% | 20% | 2% | 0% |
+
 Modelo sugerido:
 
 ```txt

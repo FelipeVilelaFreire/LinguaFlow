@@ -4,7 +4,7 @@ LinguaFlow now has two admin surfaces.
 
 Strategic decision: the React admin is the only surface approved for aggressive
 TemplateShared-style rebuilding. Do not use the admin rebuild as permission to
-restart `backend/`, `packages/shared-core/`, `web/` or `mobile/`.
+restart `backend/`, `frontend/packages/shared-core/`, `frontend/web/` or `frontend/mobile/`.
 
 ## 1. Django Admin
 
@@ -35,7 +35,7 @@ backend/apps/progress/admin.py
 Folder:
 
 ```txt
-admin/
+frontend/admin/
 ```
 
 URL:
@@ -92,8 +92,8 @@ React Admin is best for product-facing operations: metrics, monitoring, support,
 
 The React admin follows `docs/ADMIN-SPEC.md`.
 
-- `admin/src/admin/apps/**` owns config-driven modules.
-- `admin/src/admin/shared/**` owns reusable admin render helpers.
+- `frontend/admin/src/admin/apps/**` owns config-driven modules.
+- `frontend/admin/src/admin/shared/**` owns reusable admin render helpers.
 - Visible labels come from `STRINGS.admin.*`.
 - Backend admin APIs remain staff-only and must enforce permissions.
 - Financial views are projection/planning surfaces until backend billing models

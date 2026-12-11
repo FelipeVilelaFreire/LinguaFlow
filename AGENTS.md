@@ -11,7 +11,7 @@ Follow this repository's canonical architecture docs. Do not invent a new archit
 Do not restart LinguaFlow from a generic scaffold.
 
 The project already has product-specific domain value in `backend/`,
-`packages/shared-core/`, seeded adventure content, language-specific tokens,
+`frontend/packages/shared-core/`, seeded adventure content, language-specific tokens,
 inventory/chest rules, character/NPC data, SRS/progress rules and copied legacy
 assets. These are project assets, not disposable scaffold output.
 
@@ -23,10 +23,10 @@ LinguaFlow domain logic.
 The approved direction is hybrid:
 
 - preserve `backend/` as the source of truth;
-- preserve and strengthen `packages/shared-core/` as the cross-platform brain;
-- rebuild or heavily upgrade `admin/` using the TemplateShared admin/spec
+- preserve and strengthen `frontend/packages/shared-core/` as the cross-platform brain;
+- rebuild or heavily upgrade `frontend/admin/` using the TemplateShared admin/spec
   standard;
-- improve `web/` and `mobile/` only through audited parity slices, not a full
+- improve `frontend/web/` and `frontend/mobile/` only through audited parity slices, not a full
   restart;
 - keep `frontend-web/` as legacy reference until manual QA accepts parity;
 - document every broad product/admin decision before implementation.
@@ -34,10 +34,10 @@ The approved direction is hybrid:
 The target is:
 
 - `backend/` is the source of truth.
-- `packages/shared-core/` is the single brain.
-- `web/` is render-only Next.js.
-- `mobile/` is render-only Expo.
-- `admin/` is the separate config-driven admin app.
+- `frontend/packages/shared-core/` is the single brain.
+- `frontend/web/` is render-only Next.js.
+- `frontend/mobile/` is render-only Expo.
+- `frontend/admin/` is the separate config-driven admin app.
 - `frontend-web/` is legacy reference only.
 
 ## Architecture Contract
@@ -55,7 +55,7 @@ web/mobile  = RENDER ONLY
   Own platform JSX/TSX, styling and platform UX only. No domain rules. No direct fetch.
 
 admin       = CONFIG DRIVEN
-  Owns admin render/config under admin/src/admin/**. Labels come from STRINGS.admin.*.
+  Owns admin render/config under frontend/admin/src/admin/**. Labels come from STRINGS.admin.*.
 ```
 
 BFF rule:
@@ -68,7 +68,7 @@ Render-only rule:
 
 - Platform components may branch for layout, animation, native alerts, routing and local UI-only state.
 - Platform components must not decide progression, rewards, correctness, permissions, pricing, item logic, SRS logic or content rules.
-- If web and mobile need the same behavior, put it in `packages/shared-core/src/hooks/**` or `packages/shared-core/src/services/**`.
+- If web and mobile need the same behavior, put it in `frontend/packages/shared-core/src/hooks/**` or `frontend/packages/shared-core/src/services/**`.
 
 ## Before Editing
 
@@ -91,15 +91,15 @@ Before editing Adventure seeds, read
 |---|---|
 | Business rules, authz, persistence, seeds | `backend/apps/**` |
 | Adventure seed architecture | `docs/architecture/adventure-seeds.md` |
-| Domain types | `packages/shared-core/src/types/**` |
-| API services | `packages/shared-core/src/services/**` |
-| Cross-platform state/flow/form logic | `packages/shared-core/src/hooks/**` |
-| Validation/mappers/formatters shared by platforms | `packages/shared-core/src/**` |
-| Strings | `packages/shared-core/src/constants/strings/**` |
-| Tokens | `packages/shared-core/src/theme/**` and mirrored in `web/src/theme/globals.css` |
-| Web render | `web/app/**`, `web/src/screens/**`, `web/src/components/**` |
-| Mobile render | `mobile/app/**`, `mobile/src/screens/**`, `mobile/src/components/**` |
-| Admin render/config | `admin/src/admin/**` |
+| Domain types | `frontend/packages/shared-core/src/types/**` |
+| API services | `frontend/packages/shared-core/src/services/**` |
+| Cross-platform state/flow/form logic | `frontend/packages/shared-core/src/hooks/**` |
+| Validation/mappers/formatters shared by platforms | `frontend/packages/shared-core/src/**` |
+| Strings | `frontend/packages/shared-core/src/constants/strings/**` |
+| Tokens | `frontend/packages/shared-core/src/theme/**` and mirrored in `frontend/web/src/theme/globals.css` |
+| Web render | `frontend/web/app/**`, `frontend/web/src/screens/**`, `frontend/web/src/components/**` |
+| Mobile render | `frontend/mobile/app/**`, `frontend/mobile/src/screens/**`, `frontend/mobile/src/components/**` |
+| Admin render/config | `frontend/admin/src/admin/**` |
 | Legacy reference | `frontend-web/**` |
 
 ## Responsive Shell Contract
@@ -119,27 +119,27 @@ Rules:
 - Do not remove the desktop sidebar/menu from top-level learner routes.
 - Do not make profile, history, study, vocabulary, home or adventure entry/list surfaces immersive on desktop.
 - If a route needs `immersive-mobile` or `immersive-all`, document the route and reason in `docs/PARITY-AUDIT-EXECUTION.md`.
-- Prefer central shell metadata in `web/src/components/layout/AppBoot/**` or the matching mobile route wrapper instead of per-screen shell hacks.
+- Prefer central shell metadata in `frontend/web/src/components/layout/AppBoot/**` or the matching mobile route wrapper instead of per-screen shell hacks.
 
 ## Do Not
 
 - Do not add new architecture to `frontend-web/`.
-- Do not duplicate services, hooks or types between `web/` and `mobile/`.
+- Do not duplicate services, hooks or types between `frontend/web/` and `frontend/mobile/`.
 - Do not fetch directly from components.
 - Do not put domain state machines, reward logic, gates, validation, permissions, pricing or SRS logic inside render components.
 - Do not use Next.js BFF/API routes to bypass or replace Django rules.
 - Do not hardcode visible UI text.
 - Do not create local label maps for visible copy.
 - Do not put visible text inside configs, constants, JSX, CSS pseudo-content, alerts, placeholders, aria labels, table columns, buttons, empty states or errors unless it comes from `STRINGS.*`.
-- Do not use Tailwind in `web/`.
-- Do not use NativeWind/styled-components in `mobile/`.
-- Do not put admin routes inside `web/`; admin belongs in `admin/`.
-- Do not use Tailwind in `admin/`; use `--admin-*` variables.
+- Do not use Tailwind in `frontend/web/`.
+- Do not use NativeWind/styled-components in `frontend/mobile/`.
+- Do not put admin routes inside `frontend/web/`; admin belongs in `frontend/admin/`.
+- Do not use Tailwind in `frontend/admin/`; use `--admin-*` variables.
 - Do not delete `frontend-web/` until the audit says manual QA passed.
 
 ## String Contract
 
-All visible UI text must live in `packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`.
+All visible UI text must live in `frontend/packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`.
 
 Use these namespaces:
 
@@ -163,7 +163,7 @@ Rules:
 After shared-core changes:
 
 ```bat
-cd packages\shared-core
+cd frontend\frontend\packages\shared-core
 npm run typecheck
 npm run build
 ```
@@ -171,7 +171,7 @@ npm run build
 After web changes:
 
 ```bat
-cd web
+cd frontend\web
 npm run typecheck
 npm run build
 ```
@@ -179,14 +179,14 @@ npm run build
 After mobile changes:
 
 ```bat
-cd mobile
+cd frontend\mobile
 npm run typecheck
 ```
 
 After admin changes:
 
 ```bat
-cd admin
+cd frontend\admin
 npm run build
 ```
 

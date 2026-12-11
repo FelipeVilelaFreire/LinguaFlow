@@ -23,4 +23,18 @@ def _decode_once(value: str) -> str:
 
 
 def _mojibake_score(value: str) -> int:
-    return sum(value.count(marker) for marker in ("Ã", "Â", "â", "Å", "ƒ", "�"))
+    return sum(
+        value.count(marker)
+        for marker in (
+            "Ãƒ",
+            "Ã‚",
+            "Ã¢",
+            "Ã…",
+            "Æ’",
+            "ï¿½",
+            "ðŸ",
+            "âœ",
+            "âš",
+            "â€",
+        )
+    )

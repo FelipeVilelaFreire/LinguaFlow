@@ -15,6 +15,8 @@ Before implementation, generate a project-specific `docs/PROJECT-SPEC.md` from
 - primary create/edit/detail loop;
 - onboarding path and completion behavior;
 - local runtime profile;
+- Django backend structure: `backend/config/` for project configuration and
+  `backend/apps/` for product/domain apps;
 - seed/demo data;
 - auth, onboarding, and password requirements;
 - theme/i18n requirements;

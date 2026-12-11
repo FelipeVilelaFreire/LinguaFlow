@@ -196,7 +196,7 @@ de f16-f20
 de f21-f25
 ```
 
-German is no longer the summarized scaffold version. It is structurally aligned with ES/IT, including 25 phases, 150 sections, 13 characters, 74 phrases, 48 chest items, 15 chest phases, 2 boss rewards, and mochila moments in F4/F7/F9/F12/F13/F21/F23/F24. Future editorial passes can still improve individual lines and idiomatic German.
+German is no longer the summarized scaffold version. It is structurally aligned with ES/IT, including 25 phases, 150 sections, 13 characters, 104 adventure phrases, 48 chest items, 15 chest phases, 2 boss rewards, and mochila moments in F4/F7/F9/F12/F13/F21/F23/F24. Future editorial passes can still improve individual lines and idiomatic German.
 
 ## German Notes
 

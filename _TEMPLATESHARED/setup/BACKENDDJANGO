@@ -1,6 +1,0 @@
-# Backend Django Compatibility Pointer
-
-`BACKEND-DJANGO.md` is the canonical Django backend standard.
-
-This extensionless file exists only for compatibility with older prompts that
-referenced `BACKENDDJANGO`.

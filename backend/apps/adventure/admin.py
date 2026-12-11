@@ -91,7 +91,7 @@ class UserSkillMasteryAdmin(admin.ModelAdmin):
 
 @admin.register(HeroProfile)
 class HeroProfileAdmin(admin.ModelAdmin):
-    list_display = ["user", "level", "xp_total", "current_hp", "max_hp", "updated_at"]
+    list_display = ["user", "goal", "level", "xp_total", "current_hp", "max_hp", "updated_at"]
     search_fields = ["user__username", "user__email"]
     ordering = ["-xp_total"]
 

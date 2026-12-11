@@ -30,9 +30,19 @@ HERO_RANKS = [
 ]
 
 
+from apps.goals.selectors import current_goal_for_user
+
+
 def get_hero_profile(user) -> HeroProfile:
-    profile, _ = HeroProfile.objects.get_or_create(user=user)
+    goal = current_goal_for_user(user)
+    if not goal:
+        from apps.goals.models import Goal
+        goal = Goal.objects.filter(user=user).first()
+    if not goal:
+        return HeroProfile(user=user, xp_total=0, level=1, current_hp=100, max_hp=100)
+    profile, _ = HeroProfile.objects.get_or_create(goal=goal, defaults={"user": user})
     return profile
+
 
 
 def next_passive_recovery_at(profile: HeroProfile):
@@ -195,14 +205,14 @@ def item_hp_effect(item: AdventureItem) -> int:
         return 0
     rarity_bonus = {
         AdventureItem.RARITY_COMUM: 0,
-        AdventureItem.RARITY_RARO: 4,
-        AdventureItem.RARITY_EPICO: 10,
-        AdventureItem.RARITY_LENDARIO: 18,
+        AdventureItem.RARITY_RARO: 3,
+        AdventureItem.RARITY_EPICO: 7,
+        AdventureItem.RARITY_LENDARIO: 12,
     }.get(item.rarity, 0)
     base_by_tag = {
-        AdventureItem.TAG_BEBIDA: 6,
-        AdventureItem.TAG_COMIDA: 10,
-        AdventureItem.TAG_REMEDIO: 22,
+        AdventureItem.TAG_BEBIDA: 4,
+        AdventureItem.TAG_COMIDA: 5,
+        AdventureItem.TAG_REMEDIO: 5,
     }
     return base_by_tag.get(item.item_tag, 0) + rarity_bonus
 

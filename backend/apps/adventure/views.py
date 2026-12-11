@@ -614,7 +614,11 @@ class AdventureSkillViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"], url_path="mastery")
     def mastery(self, request):
-        qs = UserSkillMastery.objects.filter(user=request.user).select_related("skill", "skill__chapter")
+        goal = Goal.objects.filter(user=request.user, is_active=True).first()
+        qs = UserSkillMastery.objects.filter(user=request.user)
+        if goal:
+            qs = qs.filter(skill__chapter__language=goal.target_language)
+        qs = qs.select_related("skill", "skill__chapter")
         return Response(UserSkillMasterySerializer(qs, many=True).data)
 
 
@@ -622,12 +626,13 @@ class UserChestViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = UserChestSerializer
     permission_classes = [IsAuthenticated]
 
-
     def get_queryset(self):
+        goal = Goal.objects.filter(user=self.request.user, is_active=True).first()
+        qs = UserChest.objects.filter(user=self.request.user)
+        if goal:
+            qs = qs.filter(chapter__language=goal.target_language)
         return (
-            UserChest.objects
-            .filter(user=self.request.user)
-            .select_related("phase", "chapter", "earned_item", "earned_item__skill")
+            qs.select_related("phase", "chapter", "earned_item", "earned_item__skill")
         )
 
     @action(detail=True, methods=["post"], url_path="start")
@@ -646,7 +651,11 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return UserInventoryItem.objects.filter(user=self.request.user).select_related("item", "item__skill")
+        goal = Goal.objects.filter(user=self.request.user, is_active=True).first()
+        qs = UserInventoryItem.objects.filter(user=self.request.user)
+        if goal:
+            qs = qs.filter(item__chapter__language=goal.target_language)
+        return qs.select_related("item", "item__skill")
 
     def list(self, request, *args, **kwargs):
         qs = self.get_queryset().filter(is_used=False, quantity__gt=0)
@@ -682,13 +691,18 @@ class UserInventoryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         Query opcional: ?chapter=es-a1-t1
         """
         chapter_slug = request.query_params.get("chapter")
+        goal = Goal.objects.filter(user=request.user, is_active=True).first()
+        if not goal:
+            return Response({"locked": []})
+
+        lang_code = goal.target_language.code.lower()
 
         seen_word_ids = set(
-            WordMastery.objects.filter(user=request.user)
+            WordMastery.objects.filter(user=request.user, vocabulary_word__lang_code=lang_code)
             .values_list("vocabulary_word__word_id", flat=True)
         )
         owned_item_ids = set(
-            UserInventoryItem.objects.filter(user=request.user)
+            UserInventoryItem.objects.filter(user=request.user, item__chapter__language=goal.target_language)
             .values_list("item_id", flat=True)
         )
 

@@ -19,6 +19,9 @@ During coding:
 - Use apply_patch for manual edits.
 - Keep general mobile/mobile-viewport modals as bottom sheets unless they are simple warnings/confirmations.
 - Keep password policy centralized in shared-core and backend.
+- Keep Django split as `backend/config/` for project configuration and
+  `backend/apps/` for product/domain apps. Never place entity apps directly
+  under `backend/`.
 - Keep login, onboarding, mode switching, and create/edit/detail loops polished and contextual.
 - Run checks before final answer.
 

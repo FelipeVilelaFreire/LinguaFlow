@@ -76,6 +76,12 @@ SECTIONS = [
                 },
                 {
                     "kind": "npc",
+                    "npc": "Don Miguel",
+                    "line": "En el mercado, habla corto y claro: cuanto cuesta? me llevo esto.",
+                    "pace": "slow",
+                },
+                {
+                    "kind": "npc",
                     "npc": "El Mercader",
                     "line": "¡No, no! Es poco. Las naranjas son grandes.",
                     "pace": "urgent",
@@ -118,6 +124,22 @@ SECTIONS = [
                     "correct": "a",
                     "word_id": "es_mucho", "target": "mucho", "native": "muito",
                     "npc_reaction": "Mucho = muito. Sempre que achar o preço alto — mucho.",
+                },
+                {
+                    "kind": "multiple_choice",
+                    "npc": "El Mercader",
+                    "question": "O preco ficou justo e voce quer comprar as laranjas. Qual frase combina com a compra?",
+                    "options": [
+                        {"id": "a", "text": "Me llevo esto."},
+                        {"id": "b", "text": "Que tal?"},
+                        {"id": "c", "text": "Hay un rio."},
+                        {"id": "d", "text": "Corre!"},
+                    ],
+                    "correct": "a",
+                    "word_id": "es_me_llevo_esto",
+                    "target": "me llevo esto",
+                    "native": "vou levar isto",
+                    "npc_reaction": "Me llevo esto. Curto, educado e perfeito para mercado.",
                 },
                 {
                     "kind": "multiple_choice",
@@ -178,7 +200,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "¿Qué hay en el mercado? Mira alrededor y dime.",
+                    "line": "Que hay en el mercado? Usa hay. Mira alrededor y dime.",
                     "translation": "O que tem no mercado? Olha ao redor e me fala.",
                 },
                 {
@@ -322,7 +344,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Ahora — cuántas naranjas hay aquí?",
+                    "line": "Ahora: cuantas naranjas hay aqui?",
                     "translation": "Agora — quantas laranjas tem aqui?",
                 },
                 {
@@ -342,7 +364,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y si hay solo una — '¿hay una naranja?' — qué dices?",
+                    "line": "Y si hay solo una —hay una naranja— ¿qué dices?",
                     "translation": "E se há só uma — 'hay una naranja?' — o que você fala?",
                 },
                 {
@@ -362,7 +384,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y 'mucho' — eso es cuando hay demasiado. 'Poco' — cuando casi no hay.",
+                    "line": "Mucho es cuando hay de mas. Poco es cuando casi no hay.",
                     "translation": "E 'mucho' — é quando tem demais. 'Poco' — quando quase não tem.",
                 },
                 {
@@ -442,7 +464,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Rápido — el mercador te muestra dos naranjas. ¿Cuántas hay?",
+                    "line": "Rapido: el mercader muestra dos naranjas. Cuantas hay?",
                     "translation": "Rápido — o mercador te mostra duas laranjas. Quantas tem?",
                     "pace": "urgent",
                 },

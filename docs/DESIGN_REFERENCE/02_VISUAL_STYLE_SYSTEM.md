@@ -2,7 +2,7 @@
 
 Status: referencia visual inicial
 Escopo: cores, surfaces, bordas, sombras, radius, icones, espacamento e estados
-Fonte principal: tokens em `packages/shared-core/src/theme`
+Fonte principal: tokens em `frontend/packages/shared-core/src/theme`
 
 ## Objetivo
 
@@ -27,20 +27,20 @@ Hierarquia -> spacing + typografia + sombra leve
 
 Tokens principais:
 
-- `packages/shared-core/src/theme/colors.ts`
-- `packages/shared-core/src/theme/spacing.ts`
-- `packages/shared-core/src/theme/radius.ts`
-- `packages/shared-core/src/theme/shadows.ts`
-- `packages/shared-core/src/theme/sizing.ts`
-- `packages/shared-core/src/theme/typography.ts`
-- `packages/shared-core/src/theme/animation.ts`
+- `frontend/packages/shared-core/src/theme/colors.ts`
+- `frontend/packages/shared-core/src/theme/spacing.ts`
+- `frontend/packages/shared-core/src/theme/radius.ts`
+- `frontend/packages/shared-core/src/theme/shadows.ts`
+- `frontend/packages/shared-core/src/theme/sizing.ts`
+- `frontend/packages/shared-core/src/theme/typography.ts`
+- `frontend/packages/shared-core/src/theme/animation.ts`
 
 Web:
 
-- `web/src/styles/globals.css`
-- `web/src/components/ui/Icon/Icon.tsx`
-- `web/src/components/ui/Button/Button.module.css`
-- `web/src/components/ui/Card/Card.module.css`
+- `frontend/web/src/styles/globals.css`
+- `frontend/web/src/components/ui/Icon/Icon.tsx`
+- `frontend/web/src/components/ui/Button/Button.module.css`
+- `frontend/web/src/components/ui/Card/Card.module.css`
 
 Mobile:
 

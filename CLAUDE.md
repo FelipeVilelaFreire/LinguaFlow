@@ -4,7 +4,7 @@ This repository follows the local architecture documented in `AGENTS.md`, this f
 
 ## Current Goal
 
-Make `web/` and `mobile/` reach full product parity with the old `frontend-web/`, then retire `frontend-web/` only after manual QA confirms parity.
+Make `frontend/web/` and `frontend/mobile/` reach full product parity with the old `frontend-web/`, then retire `frontend-web/` only after manual QA confirms parity.
 
 `frontend-web/` is a legacy reference. Do not add new product work there unless the user explicitly asks for an emergency legacy fix.
 
@@ -21,7 +21,7 @@ Read these before architecture or parity work:
 - `docs/architecture/cross-platform-roadmap.md`
 - `docs/design/design-system.md`
 - `docs/PARITY-AUDIT-EXECUTION.md`
-- `docs/BUSINESS-MODEL.md`
+- `docs/product/business-model.md`
 
 For story, seeds and adventure content, also read:
 
@@ -34,10 +34,10 @@ For story, seeds and adventure content, also read:
 
 ```txt
 backend/                source of truth, Django/DRF business rules
-packages/shared-core/   single brain: types, services, hooks, strings, tokens
-web/                    Next.js render-only app, CSS Modules only
-mobile/                 Expo render-only app, StyleSheet only
-admin/                  separate Vite React admin, config-driven, CSS variables only
+frontend/packages/shared-core/   single brain: types, services, hooks, strings, tokens
+frontend/web/                    Next.js render-only app, CSS Modules only
+frontend/mobile/                 Expo render-only app, StyleSheet only
+frontend/admin/                  separate Vite React admin, config-driven, CSS variables only
 frontend-web/           legacy reference, frozen for migration
 docs/                   canonical decisions, audits and task tracking
 bats/                   Windows automation only
@@ -57,9 +57,9 @@ admin       = CONFIG DRIVEN
 Meaning:
 
 - `backend/` owns business rules, authorization, validation, persistence, seeds, content truth, rewards and progress integrity.
-- `packages/shared-core/` owns hooks, services, domain types, strings, tokens, validation helpers, mappers and cross-platform state machines.
-- `web/` and `mobile/` own platform rendering, styles, routing adapters, native/browser UX and local UI-only state.
-- `admin/` owns admin render/config and operational dashboards, separated from the learner-facing app.
+- `frontend/packages/shared-core/` owns hooks, services, domain types, strings, tokens, validation helpers, mappers and cross-platform state machines.
+- `frontend/web/` and `frontend/mobile/` own platform rendering, styles, routing adapters, native/browser UX and local UI-only state.
+- `frontend/admin/` owns admin render/config and operational dashboards, separated from the learner-facing app.
 
 ## BFF / Trust Boundary
 
@@ -75,30 +75,30 @@ The frontend is a dumb pipe with smart UX. It may improve ergonomics, but it can
 
 Routes and screens render what shared-core/backend provide.
 
-- `web/app/**` route files should be thin wrappers.
-- `web/src/screens/**` and `mobile/src/screens/**` may handle loading/error shell and platform UI, but not domain decisions.
-- `web/src/components/**` and `mobile/src/components/**` receive props/view models and render.
-- Cross-platform behavior goes in `packages/shared-core/src/hooks/**`.
-- Network calls go through `packages/shared-core/src/services/**` and the injected API client.
+- `frontend/web/app/**` route files should be thin wrappers.
+- `frontend/web/src/screens/**` and `frontend/mobile/src/screens/**` may handle loading/error shell and platform UI, but not domain decisions.
+- `frontend/web/src/components/**` and `frontend/mobile/src/components/**` receive props/view models and render.
+- Cross-platform behavior goes in `frontend/packages/shared-core/src/hooks/**`.
+- Network calls go through `frontend/packages/shared-core/src/services/**` and the injected API client.
 - Platform wrappers may inject router, toast, Alert, animation triggers or local modal state.
 
 ## Inviolable Rules
 
-1. Business logic goes in `packages/shared-core/src/hooks/**`.
-2. API calls go through `packages/shared-core/src/services/**` and the injected `api()` client.
-3. Domain types live in `packages/shared-core/src/types/**`.
+1. Business logic goes in `frontend/packages/shared-core/src/hooks/**`.
+2. API calls go through `frontend/packages/shared-core/src/services/**` and the injected `api()` client.
+3. Domain types live in `frontend/packages/shared-core/src/types/**`.
 4. Backend owns rules that protect data integrity, authorization, money, progress, rewards, content or admin access.
 5. BFF/API-route logic must stay thin and cannot replace Django rules.
-6. User-facing strings live in `packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`.
+6. User-facing strings live in `frontend/packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`.
 7. No visible text may be hardcoded in JSX, configs, constants, placeholders, aria labels, errors, empty states, buttons, tables, modals or CSS pseudo-content.
 8. Every new string key must be added to `pt-BR`, `en`, and `de-DE` before use.
-9. Web uses CSS Modules and CSS variables. No Tailwind in `web/`.
+9. Web uses CSS Modules and CSS variables. No Tailwind in `frontend/web/`.
 10. Mobile uses `StyleSheet.create` and shared-core tokens. No NativeWind or styled-components.
-11. Admin belongs in `admin/`, never inside learner-facing `web/`.
-12. Admin uses config-driven apps under `admin/src/admin/apps/**`, labels from `STRINGS.admin.*`, and `--admin-*` CSS variables. No Tailwind in `admin/`.
-13. `web/` and `mobile/` components render only. Local state is allowed only for UI-only concerns such as open modal, selected tab, input draft and animation state.
+11. Admin belongs in `frontend/admin/`, never inside learner-facing `frontend/web/`.
+12. Admin uses config-driven apps under `frontend/admin/src/admin/apps/**`, labels from `STRINGS.admin.*`, and `--admin-*` CSS variables. No Tailwind in `frontend/admin/`.
+13. `frontend/web/` and `frontend/mobile/` components render only. Local state is allowed only for UI-only concerns such as open modal, selected tab, input draft and animation state.
 14. Every shared feature must have equivalent web and mobile routes/screens, or the difference must be documented in `docs/PARITY-AUDIT-EXECUTION.md`.
-15. After editing `packages/shared-core/src/**`, run `npm run build` in `packages/shared-core`.
+15. After editing `frontend/packages/shared-core/src/**`, run `npm run build` in `frontend/packages/shared-core`.
 16. Do not delete `frontend-web/` until QA proves parity across auth, onboarding, adventure, study, vocabulary, profile and history.
 
 ## String Contract
@@ -128,15 +128,15 @@ For every migration task:
 
 1. Find the legacy behavior in `frontend-web/`.
 2. Decide the owner: backend rule, shared-core brain, platform render, admin config or docs.
-3. Put reusable data/state/validation/flow logic in `packages/shared-core`.
-4. Render it separately in `web/` and `mobile`.
+3. Put reusable data/state/validation/flow logic in `frontend/packages/shared-core`.
+4. Render it separately in `frontend/web/` and `frontend/mobile`.
 5. Add missing strings to all three locales.
 6. Use shared-core tokens for visual values.
 7. Update `docs/PARITY-AUDIT-EXECUTION.md`.
 8. Validate:
 
 ```bat
-cd packages\shared-core && npm run typecheck && npm run build
+cd frontend\frontend\packages\shared-core && npm run typecheck && npm run build
 cd ..\..\web && npm run typecheck && npm run build
 cd ..\mobile && npm run typecheck
 cd ..\admin && npm run build

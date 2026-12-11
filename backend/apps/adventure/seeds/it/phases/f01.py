@@ -255,7 +255,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "it_me_llamo", "target": "mi chiamo", "native": "meu nome é",
-                    "npc_reaction": "Eso! Agora ele sabe quem você é.",
+                    "npc_reaction": "Eso. Agora eu sei como te chamar.",
                 },
                 {
                     "kind": "multiple_choice",

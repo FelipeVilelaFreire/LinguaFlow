@@ -27,15 +27,12 @@ SECTIONS = [
         "section_number": 1,
         "section_type": "narrativa",
         "content": {
+            "recap": {
+                "characters": ["Don Miguel", "Rosa"],
+                "story": "Ontem voce cruzou o portao de San Cristobal sem entender quase nada. Rosa tentou vender pao, Don Miguel te chamou de forastero, Miguel apareceu como ponte, e Carmen observou mais do que falou.",
+                "now": "Manha seguinte na posada. O pueblo comeca a acordar, e voce aprende a pedir o basico: pan, agua, hambre e sed.",
+            },
             "beats": [
-                {
-                    "kind": "skill_check",
-                    "skill": "agua",
-                    "min_level": 1,
-                    "uses_item_tag": "bebida",
-                    "success": "Voce encontra agua antes da caminhada esquentar e chega mais atento a mesa.",
-                    "fallback": "A sede aperta um pouco, mas Miguel divide o caminho e a cena continua.",
-                },
                 {
                     "kind": "scene",
                     "text": (
@@ -82,9 +79,23 @@ SECTIONS = [
                     "text": "Rosa aponta pro pão, pro seu estômago, ri de novo.",
                 },
                 {
+                    "kind": "skill_check",
+                    "skill": "agua",
+                    "min_level": 1,
+                    "uses_item_tag": "bebida",
+                    "success": "Voce encontra agua antes da caminhada esquentar e chega mais atento a mesa.",
+                    "fallback": "A sede aperta um pouco, mas Miguel divide o caminho e a cena continua.",
+                },
+                {
                     "kind": "npc",
                     "npc": "Don Miguel",
-                    "line": "Pan. Se dice 'pan'. ¿Ves? — pan.",
+                    "line": "Pan. A palavra é pan. ¿Ves? — pan.",
+                },
+                {
+                    "kind": "npc",
+                    "npc": "Don Miguel",
+                    "line": "Con Rosa: por favor. Con Miguel, si tienes hambre, dilo directo.",
+                    "pace": "slow",
                 },
                 {
                     "kind": "player",
@@ -153,6 +164,22 @@ SECTIONS = [
                     "word_id": "es_sed", "target": "tengo sed", "native": "tenho sede",
                     "npc_reaction": "Sed. El cuerpo pide agua. Ahora ya puedes decirlo.",
                 },
+                {
+                    "kind": "multiple_choice",
+                    "npc": "Don Miguel",
+                    "question": "Rosa esta te servindo pao na posada. Qual palavra deixa o pedido educado?",
+                    "options": [
+                        {"id": "a", "text": "Por favor"},
+                        {"id": "b", "text": "Corre!"},
+                        {"id": "c", "text": "Hay piedras"},
+                        {"id": "d", "text": "Tres naranjas"}
+                    ],
+                    "correct": "a",
+                    "word_id": "es_por_favor",
+                    "target": "por favor",
+                    "native": "por favor",
+                    "npc_reaction": "Por favor. Rosa gosta de palavra simples, mas educada.",
+                },
             ],
         },
     },
@@ -187,7 +214,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Vamos a caminar un poco. Y tú vas a hablar — ¿eh?",
+                    "line": "Vamos a caminar un poco. Y vas a hablar, ¿eh?",
                     "translation": "Vamos caminhar um pouco. E você vai falar — tá?",
                 },
                 {
@@ -207,7 +234,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Mira — ya son las nueve de la mañana. ¿Cómo saludas?",
+                    "line": "Mira: ya son las nueve de la mañana. ¿Cómo saludas?",
                     "translation": "Olha — já são nove da manhã. Como você cumprimenta?",
                 },
                 {
@@ -231,7 +258,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "¿Y si alguien te pregunta cómo te llamas? ¿Qué dices?",
+                    "line": "Y si alguien pregunta cómo te llamas, ¿qué dices?",
                     "translation": "E se alguém perguntar como você se chama? O que você fala?",
                 },
                 {
@@ -251,7 +278,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "¿Y cómo le respondes a alguien que te ayudó?",
+                    "line": "Y cuando alguien te ayuda, ¿cómo respondes? Gracias.",
                     "translation": "E como você responde a alguém que te ajudou?",
                 },
                 {
@@ -365,7 +392,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Oye — ya sabes decir 'tengo'. Sirve para lo que tienes y lo que sientes. Mira:",
+                    "line": "Oye: ya sabes tengo. Sirve para lo que tienes y para lo que sientes. Mira:",
                     "translation": "Ei — você já sabe falar 'tengo'. Serve para o que você tem e o que você sente. Olha:",
                 },
                 {
@@ -377,7 +404,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y si es agua lo que pide el cuerpo:",
+                    "line": "Y si el cuerpo pide agua, dices asi:",
                     "translation": "E se é água que o corpo pede:",
                 },
                 {
@@ -416,7 +443,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y el agua — la boca seca, la garganta apretada. ¿Cómo se llama?",
+                    "line": "Agua: boca seca, garganta apretada. Como se llama eso?",
                     "translation": "E a água — boca seca, garganta apertada. Como se chama?",
                 },
                 {
@@ -504,7 +531,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Vamos rápido. Yo digo la situación, tú usas la palabra. ¿Listo?",
+                    "line": "Vamos rápido. Yo digo la situación y tú usas la palabra. ¿Listo?",
                     "translation": "Vamos rápido. Eu digo a situação, você usa a palavra. Pronto?",
                     "pace": "urgent",
                 },
@@ -587,7 +614,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y si llega un nuevo forastero — ¿qué le dices primero?",
+                    "line": "Y si llega un nuevo forastero, ¿qué dices primero?",
                     "translation": "E se chega um novo forasteiro — o que você fala primeiro?",
                 },
                 {
@@ -621,16 +648,16 @@ SECTIONS = [
                 {
                     "kind": "multiple_choice",
                     "npc": "Don Miguel",
-                    "question": "Don Miguel tira uma maçã do bolso e te oferece. Mas você precisa de água, não de comida. Você diz:",
+                    "question": "Rosa te oferece mais pão. Don Miguel cochicha: com ela, pede bonito. Qual palavra deixa o pedido educado?",
                     "options": [
-                        {"id": "a", "text": "Tengo sed, agua"},
-                        {"id": "b", "text": "Tengo hambre, gracias"},
+                        {"id": "a", "text": "Por favor"},
+                        {"id": "b", "text": "Tengo sed"},
                         {"id": "c", "text": "De nada"},
-                        {"id": "d", "text": "Bien, gracias"},
+                        {"id": "d", "text": "Alto"},
                     ],
                     "correct": "a",
-                    "word_id": "es_sed", "target": "tengo sed", "native": "tenho sede",
-                    "npc_reaction": "Agua. Claro. La manzana queda para después.",
+                    "word_id": "es_por_favor", "target": "por favor", "native": "por favor",
+                    "npc_reaction": "Por favor. Rosa oye eso y ya cambia la cara.",
                 },
                 {
                     "kind": "multiple_choice",
@@ -887,7 +914,7 @@ SECTIONS = [
                         {"id": "d", "text": "De nada"},
                     ],
                     "correct": "a",
-                    "npc_reaction": "Miguel mira hacia el mismo lado que tú. Frunce el ceño un segundo. Después: 'Vamos a la posada.'",
+                    "npc_reaction": "También vi. Vamos a la posada — agora.",
                     "gated": True,
                 },
                 {

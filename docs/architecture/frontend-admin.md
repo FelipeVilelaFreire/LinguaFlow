@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`admin/` is the separate React application for staff and superusers. It is not part of the learner-facing `web/` app.
+`frontend/admin/` is the separate React application for staff and superusers. It is not part of the learner-facing `frontend/web/` app.
 
 The admin surface has two layers:
 
@@ -12,7 +12,7 @@ The admin surface has two layers:
 ## Runtime
 
 ```txt
-admin/
+frontend/admin/
   -> Vite React app
   -> talks to backend /api/admin-dashboard/*
   -> requires a staff/superuser JWT
@@ -33,9 +33,9 @@ VITE_API_BASE_URL=http://localhost:8001/api
 ## Current Structure
 
 ```txt
-admin/
+frontend/admin/
   src/
-    admin/
+    frontend/admin/
       AdminApp.tsx
       apps/
         dashboard/config.tsx
@@ -58,12 +58,12 @@ admin/
 
 ## Rules
 
-- Admin remains separate from `web/`.
-- Admin apps are config-driven under `admin/src/admin/apps/**`.
+- Admin remains separate from `frontend/web/`.
+- Admin apps are config-driven under `frontend/admin/src/admin/apps/**`.
 - Visible admin text comes from `STRINGS.admin.*` in shared-core.
 - Admin CSS uses `--admin-*` variables.
-- No Tailwind in `admin/`.
-- API endpoints are centralized in `admin/src/admin/ini/config/endpoints.ts`.
+- No Tailwind in `frontend/admin/`.
+- API endpoints are centralized in `frontend/admin/src/admin/ini/config/endpoints.ts`.
 - Backend endpoints remain protected by `IsAdminUser`.
 
 ## Current Apps
@@ -109,7 +109,7 @@ permission_classes = [IsAdminUser]
 Install dependencies:
 
 ```powershell
-cd LinguaFlow/admin
+cd LinguaFlow/frontend/admin
 npm install
 ```
 

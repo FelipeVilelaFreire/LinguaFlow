@@ -43,9 +43,9 @@ Runtime rules belong in Django:
 
 Shared-core may expose helper types, mappers and hooks for renderers:
 
-- `packages/shared-core/src/types/**`
-- `packages/shared-core/src/hooks/adventure/**`
-- `packages/shared-core/src/services/adventureService.ts`
+- `frontend/packages/shared-core/src/types/**`
+- `frontend/packages/shared-core/src/hooks/adventure/**`
+- `frontend/packages/shared-core/src/services/adventureService.ts`
 
 Web/mobile render only:
 

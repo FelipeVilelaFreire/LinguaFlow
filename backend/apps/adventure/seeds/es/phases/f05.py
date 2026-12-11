@@ -59,7 +59,13 @@ SECTIONS = [
                 {
                     "kind": "npc",
                     "npc": "Don Miguel",
-                    "line": "Hay cosas que tienes que saber. No me gusta el pueblo hoy.",
+                    "line": "Hay cosas que debes saber. No me gusta el pueblo hoy.",
+                    "pace": "slow",
+                },
+                {
+                    "kind": "npc",
+                    "npc": "Don Miguel",
+                    "line": "Si habla un vigilante, no respondes como amigo. Escucha: alto, quien es usted, venga conmigo.",
                     "pace": "slow",
                 },
                 {
@@ -73,7 +79,7 @@ SECTIONS = [
                 {
                     "kind": "npc",
                     "npc": "Don Miguel",
-                    "line": "Fuego. Lo controlan — por ahora. Pero el fuego no avisa.",
+                    "line": "Fuego. Ellos lo controlan, por ahora. Pero el fuego no avisa.",
                     "pace": "slow",
                 },
                 {
@@ -119,6 +125,22 @@ SECTIONS = [
                     "correct": "a",
                     "word_id": "es_fuego", "target": "fuego", "native": "fogo",
                     "npc_reaction": "Fuego. Caliente. No avisa — sólo aparece.",
+                },
+                {
+                    "kind": "multiple_choice",
+                    "npc": "Don Miguel",
+                    "question": "Um vigilante para voce na rua. Qual fala combina com autoridade, nao com conversa de amigo?",
+                    "options": [
+                        {"id": "a", "text": "Quien es usted?"},
+                        {"id": "b", "text": "Que tal?"},
+                        {"id": "c", "text": "Me llevo esto."},
+                        {"id": "d", "text": "Tengo hambre."},
+                    ],
+                    "correct": "a",
+                    "word_id": "es_quien_es_usted",
+                    "target": "quien es usted?",
+                    "native": "quem e o senhor / quem e voce?",
+                    "npc_reaction": "Quien es usted? Esse é o tom de distancia. Sério, sem amizade.",
                 },
                 {
                     "kind": "multiple_choice",
@@ -336,7 +358,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Si alguien grita '¡Corre!' — corres. No preguntas. Corres.",
+                    "line": "Si alguien grita ¡Corre!, corres. No preguntas. Corres.",
                     "translation": "Se alguém gritar '¡Corre!' — você corre. Não pergunta. Corre.",
                     "pace": "urgent",
                 },
@@ -349,7 +371,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y si gritan '¡Para!' — paras. Quieto. Sin moverse.",
+                    "line": "Y si gritan ¡Para!, paras. Quieto. Sin moverte.",
                     "translation": "E se gritarem '¡Para!' — você para. Quieto. Sem se mover.",
                     "pace": "urgent",
                 },
@@ -362,7 +384,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Y '¡Mira!' — alguien quiere que veas algo. Importante. Miras.",
+                    "line": "Y ¡Mira! quiere decir: mira esto. Importante. Tú miras.",
                     "translation": "E '¡Mira!' — alguém quer que você veja algo. Importante. Você olha.",
                     "pace": "urgent",
                 },
@@ -464,7 +486,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Escena 1: Hay fuego en una casa. ¿Qué haces?",
+                    "line": "Escena 1: hay fuego en una casa. ¿Qué haces?",
                     "translation": "Cena 1: Tem fogo numa casa. O que você faz?",
                     "pace": "urgent",
                 },
@@ -499,7 +521,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Escena 2: Alguien grita '¡Para!' detrás de ti. ¿Qué haces?",
+                    "line": "Escena 2: alguien grita ¡Para! detrás de ti. ¿Qué haces?",
                     "translation": "Cena 2: Alguém grita '¡Para!' atrás de você. O que faz?",
                     "pace": "urgent",
                 },
@@ -533,8 +555,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "El fuego — ¿mucho o poco?",
-                    "translation": "O fogo — muito ou pouco?",
+                    "line": "El fuego: mucho o poco?",
+                    "translation": "O fogo - muito ou pouco?",
                 },
                 {
                     "kind": "multiple_choice",
@@ -602,7 +624,7 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Don Miguel",
-                    "line": "Último repaso antes de dormir. Necesito saber que lo tienes.",
+                    "line": "Último repaso antes de dormir. Necesito saber que ya lo tienes.",
                     "translation": "Última revisão antes de dormir. Preciso saber que você tem isso.",
                     "pace": "slow",
                 },

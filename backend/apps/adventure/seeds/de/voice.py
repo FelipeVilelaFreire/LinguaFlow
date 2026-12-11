@@ -5,13 +5,13 @@ VOICE_PROFILES = {
     "Elias der Bauer": {"lang": "de-DE", "gender": "male", "pitch": 0.86, "rate": 0.88},
     "Elias": {"lang": "de-DE", "gender": "male", "pitch": 0.86, "rate": 0.88},
     "Otto": {"lang": "de-DE", "gender": "male", "pitch": 0.96, "rate": 0.96},
-    "Hanna die Baeckerin": {"lang": "de-DE", "gender": "female", "pitch": 1.1, "rate": 0.96},
-    "Hanna": {"lang": "de-DE", "gender": "female", "pitch": 1.1, "rate": 0.96},
+    "Hanna die Baeckerin": {"lang": "de-DE", "gender": "female", "pitch": 1.02, "rate": 0.9},
+    "Hanna": {"lang": "de-DE", "gender": "female", "pitch": 1.02, "rate": 0.9},
     "Friedrich": {"lang": "de-DE", "gender": "male", "pitch": 0.82, "rate": 0.86},
     "Der Markthaendler": {"lang": "de-DE", "gender": "male", "pitch": 0.94, "rate": 1.0},
     "Der Waechter": {"lang": "de-DE", "gender": "male", "pitch": 0.78, "rate": 0.86},
     "Greta": {"lang": "de-DE", "gender": "female", "pitch": 0.98, "rate": 0.9},
-    "Lina": {"lang": "de-DE", "gender": "female", "pitch": 1.16, "rate": 1.04},
+    "Lina": {"lang": "de-DE", "gender": "female", "pitch": 1.04, "rate": 0.9},
     "Marta die Heilerin": {"lang": "de-DE", "gender": "female", "pitch": 0.98, "rate": 0.9},
     "Marta": {"lang": "de-DE", "gender": "female", "pitch": 0.98, "rate": 0.9},
     "Klara": {"lang": "de-DE", "gender": "female", "pitch": 0.92, "rate": 0.88},
@@ -43,15 +43,15 @@ def hydrate_section_content(content):
             step["speech_rate"] = PACE_SPEECH_RATE[step["pace"]]
 
     for beat in hydrated.get("beats", []):
-        if beat.get("kind") == "npc":
+        if beat.get("npc"):
             hydrate_step(beat)
 
     for step in hydrated.get("steps", []):
-        if step.get("kind") == "npc_speak":
+        if step.get("npc"):
             hydrate_step(step)
 
     for step in hydrated.get("exercises", []):
-        if step.get("kind") == "npc_speak":
+        if step.get("npc"):
             hydrate_step(step)
 
     return hydrated

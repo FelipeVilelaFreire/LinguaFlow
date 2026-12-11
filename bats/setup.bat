@@ -7,10 +7,10 @@ rem ============================================================
 rem LinguaFlow - one-time setup from zero
 rem Target architecture:
 rem   backend/              Django source of truth
-rem   packages/shared-core/ Shared business logic
-rem   web/                  Next.js render-only app
-rem   mobile/               Expo render-only app
-rem   admin/                Vite React admin app
+rem   frontend/packages/shared-core/ Shared business logic
+rem   frontend/web/                  Next.js render-only app
+rem   frontend/mobile/               Expo render-only app
+rem   frontend/admin/                Vite React admin app
 rem   frontend-web/         Legacy Vite app kept only for QA reference
 rem ============================================================
 
@@ -30,10 +30,10 @@ echo Conda env: %CONDA_ENV%
 echo ============================================================
 
 call :require_command conda "Conda nao encontrado no PATH. Abra pelo Anaconda Prompt ou rode conda init primeiro."
-if errorlevel 1 exit /b 1
+if errorlevel 1 goto :fail
 
 call :require_command npm "npm nao encontrado no PATH. Instale Node.js LTS antes de continuar."
-if errorlevel 1 exit /b 1
+if errorlevel 1 goto :fail
 
 echo.
 echo [1/8] Preparando ambiente Conda...
@@ -112,16 +112,16 @@ popd
 
 echo.
 echo [4/8] Instalando e buildando shared-core...
-pushd "%PROJECT_PATH%\packages\shared-core"
+pushd "%PROJECT_PATH%\frontend\packages\shared-core"
 call npm install
 if errorlevel 1 (
-  echo ERRO: npm install em packages\shared-core falhou.
+  echo ERRO: npm install em frontend\packages\shared-core falhou.
   popd
   exit /b 1
 )
 call npm run build
 if errorlevel 1 (
-  echo ERRO: npm run build em packages\shared-core falhou.
+  echo ERRO: npm run build em frontend\packages\shared-core falhou.
   popd
   exit /b 1
 )
@@ -129,14 +129,14 @@ popd
 
 echo.
 echo [5/8] Instalando web Next.js...
-pushd "%PROJECT_PATH%\web"
+pushd "%PROJECT_PATH%\frontend\web"
 if exist .env.example if not exist .env.local (
   copy .env.example .env.local >nul
-  echo Criado web\.env.local a partir de web\.env.example.
+  echo Criado frontend\web\.env.local a partir de frontend\web\.env.example.
 )
 call npm install
 if errorlevel 1 (
-  echo ERRO: npm install em web falhou.
+  echo ERRO: npm install em frontend\web falhou.
   popd
   exit /b 1
 )
@@ -144,14 +144,14 @@ popd
 
 echo.
 echo [6/8] Instalando mobile Expo...
-pushd "%PROJECT_PATH%\mobile"
+pushd "%PROJECT_PATH%\frontend\mobile"
 if exist .env.example if not exist .env (
   copy .env.example .env >nul
-  echo Criado mobile\.env a partir de mobile\.env.example.
+  echo Criado frontend\mobile\.env a partir de frontend\mobile\.env.example.
 )
 call npm install
 if errorlevel 1 (
-  echo ERRO: npm install em mobile falhou.
+  echo ERRO: npm install em frontend\mobile falhou.
   popd
   exit /b 1
 )
@@ -159,20 +159,20 @@ popd
 
 echo.
 echo [7/8] Instalando e buildando admin...
-pushd "%PROJECT_PATH%\admin"
+pushd "%PROJECT_PATH%\frontend\admin"
 if exist .env.example if not exist .env (
   copy .env.example .env >nul
-  echo Criado admin\.env a partir de admin\.env.example.
+  echo Criado frontend\admin\.env a partir de frontend\admin\.env.example.
 )
 call npm install
 if errorlevel 1 (
-  echo ERRO: npm install em admin falhou.
+  echo ERRO: npm install em frontend\admin falhou.
   popd
   exit /b 1
 )
 call npm run build
 if errorlevel 1 (
-  echo ERRO: npm run build em admin falhou.
+  echo ERRO: npm run build em frontend\admin falhou.
   popd
   exit /b 1
 )
@@ -203,27 +203,27 @@ echo Setup concluido.
 echo.
 echo Arquitetura pronta:
 echo - backend: fonte da verdade em Django
-echo - packages\shared-core: logica compartilhada
-echo - web: app Next.js novo
-echo - mobile: app Expo novo
-echo - admin: app administrativo config-driven
+echo - frontend\packages\shared-core: logica compartilhada
+echo - frontend\web: app Next.js novo
+echo - frontend\mobile: app Expo novo
+echo - frontend\admin: app administrativo config-driven
 echo - frontend-web: legado temporario apenas para QA/comparacao
 echo.
 echo Comandos de desenvolvimento:
 echo - bats\dev.bat
 echo - backend: cd backend ^& conda activate %CONDA_ENV% ^& python manage.py runserver %BACKEND_PORT%
-echo - shared-core: cd packages\shared-core ^& npm run dev
-echo - web: cd web ^& npm run dev
-echo - mobile: cd mobile ^& npm run start
-echo - admin: cd admin ^& npm run dev
+echo - shared-core: cd frontend\packages\shared-core ^& npm run dev
+echo - web: cd frontend\web ^& npm run dev
+echo - mobile: cd frontend\mobile ^& npm run start
+echo - admin: cd frontend\admin ^& npm run dev
 echo ============================================================
 echo.
 
-set /p RUN_BACKEND_SEED="Rodar setup interativo de seeds do backend agora? (S/N): "
+set /p RUN_BACKEND_SEED="Rodar seed interativo do backend agora? (S/N): "
 if /I "%RUN_BACKEND_SEED%"=="S" (
-  call "%PROJECT_PATH%\bats\backend\setup.bat"
+  call "%PROJECT_PATH%\bats\seed.bat"
   if errorlevel 1 (
-    echo AVISO: setup de seeds falhou ou foi interrompido.
+    echo AVISO: seed falhou ou foi interrompido.
   )
 )
 
@@ -242,3 +242,10 @@ if errorlevel 1 (
   exit /b 1
 )
 exit /b 0
+
+:fail
+echo.
+echo Setup interrompido. Veja o erro acima.
+echo.
+pause
+exit /b 1

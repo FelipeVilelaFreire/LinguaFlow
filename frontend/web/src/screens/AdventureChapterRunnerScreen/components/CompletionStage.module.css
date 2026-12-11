@@ -1,0 +1,494 @@
+.complete {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 18% 4%, var(--adventure-ambient-glow), transparent 28rem),
+    radial-gradient(circle at 82% 0%, color-mix(in srgb, var(--adventure-gold) 12%, transparent), transparent 22rem),
+    linear-gradient(180deg, var(--adventure-bg-from), var(--adventure-bg-mid) 48%, var(--adventure-bg-to));
+  color: var(--adventure-parchment);
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.complete h1 {
+  font-size: var(--font-size-4xl);
+  margin: 0;
+}
+
+.titleContainer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  align-items: center;
+}
+
+.completedSub {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: var(--font-weight-black);
+  margin: 0;
+}
+
+.completedTitle {
+  font-size: var(--font-size-5xl);
+  font-weight: var(--font-weight-black);
+  color: var(--adventure-parchment);
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  margin: 0;
+}
+
+.complete button {
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--adventure-gold);
+  color: var(--adventure-cta-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+  min-height: 52px;
+  width: 100%;
+  max-width: 280px;
+  padding: 0 28px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 12px color-mix(in srgb, var(--adventure-gold) 20%, transparent);
+  transition: transform 200ms ease, box-shadow 200ms ease, opacity 200ms ease;
+}
+
+.complete button:hover {
+  transform: translateY(-2px);
+  opacity: 0.95;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 16px color-mix(in srgb, var(--adventure-gold) 30%, transparent);
+}
+
+.complete button:active {
+  transform: translateY(1px);
+  opacity: 1;
+}
+
+.complete-item {
+  gap: 10px;
+  padding-inline: 18px;
+}
+
+.complete-item h1 {
+  max-width: 760px;
+}
+
+.complete-item > span {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  padding: 7px 12px;
+}
+
+.complete-item > small {
+  background: color-mix(in srgb, var(--adventure-surface) 88%, transparent);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: 18px;
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-base);
+  line-height: 1.65;
+  max-width: 680px;
+  padding: 16px 18px;
+}
+
+.itemChestReplay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.trophyBadge {
+  align-items: center;
+  animation: successPop 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  background: linear-gradient(135deg, var(--adventure-node-active), var(--adventure-gold));
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 48px var(--adventure-node-active-glow);
+  color: var(--adventure-cta-text);
+  display: flex;
+  height: 96px;
+  justify-content: center;
+  width: 96px;
+}
+
+.stars {
+  color: var(--adventure-gold);
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.stars svg {
+  animation: successPop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.stars svg:nth-child(1) {
+  animation-delay: 500ms;
+}
+
+.stars svg:nth-child(2) {
+  animation-delay: 620ms;
+}
+
+.stars svg:nth-child(3) {
+  animation-delay: 740ms;
+}
+
+/* Stagger entrance animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.staggerItem {
+  animation: fadeInUp 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.delay-1 { animation-delay: 150ms; }
+.delay-2 { animation-delay: 300ms; }
+.delay-3 { animation-delay: 450ms; }
+.delay-4 { animation-delay: 860ms; }
+.delay-5 { animation-delay: 1050ms; }
+
+/* Epic Chest Screen elements */
+.epicChestContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  gap: 20px;
+  z-index: 1;
+}
+
+.glowRing {
+  position: absolute;
+  top: 0px;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--chest-glow, rgba(251, 191, 36, 0.35)), transparent 70%);
+  animation: pulseGlow 3s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.glowRingOuter {
+  position: absolute;
+  top: -20px;
+  width: 280px;
+  height: 280px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, var(--chest-glow, rgba(251, 191, 36, 0.25)), transparent 70%);
+  animation: pulseGlowOuter 4s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: -2;
+}
+
+@keyframes pulseGlow {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  100% { transform: scale(1.1); opacity: 0.9; }
+}
+
+@keyframes pulseGlowOuter {
+  0% { transform: scale(0.95) rotate(0deg); opacity: 0.5; }
+  100% { transform: scale(1.15) rotate(180deg); opacity: 0.8; }
+}
+
+.chestDetailsContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  animation: fadeInUp 600ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+}
+
+.chestRewardLabel {
+  color: var(--adventure-gold);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-black);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 0;
+}
+
+.chestFoundTitle {
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-black);
+  color: var(--adventure-parchment);
+  text-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+  margin: 0;
+}
+
+.epicChestMeta {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.chestTierPill,
+.chestScorePill,
+.chestCountPill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  padding: 6px 14px;
+  backdrop-filter: blur(8px);
+}
+
+.chestTierPill {
+  background: color-mix(in srgb, var(--adventure-gold) 10%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, var(--adventure-gold) 30%, var(--adventure-border-faint));
+  color: var(--adventure-gold);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--adventure-gold) 10%, transparent);
+}
+
+.chestScorePill {
+  background: color-mix(in srgb, var(--adventure-node-active) 10%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, var(--adventure-node-active) 30%, var(--adventure-border-faint));
+  color: var(--adventure-node-active);
+  box-shadow: 0 0 15px color-mix(in srgb, var(--adventure-node-active) 10%, transparent);
+}
+
+.chestHintText {
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-sm);
+  max-width: 320px;
+  line-height: 1.5;
+  margin: 6px 0 0 0;
+  opacity: 0.85;
+}
+
+.chestReveal {
+  height: 140px;
+  margin-bottom: var(--spacing-sm);
+  position: relative;
+  width: 180px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.chestBox,
+.chestLid {
+  background: linear-gradient(135deg, var(--chest-dark, #7c3f12), var(--chest-mid, #d97706) 52%, var(--chest-light, #fbbf24));
+  border: 2px solid var(--chest-border, rgba(251, 191, 36, 0.62));
+  left: 50%;
+  position: absolute;
+}
+
+.chestBox {
+  align-items: center;
+  animation: chestArrive 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: 10px 10px 18px 18px;
+  bottom: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
+  color: #fff7ed;
+  display: flex;
+  height: 74px;
+  justify-content: center;
+  transform: translateX(-50%);
+  width: 116px;
+  z-index: 3;
+}
+
+.chestLid {
+  animation: chestLidOpen 850ms 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: 18px 18px 8px 8px;
+  bottom: 76px;
+  height: 34px;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  width: 124px;
+  z-index: 4;
+}
+
+.chestRevealStored .chestLid {
+  animation: chestArrive 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chestRevealStored .sparkOne,
+.chestRevealStored .sparkTwo,
+.chestRevealStored .sparkThree,
+.chestRevealStored .sparkFour {
+  display: none;
+}
+
+.chestTreasure {
+  animation: chestTreasureLift 820ms 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  font-size: 54px;
+  left: 50%;
+  position: absolute;
+  top: 62px;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.sparkOne,
+.sparkTwo,
+.sparkThree,
+.sparkFour {
+  animation: chestSpark 1.1s ease-in-out infinite;
+  color: var(--adventure-gold);
+  position: absolute;
+}
+
+.sparkOne {
+  left: 22px;
+  top: 36px;
+}
+
+.sparkTwo {
+  right: 18px;
+  top: 20px;
+  animation-delay: 250ms;
+}
+
+.sparkThree {
+  left: 40px;
+  bottom: 40px;
+  animation-delay: 500ms;
+  font-size: 10px;
+}
+
+.sparkFour {
+  right: 30px;
+  bottom: 30px;
+  animation-delay: 750ms;
+  font-size: 12px;
+}
+
+.wordReviewGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 520px;
+}
+
+.wordReviewGrid span {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  padding: 7px 12px;
+  animation: rewardIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.itemCounter {
+  background: var(--adventure-surface);
+  border: 1px solid var(--adventure-border-faint);
+  border-radius: var(--radius-full);
+  color: var(--adventure-parchment);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  padding: 7px 12px;
+}
+
+.phaseGradeCard {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 2px solid var(--grade-border);
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24), 0 0 15px var(--grade-glow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 130px;
+  padding: 14px 20px;
+  backdrop-filter: blur(8px);
+  margin: var(--spacing-sm) auto;
+  position: relative;
+  animation: gradePop 800ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes gradePop {
+  0% { transform: scale(0.4) rotate(-15deg); opacity: 0; }
+  70% { transform: scale(1.1) rotate(5deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.phaseGradeCard span {
+  color: var(--adventure-text-on-bg);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: var(--font-weight-bold);
+  opacity: 0.8;
+}
+
+.phaseGradeCard strong {
+  color: var(--grade-accent);
+  font-size: 3.8rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 16px var(--grade-glow);
+  font-family: var(--font-sans);
+  animation: pulseScale 3s ease-in-out infinite alternate;
+}
+
+@keyframes pulseScale {
+  0% { transform: scale(0.96); }
+  100% { transform: scale(1.04); }
+}
+
+@keyframes successPop {
+  0% { opacity: 0; transform: scale(0.35) rotate(-8deg); }
+  60% { opacity: 1; transform: scale(1.14) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes chestArrive {
+  0% { opacity: 0; transform: translateX(-50%) translateY(26px) scale(0.86); }
+  58% { opacity: 1; transform: translateX(-50%) translateY(-4px) scale(1.04); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes chestLidOpen {
+  0% { transform: translateX(-50%) rotateX(0deg) translateY(0); }
+  42% { transform: translateX(-50%) rotateX(-24deg) translateY(-4px); }
+  100% { transform: translateX(-50%) rotateX(-58deg) translateY(-16px); }
+}
+
+@keyframes chestTreasureLift {
+  0% { opacity: 0; transform: translateX(-50%) translateY(24px) scale(0.48) rotate(-8deg); }
+  55% { opacity: 1; transform: translateX(-50%) translateY(-30px) scale(1.18) rotate(5deg); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(-18px) scale(1) rotate(0); }
+}
+
+@keyframes chestSpark {
+  0%, 100% { opacity: 0.24; transform: translateY(0) scale(0.75); }
+  48% { opacity: 1; transform: translateY(-18px) scale(1.22); }
+}
+
+@keyframes rewardIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

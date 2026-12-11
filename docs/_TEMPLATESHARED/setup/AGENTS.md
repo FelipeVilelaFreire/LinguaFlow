@@ -15,6 +15,9 @@ Agents must read `INSTRUCTIONS.md` first.
   feature-specific screens when the project includes those flows.
 - Follow `INTERACTION-PATTERNS.md` for modals, bottom sheets, and password forms.
 - Use local SQLite for Django development unless the project explicitly requires PostgreSQL locally.
+- Keep Django split as `backend/config/` for project configuration and
+  `backend/apps/` for product/domain apps. Never create entity apps directly
+  under `backend/`.
 - Create/update a dev superuser through a repeatable seed/management command, not manual `createsuperuser`.
 - Run the quality gate.
 

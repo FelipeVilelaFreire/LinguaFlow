@@ -106,9 +106,9 @@ if "%WT_EXE%"=="" (
 
 echo Abrindo os servicos em abas no Windows Terminal.
 if "%OPEN_BACKEND%"=="1" call :open_tab "backend" "%PROJECT_PATH%\backend" "call conda activate %CONDA_ENV% && python manage.py runserver 8001"
-if "%OPEN_WEB%"=="1" call :open_tab "web" "%PROJECT_PATH%\web" "npm run dev"
-if "%OPEN_MOBILE%"=="1" call :open_tab "mobile" "%PROJECT_PATH%\mobile" "npm run start"
-if "%OPEN_ADMIN%"=="1" call :open_tab "admin" "%PROJECT_PATH%\admin" "npm run dev"
+if "%OPEN_WEB%"=="1" call :open_tab "web" "%PROJECT_PATH%\frontend\web" "npm run dev"
+if "%OPEN_MOBILE%"=="1" call :open_tab "mobile" "%PROJECT_PATH%\frontend\mobile" "npm run start"
+if "%OPEN_ADMIN%"=="1" call :open_tab "admin" "%PROJECT_PATH%\frontend\admin" "npm run dev"
 if "%OPEN_LEGACY%"=="1" call :open_tab "legacy-web" "%PROJECT_PATH%\frontend-web" "npm run dev"
 exit /b 0
 

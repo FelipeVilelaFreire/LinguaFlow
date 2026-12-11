@@ -7,7 +7,7 @@ Status: planning only. Await user approval before implementation.
 The current React admin should be treated as a replaceable prototype. It should
 not be incrementally polished into the final admin.
 
-Approved target: rebuild `admin/src/admin/**` into a TemplateShared-quality
+Approved target: rebuild `frontend/admin/src/admin/**` into a TemplateShared-quality
 operations console while preserving backend/shared-core truth and useful admin
 contracts.
 
@@ -16,7 +16,7 @@ contracts.
 Current structure:
 
 ```txt
-admin/src/
+frontend/admin/src/
   App.tsx
   main.tsx
   admin/
@@ -46,23 +46,23 @@ Current backend domains:
 
 Current shared-core sources:
 
-- `packages/shared-core/src/constants/strings/**`
-- `packages/shared-core/src/services/**`
-- `packages/shared-core/src/types/**`
-- `packages/shared-core/src/theme/**`
+- `frontend/packages/shared-core/src/constants/strings/**`
+- `frontend/packages/shared-core/src/services/**`
+- `frontend/packages/shared-core/src/types/**`
+- `frontend/packages/shared-core/src/theme/**`
 
 ## Preserve/Adapt
 
 Preserve:
 
-- `admin/package.json`
-- `admin/vite.config.ts`
-- `admin/tsconfig*.json`
-- `admin/src/main.tsx`
-- `admin/src/App.tsx`, if it remains a thin root wrapper
-- `admin/src/admin/ini/config/endpoints.ts`, expanded
-- `admin/src/admin/shared/services/api.ts`, split and strengthened
-- `admin/src/types/admin.ts`, migrated into better module DTO files
+- `frontend/admin/package.json`
+- `frontend/admin/vite.config.ts`
+- `frontend/admin/tsconfig*.json`
+- `frontend/admin/src/main.tsx`
+- `frontend/admin/src/App.tsx`, if it remains a thin root wrapper
+- `frontend/admin/src/admin/ini/config/endpoints.ts`, expanded
+- `frontend/admin/src/admin/shared/services/api.ts`, split and strengthened
+- `frontend/admin/src/types/admin.ts`, migrated into better module DTO files
 - current backend endpoints and `IsAdminUser` guard
 
 Adapt:
@@ -88,7 +88,7 @@ Remove/Replace:
 Use TypeScript equivalents of the template examples:
 
 ```txt
-admin/src/admin/
+frontend/admin/src/admin/
   AdminApp.tsx
   routes/
     adminRoutes.tsx
@@ -270,9 +270,9 @@ Render components own:
 
 All visible copy must be added to:
 
-- `packages/shared-core/src/constants/strings/pt-BR.ts`
-- `packages/shared-core/src/constants/strings/en.ts`
-- `packages/shared-core/src/constants/strings/de-DE.ts`
+- `frontend/packages/shared-core/src/constants/strings/pt-BR.ts`
+- `frontend/packages/shared-core/src/constants/strings/en.ts`
+- `frontend/packages/shared-core/src/constants/strings/de-DE.ts`
 
 Use namespaces under `STRINGS.admin.*`, for example:
 
@@ -321,7 +321,7 @@ No Tailwind. No one-off inline styles. No fixed colors in JSX.
 
 Use a replace-with-compatibility approach:
 
-1. Keep current `admin/src/types/admin.ts` and API service during first pass.
+1. Keep current `frontend/admin/src/types/admin.ts` and API service during first pass.
 2. Add new shell/routes/components/controllers beside current files.
 3. Move `AdminApp.tsx` to render new router/shell.
 4. Port dashboard and one module first to prove structure.
@@ -336,38 +336,38 @@ compiles and is wired.
 
 Likely changed:
 
-- `admin/src/admin/AdminApp.tsx`
-- `admin/src/App.tsx`
-- `admin/src/styles/index.css`
-- `admin/src/admin/shared/services/api.ts`
-- `admin/src/admin/ini/config/endpoints.ts`
-- `admin/src/types/admin.ts`
-- `packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`
+- `frontend/admin/src/admin/AdminApp.tsx`
+- `frontend/admin/src/App.tsx`
+- `frontend/admin/src/styles/index.css`
+- `frontend/admin/src/admin/shared/services/api.ts`
+- `frontend/admin/src/admin/ini/config/endpoints.ts`
+- `frontend/admin/src/types/admin.ts`
+- `frontend/packages/shared-core/src/constants/strings/{pt-BR,en,de-DE}.ts`
 - `docs/ADMIN-SPEC.md`
 - `docs/architecture/admin.md`
 - `docs/PARITY-AUDIT-EXECUTION.md`
 
 Likely removed after replacement:
 
-- `admin/src/admin/apps/*/config.tsx` as flat-only modules
-- `admin/src/admin/shared/components/DataTable.tsx`
-- `admin/src/admin/shared/components/MetricCard.tsx`
-- `admin/src/admin/shared/components/Panel.tsx`
-- `admin/src/admin/shared/types.ts` if superseded by route/module contracts
+- `frontend/admin/src/admin/apps/*/config.tsx` as flat-only modules
+- `frontend/admin/src/admin/shared/components/DataTable.tsx`
+- `frontend/admin/src/admin/shared/components/MetricCard.tsx`
+- `frontend/admin/src/admin/shared/components/Panel.tsx`
+- `frontend/admin/src/admin/shared/types.ts` if superseded by route/module contracts
 
 Likely created:
 
-- `admin/src/admin/routes/**`
-- `admin/src/admin/shared/layout/**`
-- `admin/src/admin/shared/hooks/**`
-- `admin/src/admin/shared/components/AdminTable/**`
-- `admin/src/admin/shared/components/ConfirmDialog/**`
-- `admin/src/admin/shared/components/EmptyState/**`
-- `admin/src/admin/shared/components/Tabs/**`
-- `admin/src/admin/apps/*/pages/**`
-- `admin/src/admin/apps/*/tabs/**`
-- `admin/src/admin/apps/*/hooks/**`
-- `admin/src/admin/apps/business-model/**`
+- `frontend/admin/src/admin/routes/**`
+- `frontend/admin/src/admin/shared/layout/**`
+- `frontend/admin/src/admin/shared/hooks/**`
+- `frontend/admin/src/admin/shared/components/AdminTable/**`
+- `frontend/admin/src/admin/shared/components/ConfirmDialog/**`
+- `frontend/admin/src/admin/shared/components/EmptyState/**`
+- `frontend/admin/src/admin/shared/components/Tabs/**`
+- `frontend/admin/src/admin/apps/*/pages/**`
+- `frontend/admin/src/admin/apps/*/tabs/**`
+- `frontend/admin/src/admin/apps/*/hooks/**`
+- `frontend/admin/src/admin/apps/business-model/**`
 
 ## Risks Of Deleting Everything Directly
 

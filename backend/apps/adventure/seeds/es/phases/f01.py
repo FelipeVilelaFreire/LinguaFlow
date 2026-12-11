@@ -246,7 +246,7 @@ SECTIONS = [
                     "kind": "npc_speak",
                     "npc": "Miguel",
                     "line": "Mi abuelo era forastero tambien. Por eso entiendo un poco tu lengua.",
-                    "translation": "O avo dele tambem era forasteiro.",
+                    "translation": "Meu avo tambem era forasteiro. Por isso eu entendo um pouco sua lingua.",
                     "speech_rate": 0.88,
                 },
                 {
@@ -261,6 +261,13 @@ SECTIONS = [
                     "npc": "Miguel",
                     "line": "Buenas tardes.",
                     "translation": "boa tarde",
+                    "pace": "slow",
+                },
+                {
+                    "kind": "npc_speak",
+                    "npc": "Miguel",
+                    "line": "Con mi padre, mejor: buenos dias, senor. Conmigo: que tal? Suena de amigo.",
+                    "translation": "Com meu pai, use um cumprimento respeitoso: bom dia, senhor. Com Miguel, que tal? soa jovem e casual.",
                     "pace": "slow",
                 },
                 {
@@ -285,7 +292,7 @@ SECTIONS = [
                     ],
                     "correct": "a",
                     "word_id": "es_me_llamo", "target": "me llamo", "native": "meu nome é",
-                    "npc_reaction": "¡Eso! Ahora él sabe quién eres.",
+                    "npc_reaction": "Eso. Ahora ya se como llamarte.",
                 },
                 {
                     "kind": "multiple_choice",
@@ -300,6 +307,22 @@ SECTIONS = [
                     "correct": "a",
                     "word_id": "es_buenos_dias", "target": "buenos días", "native": "bom dia",
                     "npc_reaction": "Buenos días — até o meio-dia.",
+                },
+                {
+                    "kind": "multiple_choice",
+                    "npc": "Miguel",
+                    "question": "Miguel te cumprimenta como amigo jovem. Qual resposta mantem esse tom casual?",
+                    "options": [
+                        {"id": "a", "text": "Que tal?"},
+                        {"id": "b", "text": "Cuanto cuesta?"},
+                        {"id": "c", "text": "Tengo hambre"},
+                        {"id": "d", "text": "Alto!"}
+                    ],
+                    "correct": "a",
+                    "word_id": "es_que_tal",
+                    "target": "que tal?",
+                    "native": "e ai? / tudo bem?",
+                    "npc_reaction": "Eso, que tal? Conmigo fica natural: curto, jovem, de amigo.",
                 },
                 {
                     "kind": "narrative",
@@ -380,8 +403,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Primero: ¿cómo te llamas?",
-                    "translation": "Primeiro: como você se chama?",
+                    "line": "Primeiro: ¿cómo te llamas? É pra perguntar o nome de alguém.",
+                    "translation": "Primeiro: como você se chama? É para perguntar o nome de alguém.",
                 },
                 {
                     "kind": "reveal",
@@ -392,8 +415,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Y la respuesta: 'Me llamo' — y dices tu nombre.",
-                    "translation": "E a resposta: 'Me llamo' — e você diz seu nome.",
+                    "line": "La respuesta es me llamo; después dices tu nombre. Fácil.",
+                    "translation": "A resposta é 'me llamo' — aí você coloca seu nome.",
                 },
                 {
                     "kind": "reveal",
@@ -418,8 +441,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Ahora otra: '¿Cómo estás?'",
-                    "translation": "Agora outra: 'como você está?'",
+                    "line": "Ahora otra: ¿cómo estás? Es cuando alguien quiere saber si estás bien.",
+                    "translation": "Agora outra: como você está? É para perguntar se alguém está bem.",
                 },
                 {
                     "kind": "pattern",
@@ -490,8 +513,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "¿Sabes cómo se llama esto? Manzana. Del campo.",
-                    "translation": "manzana = maçã",
+                    "line": "Esto se llama manzana. Del arbol, del campo.",
+                    "translation": "Manzana = maçã.",
                 },
                 {
                     "kind": "multiple_choice",
@@ -557,8 +580,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Mira — esa es doña Carmen. Conoce a todos en el pueblo. Si quieres saber algo, ella te dice.",
-                    "translation": "Olha — essa é doña Carmen. Conhece todo mundo no pueblo. Se quiser saber algo, ela conta.",
+                    "line": "Mira: ella es doña Carmen. Conoce a todo el pueblo. Si quieres saber algo, ella te lo dice.",
+                    "translation": "Essa é doña Carmen. Ela conhece todo mundo no pueblo.",
                 },
                 {
                     "kind": "npc_speak",
@@ -570,8 +593,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Cuando te vas, dices eso. Aprende antes de llegar a ella.",
-                    "translation": "Quando for embora, diga isso.",
+                    "line": "Cuando te vas, dices esto: adiós. Apréndelo antes de llegar a ella.",
+                    "translation": "Quando for embora, diga 'adiós'.",
                     "speech_rate": 0.9,
                 },
                 {
@@ -588,8 +611,8 @@ SECTIONS = [
                 {
                     "kind": "npc_speak",
                     "npc": "Miguel",
-                    "line": "Mi forastero. Lo estoy enseñando. Ya sabe saludar.",
-                    "translation": "Meu forasteiro. Tô ensinando ele. Já sabe cumprimentar.",
+                    "line": "Mi forastero. Estoy ensenando. Ya sabe saludar.",
+                    "translation": "Meu forasteiro. Estou ensinando ele. Já sabe cumprimentar.",
                 },
                 {
                     "kind": "narrative",
@@ -896,16 +919,16 @@ SECTIONS = [
                 {
                     "kind": "multiple_choice",
                     "npc": "Miguel",
-                    "question": "'Es la mañana. Llego a tu lado. ¿Qué dices?'",
+                    "question": "Miguel llega a tu lado como amigo joven, no como autoridad. ¿Qué respuesta mantiene ese tono?",
                     "options": [
-                        {"id": "a", "text": "¡Buenos días!"},
-                        {"id": "b", "text": "¡Buenas tardes!"},
-                        {"id": "c", "text": "¡Buenas noches!"},
-                        {"id": "d", "text": "¡Hola noche!"},
+                        {"id": "a", "text": "Que tal?"},
+                        {"id": "b", "text": "Cuanto cuesta?"},
+                        {"id": "c", "text": "Tengo hambre"},
+                        {"id": "d", "text": "Alto!"},
                     ],
                     "correct": "a",
-                    "word_id": "es_buenos_dias", "target": "buenos días", "native": "bom dia",
-                    "npc_reaction": "¡Eso! Pasa.",
+                    "word_id": "es_que_tal", "target": "que tal?", "native": "e ai? / tudo bem?",
+                    "npc_reaction": "Eso. Conmigo suena de amigo. Corto, tranquilo.",
                 },
                 {
                     "kind": "multiple_choice",

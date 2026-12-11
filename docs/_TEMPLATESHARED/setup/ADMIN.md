@@ -39,6 +39,24 @@ Admin base shells should follow `COMPONENT-SHELL-BLUEPRINTS.md`:
 - `AdminEntityShell`;
 - `AdminFormShell`.
 
+For implementation examples, read:
+
+- `frontend-admin/README.md`;
+- `frontend-admin/ADMIN-REFERENCE-IMPLEMENTATION.md`;
+- `frontend-admin/ADMIN-VISUAL-QUALITY-CHECKLIST.md`;
+- `frontend-admin/examples/AdminShell.example.jsx`;
+- `frontend-admin/examples/AdminSidebarMenu.example.jsx`;
+- `frontend-admin/examples/AdminSidebarMenu.module.css`;
+- `frontend-admin/examples/AdminTopBar.example.jsx`;
+- `frontend-admin/examples/AdminEntityConfig.example.jsx`;
+- `frontend-admin/examples/AdminListPage.example.jsx`;
+- `frontend-admin/examples/AdminDetailPage.example.jsx`;
+- `frontend-admin/examples/AdminTabsView.example.jsx`;
+- `frontend-admin/examples/AdminDashboard.example.jsx`;
+- `frontend-admin/examples/AdminFormPage.example.jsx`;
+- `frontend-admin/examples/adminApi.example.js`;
+- `frontend-admin/examples/decision-model/AdminDecisionModel.README.md`.
+
 ## Required Admin Pages
 
 For YoungTalent:
@@ -71,6 +89,7 @@ Every admin list page must include:
 - status chips;
 - table with realistic columns;
 - row actions;
+- row click navigation to the detail route;
 - empty state;
 - loading state;
 - error state.
@@ -105,6 +124,23 @@ Admin dashboard must include:
 - user growth/activity cards;
 - alerts for incomplete setup.
 
+## Strategic Admin Tools
+
+Some admin screens are core decision tools rather than CRUD pages: financial
+models, pricing calculators, capacity planners, runway tools, marketplace
+simulators, and operational scorecards.
+
+These screens must follow the decision-model pattern:
+
+- constants and presets in `*.config.js`;
+- pure calculations in `*.engine.js`;
+- React page renders only UI/state/modals;
+- every visible label in `STRINGS.admin.*`;
+- assumptions editable through explicit controls;
+- spreadsheet-like tables grouped by business meaning;
+- scenario presets and versioned local persistence;
+- documented source for every number.
+
 ## Visual Requirement
 
 Admin must look distinct from the public app:
@@ -114,6 +150,8 @@ Admin must look distinct from the public app:
 - tables and side panels;
 - compact cards;
 - no landing-page hero treatment.
+- no loose "Ver detalhe" / "View details" primary row buttons. Detail
+  navigation belongs to row click and clear icon actions.
 
 ## Project-Specific Admin Spec
 

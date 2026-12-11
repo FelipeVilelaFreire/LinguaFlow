@@ -216,7 +216,7 @@ To separate farm from learning quality:
 Shared visual tokens:
 
 ```txt
-packages/shared-core/src/theme/progressionTheme.ts
+frontend/packages/shared-core/src/theme/progressionTheme.ts
 ```
 
 Exports:
@@ -231,7 +231,7 @@ getMissionGradeTheme(grade)
 Shared types:
 
 ```txt
-packages/shared-core/src/types/adventure/index.ts
+frontend/packages/shared-core/src/types/adventure/index.ts
 ```
 
 Important types:

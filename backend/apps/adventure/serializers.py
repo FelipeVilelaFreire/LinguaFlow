@@ -124,6 +124,11 @@ class AdventureChapterListSerializer(serializers.ModelSerializer):
 
 class AdventureCharacterSerializer(serializers.ModelSerializer):
     is_met = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
+    role = serializers.SerializerMethodField()
+    emoji = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
+    quote = serializers.SerializerMethodField()
 
     class Meta:
         model  = AdventureCharacter
@@ -138,6 +143,21 @@ class AdventureCharacterSerializer(serializers.ModelSerializer):
             return False
         return UserCharacterMet.objects.filter(user=request.user, character=character).exists()
 
+    def get_name(self, character):
+        return repair_mojibake(character.name)
+
+    def get_role(self, character):
+        return repair_mojibake(character.role)
+
+    def get_emoji(self, character):
+        return repair_mojibake(character.emoji)
+
+    def get_description(self, character):
+        return repair_mojibake(character.description)
+
+    def get_quote(self, character):
+        return repair_mojibake(character.quote)
+
 
 # ─── Item / Inventory ─────────────────────────────────────────────────────────
 
@@ -149,8 +169,11 @@ class AdventureSkillSerializer(serializers.ModelSerializer):
 
 class AdventureItemSerializer(serializers.ModelSerializer):
     source_phase_number    = serializers.IntegerField(source="source_phase.number",    read_only=True, default=None)
-    source_character_name  = serializers.CharField(source="source_character.name",     read_only=True, default=None)
+    source_character_name  = serializers.SerializerMethodField()
     skill                  = AdventureSkillSerializer(read_only=True)
+    emoji                  = serializers.SerializerMethodField()
+    name                   = serializers.SerializerMethodField()
+    lore                   = serializers.SerializerMethodField()
 
     class Meta:
         model  = AdventureItem
@@ -159,6 +182,20 @@ class AdventureItemSerializer(serializers.ModelSerializer):
             "source_phase_number", "source_character_name",
             "word_id", "item_tag", "hp_effect", "skill", "is_degraded",
         ]
+
+    def get_emoji(self, item):
+        return repair_mojibake(item.emoji)
+
+    def get_name(self, item):
+        return repair_mojibake(item.name)
+
+    def get_lore(self, item):
+        return repair_mojibake(item.lore)
+
+    def get_source_character_name(self, item):
+        if not item.source_character:
+            return None
+        return repair_mojibake(item.source_character.name)
 
 
 class UserInventoryItemSerializer(serializers.ModelSerializer):

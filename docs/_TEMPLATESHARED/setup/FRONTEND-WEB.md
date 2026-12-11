@@ -17,6 +17,12 @@ Use Next.js for the web app.
 - Simple one-message warning/confirm dialogs may stay centered.
 - Calm design and product polish follow `PRODUCT-POLISH-PATTERNS.md`.
 - Base shells follow `COMPONENT-SHELL-BLUEPRINTS.md`.
+- Feature screens should start from
+  `frontend-application/examples/web/` and reusable UI from
+  `frontend-application/examples/ui/`.
+- Auth, onboarding, transition, and warning/confirm screens should start from
+  `AuthGatePage.example.tsx`, `OnboardingFlowPage.example.tsx`,
+  `TransitionScreen.example.tsx`, and `WarningDialog.example.tsx`.
 
 ## Required Web Shell
 
@@ -30,6 +36,8 @@ Web must include:
 - theme toggle;
 - language switcher;
 - responsive navigation.
+- reusable cards, loading states, empty/error states, and BottomModal from the
+  frontend-application reference examples.
 
 When matching features exist, web should also generate:
 

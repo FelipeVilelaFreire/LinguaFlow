@@ -324,7 +324,8 @@ class UserSkillMastery(models.Model):
 
 
 class HeroProfile(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, related_name="hero_profile", on_delete=models.CASCADE)
+    goal = models.OneToOneField("goals.Goal", related_name="hero_profile", on_delete=models.CASCADE, null=True, blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="hero_profiles", on_delete=models.CASCADE)
     xp_total = models.PositiveIntegerField(default=0)
     level = models.PositiveSmallIntegerField(default=1)
     max_hp = models.PositiveSmallIntegerField(default=100)
@@ -333,12 +334,15 @@ class HeroProfile(models.Model):
 
     class Meta:
         ordering = ["-xp_total"]
+        unique_together = ("user", "goal")
 
     def __str__(self):
-        return f"{self.user} - hero lv {self.level}"
+        goal_str = f" {self.goal.target_language.code}" if self.goal else ""
+        return f"{self.user} - hero{goal_str} lv {self.level}"
 
     @staticmethod
     def level_for_xp(xp: int) -> int:
+
         thresholds = [0, 100, 260, 520, 900, 1400, 2100, 3000, 4200, 5600]
         level = 1
         for index, threshold in enumerate(thresholds):
